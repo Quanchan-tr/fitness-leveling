@@ -337,19 +337,7 @@ export default function AdminStatsPage() {
   const totalAiDecisions = Math.max(1, aiPlan.llm_calls + aiPlan.fallback_calls);
   const llmSuccessPct = Math.round((aiPlan.llm_calls / totalAiDecisions) * 100);
   const fallbackPct = Math.max(0, 100 - llmSuccessPct);
-  const estimatedCostUsd =
-    (aiPlan.prompt_tokens * 0.15 + aiPlan.completion_tokens * 0.6) / 1_000_000;
-
   const latencyMs = aiPlan.avg_llm_latency_ms || aiPlan.avg_latency_ms;
-  const latencyStatus =
-    latencyMs === 0
-      ? { label: 'Chưa có mẫu', color: 'text-slate-500', badge: 'bg-slate-100 text-slate-600' }
-      : latencyMs < 1500
-      ? { label: 'Nhanh', color: 'text-emerald-600', badge: 'bg-emerald-50 text-emerald-700' }
-      : latencyMs <= 3500
-      ? { label: 'Ổn định', color: 'text-amber-600', badge: 'bg-amber-50 text-amber-700' }
-      : { label: 'Chậm', color: 'text-rose-600', badge: 'bg-rose-50 text-rose-700' };
-  const latencyMarkerPct = Math.min(96, Math.max(4, Math.round((latencyMs / 5000) * 100)));
 
   // AI Pose ratio calculations
   const totalPoseModes = Math.max(1, aiPose.video_upload_uses + aiPose.realtime_uses);
@@ -912,11 +900,8 @@ export default function AdminStatsPage() {
             </div>
 
             <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] flex items-center justify-between">
-                <span>Tokens</span>
-                <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                  ~${estimatedCostUsd.toFixed(4)}
-                </span>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Tokens
               </div>
               <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
                 {formatNumber(aiPlan.total_tokens)}
@@ -927,13 +912,10 @@ export default function AdminStatsPage() {
             </div>
 
             <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] flex items-center justify-between">
-                <span>Phản hồi TB</span>
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${latencyStatus.badge}`}>
-                  {latencyStatus.label}
-                </span>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Phản hồi TB
               </div>
-              <div className={`mt-1 text-2xl font-bold font-mono tabular-nums ${latencyStatus.color}`}>
+              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
                 {formatNumber(latencyMs)} <span className="text-sm font-semibold">ms</span>
               </div>
               <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
@@ -942,54 +924,27 @@ export default function AdminStatsPage() {
             </div>
           </div>
 
-          {/* Success vs Fallback Ratio Bar + Latency Gauge */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold text-[#111111]">Tỷ lệ LLM vs Fallback</span>
-                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
-                  {llmSuccessPct}% LLM • {fallbackPct}% FB
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-amber-100 overflow-hidden flex">
-                <div
-                  className="h-full bg-emerald-500 transition-all duration-300"
-                  style={{ width: `${llmSuccessPct}%` }}
-                />
-                <div
-                  className="h-full bg-amber-400 transition-all duration-300"
-                  style={{ width: `${fallbackPct}%` }}
-                />
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7280] font-mono">
-                <span className="text-emerald-700 font-medium">LLM: {aiPlan.llm_calls}</span>
-                <span className="text-amber-700 font-medium">Fallback: {aiPlan.fallback_calls}</span>
-              </div>
+          {/* Success vs Fallback Ratio Bar */}
+          <div className="pt-1">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="font-semibold text-[#111111]">Tỷ lệ LLM vs Fallback</span>
+              <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                {llmSuccessPct}% LLM • {fallbackPct}% FB
+              </span>
             </div>
-
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold text-[#111111]">Dải tốc độ phản hồi</span>
-                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
-                  {formatNumber(latencyMs)} ms
-                </span>
-              </div>
-              <div className="relative h-2.5 w-full rounded-full overflow-hidden flex">
-                <div className="h-full w-[30%] bg-emerald-400" title="< 1.5s Nhanh" />
-                <div className="h-full w-[40%] bg-amber-400" title="1.5s - 3.5s Ổn định" />
-                <div className="h-full w-[30%] bg-rose-400" title="> 3.5s Chậm" />
-                {latencyMs > 0 && (
-                  <span
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#111111] border-2 border-white shadow"
-                    style={{ left: `${latencyMarkerPct}%` }}
-                  />
-                )}
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#6B7280] font-mono">
-                <span>&lt;1.5s Nhanh</span>
-                <span>1.5–3.5s</span>
-                <span>&gt;3.5s Chậm</span>
-              </div>
+            <div className="h-2.5 w-full rounded-full bg-amber-100 overflow-hidden flex">
+              <div
+                className="h-full bg-emerald-500 transition-all duration-300"
+                style={{ width: `${llmSuccessPct}%` }}
+              />
+              <div
+                className="h-full bg-amber-400 transition-all duration-300"
+                style={{ width: `${fallbackPct}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7280] font-mono">
+              <span className="text-emerald-700 font-medium">LLM: {aiPlan.llm_calls}</span>
+              <span className="text-amber-700 font-medium">Fallback: {aiPlan.fallback_calls}</span>
             </div>
           </div>
         </div>
@@ -1011,7 +966,7 @@ export default function AdminStatsPage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
               <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
                 Số lần dùng
@@ -1021,18 +976,6 @@ export default function AdminStatsPage() {
               </div>
               <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
                 Tổng tích lũy: {formatNumber(aiPose.all_time_uses)}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
-                Upload / Realtime
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
-                {formatNumber(aiPose.video_upload_uses)} / {formatNumber(aiPose.realtime_uses)}
-              </div>
-              <div className="mt-1 text-[11px] text-[#2563EB] font-mono tabular-nums">
-                {poseRealtimePct}% Realtime
               </div>
             </div>
 
