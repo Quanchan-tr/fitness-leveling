@@ -112,6 +112,9 @@ class AdminFoodsActivity : AppCompatActivity() {
 
         renderFilters()
         loadFoods()
+        if (intent.getBooleanExtra("OPEN_ADD_MODAL", false)) {
+            showFoodDialog(null)
+        }
     }
 
     private fun renderFilters() {

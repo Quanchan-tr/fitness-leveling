@@ -30,16 +30,20 @@ data class AdminUploadResultDto(
 data class AdminKpisDto(
     @SerializedName("total_users") val totalUsers: Int = 0,
     @SerializedName("new_users") val newUsers: Int = 0,
+    @SerializedName("prev_new_users") val prevNewUsers: Int? = null,
     @SerializedName("active_users") val activeUsers: Int = 0,
     @SerializedName("banned_users") val bannedUsers: Int = 0,
     @SerializedName("total_workouts") val totalWorkouts: Int = 0,
     @SerializedName("workouts_in_range") val workoutsInRange: Int = 0,
+    @SerializedName("prev_workouts_in_range") val prevWorkoutsInRange: Int? = null,
     @SerializedName("nutrition_logs_in_range") val nutritionLogsInRange: Int = 0,
+    @SerializedName("prev_nutrition_logs_in_range") val prevNutritionLogsInRange: Int? = null,
     @SerializedName("total_exercises") val totalExercises: Int = 0,
     @SerializedName("total_foods") val totalFoods: Int = 0,
     @SerializedName("pending_exercises_count") val pendingExercisesCount: Int = 0,
     @SerializedName("pending_reports_count") val pendingReportsCount: Int = 0,
-    @SerializedName("community_posts_in_range") val communityPostsInRange: Int = 0
+    @SerializedName("community_posts_in_range") val communityPostsInRange: Int = 0,
+    @SerializedName("prev_community_posts_in_range") val prevCommunityPostsInRange: Int? = null
 )
 
 data class AdminAiExercisePlanDto(

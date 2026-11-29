@@ -105,6 +105,9 @@ class AdminExercisesActivity : AppCompatActivity() {
 
         renderFilters()
         loadData()
+        if (intent.getBooleanExtra("OPEN_ADD_MODAL", false)) {
+            showExerciseDialog(null)
+        }
     }
 
     private fun renderFilters() {
