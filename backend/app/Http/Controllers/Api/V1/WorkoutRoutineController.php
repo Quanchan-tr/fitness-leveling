@@ -30,6 +30,7 @@ class WorkoutRoutineController extends Controller
             'description' => 'nullable|string',
             'target_split' => 'nullable|string|max:50',
             'schedule_days' => 'required|array',
+            'schedule_days.*' => 'string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
             'routine_data' => 'nullable|array',
             'is_active' => 'nullable|boolean',
         ]);
@@ -71,6 +72,7 @@ class WorkoutRoutineController extends Controller
             'description' => 'nullable|string',
             'target_split' => 'nullable|string|max:50',
             'schedule_days' => 'sometimes|required|array',
+            'schedule_days.*' => 'string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
             'routine_data' => 'nullable|array',
             'is_active' => 'nullable|boolean',
         ]);

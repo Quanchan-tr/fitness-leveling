@@ -55,6 +55,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
   // ─── Generation & Preview State ───────────────────────────────────────────
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatedPlan, setGeneratedPlan] = useState<WeeklyWorkoutPlan | null>(null);
+  const [isLocalFallback, setIsLocalFallback] = useState<boolean>(false);
   const [appliedSuccess, setAppliedSuccess] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [activeSessionTab, setActiveSessionTab] = useState<number>(0);
@@ -125,6 +126,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
 
       if (result?.data?.sessions && Array.isArray(result.data.sessions) && result.data.sessions.length >= 7) {
         setGeneratedPlan(result.data);
+        setIsLocalFallback(false);
         setActiveSessionTab(0);
         return;
       }
@@ -133,6 +135,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
       // 2. Triple-layer Fallback: Client-side science-based rule engine
       const plan = generateWeeklyWorkoutPlan(config, profile);
       setGeneratedPlan(plan);
+      setIsLocalFallback(true);
       setActiveSessionTab(0);
     } finally {
       setIsGenerating(false);
@@ -515,6 +518,16 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
             </div>
           </div>
 
+          {/* Local Fallback Indicator */}
+          {isLocalFallback && (
+            <div className="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-xs text-amber-800">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Đang sử dụng bộ sinh lịch ngoại tuyến (máy chủ AI tạm thời không phản hồi). Bạn vẫn có thể xem trước và áp dụng giáo án này.
+              </span>
+            </div>
+          )}
+
           {/* Applied Success Banner */}
           {appliedSuccess && (
             <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center justify-between gap-4">
@@ -636,7 +649,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
                             <span className="font-bold text-xs sm:text-sm text-slate-900">
                               {ex.exercise_name}
                             </span>
-                            {ex.has_ai_check && (
+                            {(ex.has_ai_check || (ex as any).has_pose_check) && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                 <Video className="w-2.5 h-2.5" />
                                 <span>AI Pose</span>
@@ -646,7 +659,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
                           <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
                             <span>Nhóm cơ: {ex.target_muscle}</span>
                             <span>•</span>
-                            <span>Thiết bị: {ex.equipment}</span>
+                            <span>Thiết bị: {ex.equipment || 'Tùy chọn'}</span>
                           </div>
                         </div>
                       </div>

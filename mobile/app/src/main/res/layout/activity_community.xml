@@ -527,16 +527,18 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Dynamic Newly Created Post Card (Visible after user posts) -->
+<!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
             <LinearLayout
-                android:id="@+id/card_newly_created_post"
+                android:id="@+id/card_suggested_users"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@color/surface"
+                android:layout_marginStart="@dimen/screen_padding_horizontal"
+                android:layout_marginEnd="@dimen/screen_padding_horizontal"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_card_white"
                 android:orientation="vertical"
-                android:padding="0dp"
-                android:visibility="gone">
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -544,474 +546,228 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="16dp"
-                    android:paddingTop="12dp"
                     android:paddingEnd="16dp">
 
-                    <ImageView
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_avatar_circle_border"
-                        android:contentDescription="@string/cd_avatar"
-                        android:padding="6dp"
-                        app:srcCompat="@drawable/ic_user_solid"
-                        app:tint="@color/primary" />
-
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:text="Gợi ý người bạn có thể biết"
+                        android:textColor="@color/text_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
+                    <TextView
+                        android:id="@+id/btn_see_all_suggestions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Xem tất cả"
+                        android:textColor="@color/primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp">
+
+                        <!-- User Card 1 -->
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:id="@+id/card_suggested_user_1"
+                            android:layout_width="140dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_margin="4dp"
+                            android:background="@drawable/bg_tag_chip"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_avatar_circle_border"
+                                android:padding="8dp"
+                                app:srcCompat="@drawable/ic_user_solid"
+                                app:tint="@color/primary" />
 
                             <TextView
-                                android:id="@+id/tv_new_post_author"
+                                android:id="@+id/tv_suggested_name_1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                tools:text="Người dùng FitTrack"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                tools:text="Vận động viên 1"
                                 android:textColor="@color/text_dark"
-                                android:textSize="14sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_suggested_meta_1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_badge_level"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="Lv. 12 • Tác giả"
-                                android:textColor="@color/primary_blue"
-                                android:textSize="10sp"
+                                android:layout_marginTop="1dp"
+                                tools:text="Lv. 1"
+                                android:textColor="@color/text_slate"
+                                android:textSize="9.5sp" />
+
+                            <TextView
+                                android:id="@+id/btn_follow_user_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="28dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_primary_button"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Theo dõi"
+                                android:textColor="@color/white"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Vừa xong • Cộng đồng FitTrack"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tv_new_post_content"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="3dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:text="Vừa hoàn thành buổi tập hôm nay! Đã ghi lại form và video bài tập kèm theo."
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <!-- Newly Attached Media Display (Image or Video) -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/card_new_post_media"
-                    android:layout_width="match_parent"
-                    android:layout_height="260dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_media_sharp">
-
-                    <ImageView
-                        android:id="@+id/iv_new_post_play"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_modal_circle_primary"
-                        android:padding="13dp"
-                        android:contentDescription="@string/cd_workout"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:srcCompat="@drawable/ic_play_solid" />
-
-                    <TextView
-                        android:id="@+id/tv_new_post_media_badge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="10dp"
-                        android:background="@drawable/bg_badge_streak"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="🎥 Video Form Check đính kèm (0:45s)"
-                        android:textColor="@color/badge_streak_text"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/border_card" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="12dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_heart_solid"
-                            app:tint="@color/primary" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="1"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_comment_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="0"
-                            android:textColor="@color/text_slate"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- ================= FEED POST 1 ================= -->
-            <LinearLayout
-                android:id="@+id/card_post_1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@color/surface"
-                android:elevation="0dp"
-                android:orientation="vertical"
-                android:padding="0dp">
-
-                <!-- Author Header -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="12dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_container_white"
-                        android:contentDescription="@string/cd_avatar"
-                        android:padding="6dp"
-                        app:srcCompat="@drawable/ic_user_solid"
-                        app:tint="@color/primary" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
+                        <!-- User Card 2 -->
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:id="@+id/card_suggested_user_2"
+                            android:layout_width="140dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_margin="4dp"
+                            android:background="@drawable/bg_tag_chip"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_avatar_circle_border"
+                                android:padding="8dp"
+                                app:srcCompat="@drawable/ic_user_solid"
+                                app:tint="@color/primary_blue" />
 
                             <TextView
-                                android:id="@+id/tv_post1_author"
+                                android:id="@+id/tv_suggested_name_2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                tools:text="Người dùng FitTrack"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                tools:text="Vận động viên 2"
                                 android:textColor="@color/text_dark"
-                                android:textSize="14sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_suggested_meta_2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_badge_level"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="Lv. 14 • Diamond"
-                                android:textColor="@color/primary_blue"
-                                android:textSize="10sp"
+                                android:layout_marginTop="1dp"
+                                tools:text="Lv. 1"
+                                android:textColor="@color/text_slate"
+                                android:textSize="9.5sp" />
+
+                            <TextView
+                                android:id="@+id/btn_follow_user_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="28dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_primary_button"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Theo dõi"
+                                android:textColor="@color/white"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <!-- User Card 3 -->
+                        <LinearLayout
+                            android:id="@+id/card_suggested_user_3"
+                            android:layout_width="140dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="15 phút trước • Ngực &amp; Tay Sau"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="11sp" />
+                            android:layout_margin="4dp"
+                            android:background="@drawable/bg_tag_chip"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_avatar_circle_border"
+                                android:padding="8dp"
+                                app:srcCompat="@drawable/ic_user_solid"
+                                app:tint="@color/badge_streak_text" />
+
+                            <TextView
+                                android:id="@+id/tv_suggested_name_3"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                tools:text="Vận động viên 3"
+                                android:textColor="@color/text_dark"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_suggested_meta_3"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                tools:text="Lv. 1"
+                                android:textColor="@color/text_slate"
+                                android:textSize="9.5sp" />
+
+                            <TextView
+                                android:id="@+id/btn_follow_user_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="28dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_primary_button"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:text="Theo dõi"
+                                android:textColor="@color/white"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
-                </LinearLayout>
-
-                <!-- Post Text -->
-                <TextView
-                    android:id="@+id/tv_post1_content"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="3dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:text="@string/community_post_content"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <!-- Attached Routine Preview Card -->
-                <LinearLayout
-                    android:id="@+id/card_attached_routine"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_card_selectable"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_dumbbell_solid"
-                            app:tint="@color/primary" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_weight="1"
-                            android:text="Giáo án: Ngực &amp; Tay Sau Cắt Nét"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btn_save_routine"
-                            android:layout_width="wrap_content"
-                            android:layout_height="28dp"
-                            android:background="@drawable/bg_primary_button"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp"
-                            android:text="@string/community_btn_save_routine"
-                            android:textColor="@color/white"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/community_routine_tag"
-                        android:textColor="@color/text_slate"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Attached Workout Photo Card (Instagram Full Width) -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/card_post1_image"
-                    android:layout_width="match_parent"
-                    android:layout_height="260dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_media_sharp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/bg_media_sharp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="10dp"
-                        android:background="@drawable/bg_badge_streak"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="📷 Kỷ lục mới: Bench Press 100kg × 3 reps!"
-                        android:textColor="@color/badge_streak_text"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <!-- Divider -->
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginBottom="10dp"
-                    android:background="@color/border_card" />
-
-                <!-- Action Bar (Like, Comment, Share) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="12dp">
-
-                    <LinearLayout
-                        android:id="@+id/btn_like_post_1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:id="@+id/ic_like_post_1"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_heart_solid"
-                            app:tint="@color/primary" />
-
-                        <TextView
-                            android:id="@+id/tv_like_count_1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="48"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/btn_comment_post_1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_comment_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="12"
-                            android:textColor="@color/text_slate"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <LinearLayout
-                        android:id="@+id/btn_share_post_1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_share_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="Chia sẻ"
-                            android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
+                </HorizontalScrollView>
             </LinearLayout>
 
-            <View
+            
+            <!-- Dynamic Community Posts Feed -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_community_posts"
                 android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:background="@color/divider" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                android:id="@+id/tv_empty_feed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="Không tìm thấy bài viết nào phù hợp."
+                android:textColor="@color/text_slate"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
             <!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
             <LinearLayout
@@ -1234,274 +990,6 @@
                     </LinearLayout>
                 </HorizontalScrollView>
             </LinearLayout>
-
-            <!-- ================= FEED POST 2 ================= -->
-            <LinearLayout
-                android:id="@+id/card_post_2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@color/surface"
-                android:elevation="0dp"
-                android:orientation="vertical"
-                android:padding="0dp">
-
-                <!-- Author Header -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="12dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_container_white"
-                        android:contentDescription="@string/cd_avatar"
-                        android:padding="6dp"
-                        app:srcCompat="@drawable/ic_user_solid"
-                        app:tint="@color/badge_streak_text" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/tv_post2_author"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Minh Anh"
-                                android:textColor="@color/text_dark"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_badge_streak"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="🔥 Chuỗi ngày streak"
-                                android:textColor="@color/badge_streak_text"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="1 giờ trước • Dinh dưỡng &amp; Siết mỡ"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Post Text -->
-                <TextView
-                    android:id="@+id/tv_post2_content"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:lineSpacingExtra="3dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:text="@string/community_post_2_content"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <!-- Attached Macro Card -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_card_selectable"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Mục tiêu calo siết mỡ: 2.150 kcal"
-                        android:textColor="@color/text_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="P: 160g (29%) • C: 220g (41%) • F: 48g (30%)"
-                        android:textColor="@color/text_slate"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Attached Video Player Box (Instagram Full Width) -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/card_post2_video"
-                    android:layout_width="match_parent"
-                    android:layout_height="260dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_media_sharp">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_modal_circle_primary"
-                        android:padding="13dp"
-                        android:contentDescription="@string/cd_workout"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:srcCompat="@drawable/ic_play_solid" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="10dp"
-                        android:background="@drawable/bg_tag_chip"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="🎥 Video Meal Prep &amp; Lịch Tập Siết Mỡ (0:30s)"
-                        android:textColor="@color/white"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <!-- Divider -->
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginBottom="10dp"
-                    android:background="@color/border_card" />
-
-                <!-- Action Bar -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="12dp">
-
-                    <LinearLayout
-                        android:id="@+id/btn_like_post_2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:id="@+id/ic_like_post_2"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_heart_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:id="@+id/tv_like_count_2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="35"
-                            android:textColor="@color/text_slate"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/btn_comment_post_2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingEnd="16dp">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_comment_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:id="@+id/tv_comment_count_2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="6"
-                            android:textColor="@color/text_slate"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <LinearLayout
-                        android:id="@+id/btn_share_post_2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:srcCompat="@drawable/ic_share_solid"
-                            app:tint="@color/text_slate" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="Chia sẻ"
-                            android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:background="@color/divider" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

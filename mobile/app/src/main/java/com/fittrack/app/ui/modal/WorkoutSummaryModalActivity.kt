@@ -6,10 +6,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.data.api.ApiClient
+import com.fittrack.app.data.models.AddWorkoutSetRequest
 import com.fittrack.app.data.models.CreateWorkoutLogRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityModalWorkoutSummaryBinding
 import com.fittrack.app.ui.community.CommunityActivity
+import com.fittrack.app.ui.workout.ActiveWorkoutSet
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +54,19 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
         }
 
         val existingLogId = intent.getStringExtra("WORKOUT_LOG_ID")
+        val workoutTitle = intent.getStringExtra("ROUTINE_TITLE") ?: "Buổi tập luyện trên Mobile App"
+        val setsJson = intent.getStringExtra("COMPLETED_SETS_JSON")
+        val completedSets: List<ActiveWorkoutSet> = if (!setsJson.isNullOrBlank()) {
+            try {
+                val type = object : TypeToken<List<ActiveWorkoutSet>>() {}.type
+                Gson().fromJson<List<ActiveWorkoutSet>>(setsJson, type).orEmpty()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        } else {
+            emptyList()
+        }
+        val uuidRegex = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
         lifecycleScope.launch {
             try {
@@ -63,13 +80,31 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
                             idempotencyKey = UUID.randomUUID().toString(),
                             request = CreateWorkoutLogRequest(
                                 logDate = today,
-                                notes = "Hoàn thành buổi tập luyện trên Mobile App"
+                                notes = workoutTitle
                             )
                         )
                         if (createRes.isSuccessful) createRes.body()?.data?.id else null
                     }
 
                     if (!logId.isNullOrBlank()) {
+                        completedSets.forEach { set ->
+                            val exId = set.exerciseId
+                            if (!exId.isNullOrBlank() && uuidRegex.matches(exId)) {
+                                try {
+                                    api.addWorkoutSet(
+                                        idempotencyKey = UUID.randomUUID().toString(),
+                                        id = logId,
+                                        request = AddWorkoutSetRequest(
+                                            exerciseId = exId,
+                                            setNumber = set.setNum.coerceAtLeast(1),
+                                            reps = set.reps.coerceAtLeast(0),
+                                            weightKg = set.weightKg.toDouble().coerceAtLeast(0.0)
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        }
                         val compRes = api.completeWorkoutLog(logId)
                         if (compRes.isSuccessful) compRes.body()?.data else null
                     } else {
@@ -119,7 +154,11 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
 
         binding.btnShareCommunity.setOnClickListener {
             Toast.makeText(this, getString(com.fittrack.app.R.string.toast_open_community), Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, CommunityActivity::class.java))
+            val shareText = intent.getStringExtra("SHARE_CONTENT")
+                ?: "Vừa hoàn thành buổi tập (${binding.tvSummaryForm.text}, ${binding.tvSummaryVolume.text}, ${binding.tvSummaryTime.text})!"
+            startActivity(Intent(this, CommunityActivity::class.java).apply {
+                putExtra("SHARE_CONTENT", shareText)
+            })
             finish()
         }
     }

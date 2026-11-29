@@ -64,6 +64,7 @@ interface ApiService {
         @Query("per_page") perPage: Int = 100,
         @Query("category") category: String? = null,
         @Query("equipment") equipment: String? = null,
+        @Query("has_pose_check") hasPoseCheck: Boolean? = null,
         @Query("q") q: String? = null,
         @Query("search") search: String? = null
     ): Response<ApiResponse<List<ExerciseDto>>>
@@ -76,6 +77,11 @@ interface ApiService {
     // ── Workout Routines & Logs ─────────────────────────────────
     @GET("routines")
     suspend fun getRoutines(): Response<ApiResponse<List<WorkoutRoutineDto>>>
+
+    @GET("routines/{id}")
+    suspend fun getRoutineDetail(
+        @Path("id") id: String
+    ): Response<ApiResponse<WorkoutRoutineDto>>
 
     @POST("routines")
     suspend fun createRoutine(
@@ -104,6 +110,13 @@ interface ApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body request: CreateWorkoutLogRequest
     ): Response<ApiResponse<WorkoutLogDto>>
+
+    @POST("workout-logs/{id}/sets")
+    suspend fun addWorkoutSet(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Path("id") id: String,
+        @Body request: com.fittrack.app.data.models.AddWorkoutSetRequest
+    ): Response<ApiResponse<com.fittrack.app.data.models.WorkoutLogSetDto>>
 
     @POST("workout-logs/{id}/complete")
     suspend fun completeWorkoutLog(

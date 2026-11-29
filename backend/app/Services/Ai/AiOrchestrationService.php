@@ -64,6 +64,7 @@ class AiOrchestrationService
             'equipment' => $mergedOptions['equipment'] ?? 'all',
             'focus_muscles' => $mergedOptions['focus_muscles'] ?? [],
             'injuries' => $mergedOptions['injuries'] ?? [],
+            'target_days' => $mergedOptions['target_days'] ?? null,
         ];
 
         $autoSave = filter_var($options['auto_save'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -75,7 +76,10 @@ class AiOrchestrationService
             return $this->fallbackAndRecord($user, $mergedOptions, $context, $idempotencyKey, $startTime, 'AI_KEY_NOT_CONFIGURED', $autoSave);
         }
 
-        $candidates = $this->selectCandidateExercises((string) $context['equipment']);
+        $candidates = $this->selectCandidateExercises(
+            (string) $context['equipment'],
+            (array) $context['injuries']
+        );
         $endpoint = str_ends_with($baseUrl, '/chat/completions') ? $baseUrl : "{$baseUrl}/chat/completions";
 
         try {
@@ -145,21 +149,29 @@ class AiOrchestrationService
     /**
      * Select ~50 representative active exercises across major muscle groups for prompt grounding.
      */
-    private function selectCandidateExercises(string $equipment): Collection
+    private function selectCandidateExercises(string $equipment, array $injuries = []): Collection
     {
         $query = Exercise::query()
             ->where('status', 'active')
-            ->select(['id', 'name', 'muscle_group', 'target_muscle', 'equipment', 'gif_url', 'has_pose_check'])
+            ->select(['id', 'name', 'muscle_group', 'target_muscle', 'equipment', 'gif_url', 'has_pose_check', 'has_ai_check'])
             ->orderByDesc('has_pose_check')
             ->orderByDesc('verified');
 
         $eq = strtolower(trim($equipment));
+        $bodyweightPatterns = ['%body%', '%trọng lượng cơ thể%', '%không dụng cụ%', '%tự do%'];
         if ($eq === 'bodyweight') {
-            $query->whereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%body%']);
+            $query->where(function ($q) use ($bodyweightPatterns) {
+                foreach ($bodyweightPatterns as $pattern) {
+                    $q->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', [$pattern]);
+                }
+            });
         } elseif ($eq === 'dumbbell') {
-            $query->where(function ($q) {
+            $query->where(function ($q) use ($bodyweightPatterns) {
                 $q->whereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%dumbbell%'])
-                    ->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%body%']);
+                    ->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%tạ đơn%']);
+                foreach ($bodyweightPatterns as $pattern) {
+                    $q->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', [$pattern]);
+                }
             });
         }
 
@@ -168,14 +180,53 @@ class AiOrchestrationService
             return collect();
         }
 
-        $targetGroups = ['chest', 'back', 'shoulders', 'upper legs', 'upper arms', 'waist'];
+        $injuryKeywords = [];
+        foreach ($injuries as $inj) {
+            $key = strtolower(trim((string) $inj));
+            if ($key === 'knee') {
+                array_push($injuryKeywords, 'squat', 'lunge', 'leg extension', 'jump');
+            } elseif ($key === 'shoulder') {
+                array_push($injuryKeywords, 'overhead', 'shoulder press', 'lateral raise', 'dip');
+            } elseif ($key === 'lower_back' || $key === 'back') {
+                array_push($injuryKeywords, 'deadlift', 'good morning', 'bent over row');
+            }
+        }
+        if ($injuryKeywords !== []) {
+            $safePool = $pool->reject(function (Exercise $ex) use ($injuryKeywords) {
+                $haystack = mb_strtolower("{$ex->name} {$ex->target_muscle}", 'UTF-8');
+                foreach ($injuryKeywords as $kw) {
+                    if (str_contains($haystack, $kw)) {
+                        return true;
+                    }
+                }
+                return false;
+            })->values();
+            if ($safePool->count() >= 15) {
+                $pool = $safePool;
+            }
+        }
+
+        $targetBuckets = [
+            ['chest', 'ngực'],
+            ['back', 'lưng', 'xô'],
+            ['shoulder', 'vai'],
+            ['leg', 'đùi', 'chân', 'mông', 'glute'],
+            ['arm', 'tay'],
+            ['waist', 'bụng', 'core'],
+        ];
         $selected = collect();
         $perGroup = 8;
 
-        foreach ($targetGroups as $group) {
-            $groupItems = $pool->filter(
-                fn (Exercise $ex) => str_contains(strtolower((string) $ex->muscle_group), $group)
-            )->take($perGroup);
+        foreach ($targetBuckets as $keywords) {
+            $groupItems = $pool->filter(function (Exercise $ex) use ($keywords) {
+                $mg = mb_strtolower((string) $ex->muscle_group, 'UTF-8');
+                foreach ($keywords as $kw) {
+                    if (str_contains($mg, $kw)) {
+                        return true;
+                    }
+                }
+                return false;
+            })->take($perGroup);
             $selected = $selected->merge($groupItems);
         }
 
@@ -237,8 +288,15 @@ PROMPT;
 
         $catalogBlock = $catalogLines !== '' ? $catalogLines : '(No catalog exercises available — use standard gym exercise names)';
 
+        $targetDaysNote = '';
+        if (!empty($context['target_days']) && is_array($context['target_days'])) {
+            $targetDaysNote = "\nPreferred active workout days (must match is_rest=false): "
+                . implode(', ', $context['target_days']);
+        }
+
         return "User Profile & Preferences:\n"
             . json_encode($context, JSON_UNESCAPED_UNICODE)
+            . $targetDaysNote
             . "\n\nExercise Catalog (id | name | muscle_group | equipment):\n"
             . $catalogBlock;
     }
@@ -286,12 +344,16 @@ PROMPT;
             $exercises = array_map(function (array $item) use ($candidatesById, $candidatesByName) {
                 $matched = $this->resolveExercise($item, $candidatesById, $candidatesByName);
 
+                $hasAi = (bool) ($matched?->has_pose_check ?? $matched?->has_ai_check ?? false);
+
                 return [
                     'exercise_id' => $matched?->id,
                     'exercise_name' => $matched?->name ?? trim((string) $item['exercise_name']),
                     'target_muscle' => $matched?->target_muscle ?? $matched?->muscle_group ?? ($item['target_muscle'] ?? null),
+                    'equipment' => $matched?->equipment ?? ($item['equipment'] ?? null),
                     'gif_url' => $matched?->gif_url,
-                    'has_pose_check' => (bool) ($matched?->has_pose_check ?? false),
+                    'has_pose_check' => $hasAi,
+                    'has_ai_check' => $hasAi,
                     'sets' => (int) $item['sets'],
                     'reps' => (string) $item['reps'],
                     'rpe' => isset($item['rpe']) ? (float) $item['rpe'] : 8.0,

@@ -125,8 +125,9 @@ export function useFoodLog(availableFoods: FoodItem[] = vietnameseFoods) {
       calories: number;
       macros: MacroNutrients;
     }) => {
+      const tempId = `food-log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
       const newEntry: FoodLogItem = {
-        id: `food-log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        id: tempId,
         foodId: item.foodId,
         name: item.name,
         meal: item.meal,
@@ -138,10 +139,11 @@ export function useFoodLog(availableFoods: FoodItem[] = vietnameseFoods) {
 
       setAllLogs((prev) => [newEntry, ...prev]);
 
-      // Post to backend API
+      // Post to backend API with Idempotency-Key and reconcile returned UUID
       const todayStr = new Date().toISOString().split('T')[0];
       apiRequest<{ data: { id: string } }>('/nutrition-logs', {
         method: 'POST',
+        useIdempotency: true,
         body: JSON.stringify({
           log_date: todayStr,
           meal_type: item.meal,
@@ -151,9 +153,18 @@ export function useFoodLog(availableFoods: FoodItem[] = vietnameseFoods) {
           carbs_g: Number(item.macros.carbs.toFixed(1)),
           fat_g: Number(item.macros.fat.toFixed(1)),
         }),
-      }).catch((err) => {
-        console.warn('Could not sync nutrition log to backend API, saved locally:', err);
-      });
+      })
+        .then((res) => {
+          const serverId = res?.data?.id;
+          if (!serverId) return;
+          setAllLogs((prev) =>
+            prev.map((entry) => (entry.id === tempId ? { ...entry, id: serverId } : entry))
+          );
+          setSelectedLogIds((prev) => prev.map((id) => (id === tempId ? serverId : id)));
+        })
+        .catch((err) => {
+          console.warn('Could not sync nutrition log to backend API, saved locally:', err);
+        });
 
       return newEntry;
     },
@@ -264,7 +275,6 @@ export function useFoodLog(availableFoods: FoodItem[] = vietnameseFoods) {
   const quickAddCombo = useCallback(
     (combo: SavedCombo, targetMeal?: MealType) => {
       const meal = targetMeal || getDefaultMealByTime();
-      const newItems: FoodLogItem[] = [];
 
       combo.items.forEach((ref) => {
         const food = availableFoods.find((f) => f.id === ref.foodId);
@@ -278,23 +288,17 @@ export function useFoodLog(availableFoods: FoodItem[] = vietnameseFoods) {
           fat: Math.round(food.base_macros.fat * currentMultiplier),
         };
 
-        newItems.push({
-          id: `food-log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        addFood({
           foodId: food.id,
           name: food.name,
           meal,
           multiplier: currentMultiplier,
           calories,
           macros,
-          loggedAt: new Date().toISOString(),
         });
       });
-
-      if (newItems.length > 0) {
-        setAllLogs((prev) => [...newItems, ...prev]);
-      }
     },
-    [availableFoods, setAllLogs]
+    [availableFoods, addFood]
   );
 
   return {

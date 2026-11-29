@@ -62,6 +62,11 @@ class IdempotencyMiddleware
         // --- Check for an existing record ---
         $existing = IdempotencyRecord::where('key', $compositeKey)->first();
 
+        if ($existing && $existing->expires_at && $existing->expires_at->isPast()) {
+            $existing->delete();
+            $existing = null;
+        }
+
         if ($existing) {
             if ($existing->status === 'in_progress') {
                 return response()->json([
@@ -87,7 +92,6 @@ class IdempotencyMiddleware
         try {
             DB::transaction(function () use ($compositeKey) {
                 IdempotencyRecord::create([
-                    'id'         => (string) Str::uuid(),
                     'key'        => $compositeKey,
                     'status'     => 'in_progress',
                     'expires_at' => now()->addDay(),

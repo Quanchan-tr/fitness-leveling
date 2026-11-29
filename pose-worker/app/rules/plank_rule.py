@@ -18,7 +18,10 @@ import numpy as np
 from typing import List, Dict, Any
 
 from app.rules.base_rule import BasePoseRule, EmaState
-from app.cv.angle_math import calculate_angle_2d, calculate_vertical_angle
+from app.cv.angle_math import (
+    calculate_neck_drop_angle,
+    calculate_signed_body_alignment,
+)
 from app.schemas.response import (
     PoseFeedbackResponse,
     RepFeedback,
@@ -113,14 +116,14 @@ class PlankRule(BasePoseRule):
             nose = np.array([lm["0"]["x"], lm["0"]["y"]]) if "0" in lm else None
 
             # --- Raw angles ---
-            raw_body = calculate_angle_2d(shoulder, hip, ankle)
+            raw_body = calculate_signed_body_alignment(shoulder, hip, ankle, use_3d=False)
 
             # --- EMA smoothing ---
             ba = ema.update_body(raw_body)
 
             head_drop = 0.0
             if nose is not None:
-                head_drop = calculate_vertical_angle(nose, shoulder)
+                head_drop = calculate_neck_drop_angle(hip, shoulder, nose)
 
             total_valid_frames += 1
             alignment_over_time.append(ba)
@@ -203,7 +206,7 @@ class PlankRule(BasePoseRule):
             issues.append(PoseIssue(
                 issue_code="HIPS_PIKING_SEVERE",
                 severity="high",
-                message=f"Hong nho len qua cao ({int(pike_ratio * 100)}% thoi gian). Ha hong xuong.",
+                message=f"Hong nho len qua cao ({int(severe_pike_ratio * 100)}% thoi gian). Ha hong xuong.",
                 detail=(
                     "Mong nho len cao tao thanh hinh chu V thay vi duong thang. "
                     "Ha hong xuong ngang than, giu co the thang."
@@ -239,9 +242,9 @@ class PlankRule(BasePoseRule):
         # Rule 4: Fatigue detection — form deteriorating over time
         if len(alignment_over_time) > 20:
             quarter = len(alignment_over_time) // 4
-            first = float(np.mean(alignment_over_time[:quarter]))
-            last = float(np.mean(alignment_over_time[-quarter:]))
-            if first - last > 10.0:
+            first_dev = float(np.mean([abs(180.0 - a) for a in alignment_over_time[:quarter]]))
+            last_dev = float(np.mean([abs(180.0 - a) for a in alignment_over_time[-quarter:]]))
+            if last_dev - first_dev > 10.0:
                 score -= 10.0
                 issues.append(PoseIssue(
                     issue_code="FATIGUE_FORM_BREAKDOWN",

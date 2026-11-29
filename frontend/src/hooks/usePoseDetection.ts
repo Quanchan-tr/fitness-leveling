@@ -247,6 +247,19 @@ function midpoint(a: NormalisedLandmark, b: NormalisedLandmark): NormalisedLandm
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
 }
 
+function signedBodyAlignment(
+  shoulder: NormalisedLandmark,
+  hip: NormalisedLandmark,
+  ankle: NormalisedLandmark,
+  use3D = false,
+): number {
+  const angle = use3D ? angle3D(shoulder, hip, ankle) : angle2D(shoulder, hip, ankle);
+  const dx = ankle.x - shoulder.x;
+  const t = Math.abs(dx) > 1e-5 ? Math.max(0, Math.min(1, (hip.x - shoulder.x) / dx)) : 0.5;
+  const lineY = shoulder.y + t * (ankle.y - shoulder.y);
+  return hip.y < lineY ? 360 - angle : angle;
+}
+
 function detectCameraView(lms: NormalisedLandmark[] | null | undefined): CameraView {
   if (!lms || lms.length === 0) return 'UNKNOWN';
   const lSh = lms[LM.LEFT_SHOULDER];
@@ -619,7 +632,7 @@ function processPushupFrame(
   // 3D Angle calculations
   const rawFlare = hip ? angle3D(elbow, shoulder, hip) : 45;
   const rawElbow = angle3D(shoulder, elbow, wrist);
-  const rawBody = hip && ankle ? angle3D(shoulder, hip, ankle) : 180;
+  const rawBody = hip && ankle ? signedBodyAlignment(shoulder, hip, ankle, true) : 180;
 
   const newEma: EmaAngles = {
     ...prevEma,
@@ -785,11 +798,32 @@ function processPlankFrame(
 ): { state: RepEngineState; ema: EmaAngles } {
   const s = { ...state };
 
-  const shoulder = midpoint(lms[LM.LEFT_SHOULDER], lms[LM.RIGHT_SHOULDER]);
-  const hip = midpoint(lms[LM.LEFT_HIP], lms[LM.RIGHT_HIP]);
-  const ankle = midpoint(lms[LM.LEFT_ANKLE], lms[LM.RIGHT_ANKLE]);
+  const leftVis = isVisible(lms, LM.LEFT_SHOULDER) && isVisible(lms, LM.LEFT_HIP) && isVisible(lms, LM.LEFT_ANKLE);
+  const rightVis = isVisible(lms, LM.RIGHT_SHOULDER) && isVisible(lms, LM.RIGHT_HIP) && isVisible(lms, LM.RIGHT_ANKLE);
 
-  const rawBody = angle2D(shoulder, hip, ankle);
+  if (!leftVis && !rightVis) {
+    return { state: s, ema: prevEma };
+  }
+
+  let shoulder: NormalisedLandmark;
+  let hip: NormalisedLandmark;
+  let ankle: NormalisedLandmark;
+
+  if (leftVis && rightVis) {
+    shoulder = midpoint(lms[LM.LEFT_SHOULDER], lms[LM.RIGHT_SHOULDER]);
+    hip = midpoint(lms[LM.LEFT_HIP], lms[LM.RIGHT_HIP]);
+    ankle = midpoint(lms[LM.LEFT_ANKLE], lms[LM.RIGHT_ANKLE]);
+  } else if (leftVis) {
+    shoulder = lms[LM.LEFT_SHOULDER];
+    hip = lms[LM.LEFT_HIP];
+    ankle = lms[LM.LEFT_ANKLE];
+  } else {
+    shoulder = lms[LM.RIGHT_SHOULDER];
+    hip = lms[LM.RIGHT_HIP];
+    ankle = lms[LM.RIGHT_ANKLE];
+  }
+
+  const rawBody = signedBodyAlignment(shoulder, hip, ankle, false);
   const newEma: EmaAngles = {
     ...prevEma,
     bodyAlignment: EMA_ALPHA * rawBody + (1 - EMA_ALPHA) * prevEma.bodyAlignment,
@@ -915,8 +949,6 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
   const videoUrlRef = useRef<string | null>(null);
   const isVideoFileRef = useRef<boolean>(false);
   const repStateRef = useRef<RepEngineState>(createRepState());
-  const wsRef = useRef<WebSocket | null>(null);
-  const isWsFallbackRef = useRef<boolean>(false);
   const emaRef = useRef<EmaAngles>(createEmaAngles());
   const lastFrameTimeRef = useRef<number>(0);
   const fpsRef = useRef<number>(0);
@@ -954,45 +986,11 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
         });
       }
     } catch (err) {
-      console.warn('[usePoseDetection] MediaPipe WASM unavailable, enabling WebSocket fallback:', err);
-      isWsFallbackRef.current = true;
-      try {
-        const configuredWs = (process.env.NEXT_PUBLIC_POSE_WS_URL || '').trim().replace(/\/+$/, '');
-        const wsBase =
-          configuredWs && !configuredWs.includes('localhost') && !configuredWs.includes('127.0.0.1')
-            ? configuredWs
-            : typeof window !== 'undefined' && window.location.protocol === 'https:'
-              ? `wss://${window.location.host}`
-              : 'wss://myfittrack.io.vn';
-        const wsUrl = `${wsBase}/ws/pose-stream/${exercise}`;
-        const ws = new WebSocket(wsUrl);
-        ws.onopen = () => {
-          wsRef.current = ws;
-        };
-        ws.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            if (data) {
-              setMetrics((prev) => ({
-                ...prev,
-                repCount: typeof data.rep_count === 'number' ? data.rep_count : (data.reps ?? prev.repCount),
-                validRepCount: typeof data.valid_reps === 'number' ? data.valid_reps : prev.validRepCount,
-                score: typeof data.score === 'number' ? data.score : prev.score,
-              }));
-            }
-          } catch (e) {}
-        };
-        ws.onerror = () => {
-          console.warn(`[usePoseDetection] WebSocket fallback server offline at ${wsBase}`);
-          setError(`Không thể tải mô hình MediaPipe và máy chủ WebSocket (${wsBase}) đang offline.`);
-        };
-      } catch (wsErr) {
-        setError('Không thể khởi tạo phân tích tư thế (Cả client-side và WebSocket fallback đều không khả dụng).');
-      }
+      console.warn('[usePoseDetection] Failed to load MediaPipe PoseLandmarker:', err);
+      setError('Không thể tải mô hình MediaPipe Pose. Vui lòng thử lại hoặc kiểm tra kết nối mạng.');
     } finally {
       setIsModelLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const processFrame = useCallback(

@@ -16,6 +16,7 @@ import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.ExerciseDto
 import com.fittrack.app.data.models.WorkoutRoutineDto
+import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityWorkoutsBinding
 import com.fittrack.app.databinding.ItemExerciseCatalogCardBinding
@@ -331,7 +332,13 @@ class WorkoutsActivity : AppCompatActivity() {
         headerRow.addView(btnMore)
         card.addView(headerRow)
 
-        val savedExercises = session.getRoutineExercises(routine.id)
+        val savedExercises = session.getRoutineExercises(routine.id).ifEmpty {
+            extractRoutineExercises(routine.routineData).also { parsed ->
+                if (parsed.isNotEmpty()) {
+                    session.saveRoutineExercises(routine.id, parsed)
+                }
+            }
+        }
         val statsText = if (savedExercises.isNotEmpty()) {
             val totalSets = savedExercises.sumOf { it.setsCount }
             "${savedExercises.size} bài tập • $totalSets hiệp • ${routine.estimatedMinutes} phút"

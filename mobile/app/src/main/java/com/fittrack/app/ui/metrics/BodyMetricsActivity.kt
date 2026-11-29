@@ -649,11 +649,6 @@ class BodyMetricsActivity : AppCompatActivity() {
         binding.tvFatMacro.text = String.format(Locale.US, "Fat: %dg / 65g", currentFat)
         binding.pbFat.progress = minOf(currentFat, binding.pbFat.max)
 
-        val mealsVis = if (currentTotalCalories > 0) View.VISIBLE else View.GONE
-        binding.itemMealBreakfast1.visibility = mealsVis
-        binding.itemMealLunch1.visibility = mealsVis
-        binding.itemMealDinner1.visibility = mealsVis
-
         session.loggedCalories = currentTotalCalories
         session.loggedProtein = currentProtein
         session.loggedCarbs = currentCarb

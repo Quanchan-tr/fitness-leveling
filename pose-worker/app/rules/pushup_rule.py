@@ -22,7 +22,8 @@ import numpy as np
 from app.cv.angle_math import (
     calculate_angle_2d,
     calculate_angle_3d,
-    calculate_vertical_angle,
+    calculate_neck_drop_angle,
+    calculate_signed_body_alignment,
     detect_camera_view,
 )
 from app.rules.base_rule import (
@@ -165,14 +166,17 @@ class PushupRule(BasePoseRule):
 
             # 3D Angles
             raw_elbow = calculate_angle_3d(shoulder_3d, elbow_3d, wrist_3d)
-            raw_body = calculate_angle_3d(shoulder_3d, hip_3d, ankle_3d)
+            raw_body = calculate_signed_body_alignment(
+                shoulder_3d, hip_3d, ankle_3d, use_3d=True
+            )
             raw_flare = calculate_angle_3d(elbow_3d, shoulder_3d, hip_3d)
 
             head_drop = 0.0
             if "0" in lm:
                 nose_2d = self.get_point_2d(lm, "0")
                 shoulder_2d = self.get_point_2d(lm, "11" if use_left else "12")
-                head_drop = calculate_vertical_angle(nose_2d, shoulder_2d)
+                hip_2d = self.get_point_2d(lm, hip_idx)
+                head_drop = calculate_neck_drop_angle(hip_2d, shoulder_2d, nose_2d)
 
             # --- EMA smoothing ---
             ea = ema.update_elbow(raw_elbow)

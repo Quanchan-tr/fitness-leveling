@@ -18,6 +18,8 @@ class WorkerConfig(BaseModel):
     version: str = "2.0.0"
     app_env: str = os.getenv("APP_ENV", "production").strip().lower()
     cors_allowed_origins: List[str] = _parse_cors_origins()
+    private_storage_path: str = os.getenv("PRIVATE_STORAGE_PATH", "/app/private_storage").strip()
+    worker_secret: str = os.getenv("WORKER_SECRET", "").strip()
 
 
 config = WorkerConfig()

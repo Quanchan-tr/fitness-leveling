@@ -25,6 +25,7 @@ import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.RoutineExerciseLocal
 import com.fittrack.app.data.models.RoutineFolderLocal
 import com.fittrack.app.data.models.RoutineSetLocal
+import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCreateRoutineBinding
 import com.fittrack.app.ui.modal.ExercisePickerModalActivity
@@ -85,8 +86,33 @@ class CreateRoutineActivity : AppCompatActivity() {
                 binding.etRoutineName.setText(initialTitle)
             }
             val saved = session.getRoutineExercises(editingRoutineId!!)
-            saved.forEach { ensureSetsInitialized(it) }
-            selectedExercises.addAll(saved)
+            if (saved.isNotEmpty()) {
+                saved.forEach { ensureSetsInitialized(it) }
+                selectedExercises.addAll(saved)
+            } else {
+                lifecycleScope.launch {
+                    try {
+                        val res = withContext(Dispatchers.IO) {
+                            ApiClient.getService(this@CreateRoutineActivity).getRoutineDetail(editingRoutineId!!)
+                        }
+                        val dto = res.body()?.data
+                        if (res.isSuccessful && dto != null) {
+                            if (binding.etRoutineName.text.isNullOrBlank()) {
+                                binding.etRoutineName.setText(dto.title)
+                            }
+                            val parsed = extractRoutineExercises(dto.routineData)
+                            if (parsed.isNotEmpty()) {
+                                parsed.forEach { ensureSetsInitialized(it) }
+                                selectedExercises.clear()
+                                selectedExercises.addAll(parsed)
+                                session.saveRoutineExercises(editingRoutineId!!, parsed)
+                                renderExercisesList()
+                            }
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+            }
         }
 
         renderExercisesList()
@@ -469,6 +495,7 @@ class CreateRoutineActivity : AppCompatActivity() {
             description = desc,
             targetSplit = "custom",
             scheduleDays = listOf("monday", "wednesday", "friday"),
+            routineData = mapOf("exercises" to selectedExercises),
             isActive = true
         )
 

@@ -321,30 +321,49 @@ class LogMealModalActivity : AppCompatActivity() {
         }
 
         val session = SessionManager.getInstance(this)
-        if (session.isLoggedIn) {
-            val api = ApiClient.getService(this)
-            lifecycleScope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        for (meal in selectedMeals) {
-                            api.createNutritionLog(
-                                idempotencyKey = UUID.randomUUID().toString(),
-                                request = meal
-                            )
-                        }
-                    }
-                } catch (_: Exception) {
-                    // Handled gracefully
-                }
-            }
+        if (!session.isLoggedIn) {
+            setResult(RESULT_OK)
+            Toast.makeText(
+                this,
+                "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!",
+                Toast.LENGTH_SHORT
+            ).show()
+            finish()
+            return
         }
 
-        setResult(RESULT_OK)
-        Toast.makeText(
-            this,
-            "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!",
-            Toast.LENGTH_SHORT
-        ).show()
-        finish()
+        binding.btnConfirmAddMeal.isEnabled = false
+        val api = ApiClient.getService(this)
+        lifecycleScope.launch {
+            val allSucceeded = try {
+                withContext(Dispatchers.IO) {
+                    selectedMeals.all { meal ->
+                        api.createNutritionLog(
+                            idempotencyKey = UUID.randomUUID().toString(),
+                            request = meal
+                        ).isSuccessful
+                    }
+                }
+            } catch (_: Exception) {
+                false
+            }
+
+            if (allSucceeded) {
+                setResult(RESULT_OK)
+                Toast.makeText(
+                    this@LogMealModalActivity,
+                    "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
+            } else {
+                binding.btnConfirmAddMeal.isEnabled = true
+                Toast.makeText(
+                    this@LogMealModalActivity,
+                    "Không thể lưu món ăn lên máy chủ. Vui lòng thử lại.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 }

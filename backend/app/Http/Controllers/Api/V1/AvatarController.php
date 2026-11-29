@@ -206,7 +206,7 @@ class AvatarController extends Controller
     {
         $defaults = $gender === 'female'
             ? [
-                'hair_id' => 'hr-3', // female_braids
+                'hair_id' => 'hr-6', // female_braids
                 'top_id' => 'tp-4',  // female_tunic
                 'bottom_id' => 'bt-3', // blue_skirt
                 'shoes_id' => 'sh-3', // leather_boots

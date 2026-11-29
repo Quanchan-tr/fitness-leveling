@@ -34,6 +34,8 @@ class DashboardActivity : AppCompatActivity() {
     private lateinit var session: SessionManager
     private var todayRoutineId: String = ""
     private var todayRoutineTitle: String = ""
+    private var isAvatarWebViewReady = false
+    private var pendingAvatarJs: String? = null
 
     private val wardrobeLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -171,18 +173,25 @@ class DashboardActivity : AppCompatActivity() {
             // 3. Sync 3D Avatar Customization
             try {
                 val avatarRes = withContext(Dispatchers.IO) { apiService.getAvatarConfig() }
-                if (avatarRes.isSuccessful && avatarRes.body()?.data?.config != null) {
-                    val cfg = avatarRes.body()!!.data!!.config!!
-                    val shirtColor = mapItemToHex(cfg.equippedShirt, "#FF5722")
-                    val pantsColor = mapItemToHex(cfg.equippedPants, "#1E293B")
-                    val headColor = if (cfg.equippedHead == "head_none" || cfg.equippedHead.isNullOrBlank()) "none" else "#F59E0B"
-                    val shoeColor = mapItemToHex(cfg.equippedShoes, "#FF5722")
-                    val special = if (cfg.equippedAura != "aura_none" && !cfg.equippedAura.isNullOrBlank()) "aura" else "none"
+                val data = avatarRes.body()?.data
+                if (avatarRes.isSuccessful && data != null) {
+                    val eq = data.equipped
+                    val shirt = eq["TOP"]?.colorHex ?: "#FF5722"
+                    val pants = eq["BOTTOM"]?.colorHex ?: "#1E293B"
+                    val head = eq["HEADWEAR"]?.colorHex ?: "none"
+                    val shoes = eq["SHOES"]?.colorHex ?: "#FF5722"
+                    val hair = eq["HAIR"]?.colorHex ?: "#2D1E18"
+                    val specialItem = eq["SPECIAL"]
+                    val special = if (specialItem != null) {
+                        if (specialItem.name.contains("Cánh", ignoreCase = true)) "wings" else "blink"
+                    } else "none"
+                    val specialColor = specialItem?.colorHex ?: ""
 
-                    binding.webview3dCharacter.evaluateJavascript(
-                        "setOutfit('$shirtColor', '$pantsColor', '$headColor', '$shoeColor', '#2D1E18', '$special', '#3B82F6')",
-                        null
-                    )
+                    val js = "setOutfit('$shirt', '$pants', '$head', '$shoes', '$hair', '$special', '$specialColor')"
+                    pendingAvatarJs = js
+                    if (isAvatarWebViewReady) {
+                        binding.webview3dCharacter.evaluateJavascript(js, null)
+                    }
                 }
             } catch (_: Exception) {
                 // Keep current 3D avatar state
@@ -215,20 +224,6 @@ class DashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun mapItemToHex(itemId: String?, defaultHex: String): String {
-        return when (itemId) {
-            "shirt_basic_blue", "top-1" -> "#2563EB"
-            "shirt_shadow_black", "top-2" -> "#0F172A"
-            "shirt_crimson_red", "top-3" -> "#DC2626"
-            "shirt_emerald_green", "top-4" -> "#059669"
-            "pants_basic_dark", "bot-1" -> "#1E293B"
-            "pants_combat_camo", "bot-2" -> "#334155"
-            "shoes_basic_white", "shoe-1" -> "#F8FAFC"
-            "shoes_speed_runner", "shoe-2" -> "#E11D48"
-            else -> defaultHex
-        }
-    }
-
     private fun setup3DCharacter() {
         binding.webview3dCharacter.apply {
             setBackgroundColor(0) // Transparent background
@@ -237,7 +232,13 @@ class DashboardActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    evaluateJavascript("setSpecialEffect('none', '')", null)
+                    isAvatarWebViewReady = true
+                    val js = pendingAvatarJs
+                    if (js != null) {
+                        evaluateJavascript(js, null)
+                    } else {
+                        evaluateJavascript("setSpecialEffect('none', '')", null)
+                    }
                 }
             }
             loadUrl("file:///android_asset/character3d.html")

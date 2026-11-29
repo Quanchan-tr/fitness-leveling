@@ -245,6 +245,7 @@ class SessionManager(context: Context) {
             loggedProtein = 0
             loggedCarbs = 0
             loggedFat = 0
+            waterLoggedMl = 0
             dailyNutritionDate = today
         }
     }

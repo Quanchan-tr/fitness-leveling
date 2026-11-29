@@ -295,7 +295,10 @@ class BasePoseRule(ABC):
         # Visibility note
         visibility_note = None
         if visibility_warnings:
-            occluded_count = sum(1 for w in visibility_warnings if w.warning_code == "LANDMARKS_OCCLUDED")
+            occluded_count = sum(
+                1 for w in visibility_warnings
+                if w.warning_code in ("LANDMARKS_OCCLUDED", "INCOMPLETE_BODY_VISIBLE")
+            )
             not_detected_count = sum(1 for w in visibility_warnings if w.warning_code == "POSE_NOT_DETECTED")
             parts = []
             if not_detected_count:

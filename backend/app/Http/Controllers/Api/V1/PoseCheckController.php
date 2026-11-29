@@ -82,8 +82,7 @@ class PoseCheckController extends Controller
         $videoPath = $this->storage->store($file, $userId, $sessionId);
         $hash      = $this->storage->hash($videoPath);
 
-        $session = PoseCheckSession::create([
-            'id'          => $sessionId,
+        $session = new PoseCheckSession([
             'user_id'     => $userId,
             'exercise_id' => $request->input('exercise_id'),
             'mode'        => 'upload',
@@ -93,9 +92,11 @@ class PoseCheckController extends Controller
             'hash'        => $hash,
             'status'      => 'pending',
         ]);
+        $session->id = $sessionId;
+        $session->save();
 
         // Dispatch to the PostgreSQL-backed database queue.
-        ProcessPoseCheckJob::dispatch($sessionId);
+        ProcessPoseCheckJob::dispatch($session->id);
 
         return response()->json([
             'data' => [

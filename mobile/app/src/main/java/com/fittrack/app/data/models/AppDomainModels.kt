@@ -14,6 +14,8 @@ data class ExerciseDto(
     @SerializedName("gif_url") val gifUrl: String? = null,
     @SerializedName("thumbnail_url") val thumbnailUrl: String? = null,
     @SerializedName("has_ai_check") val hasAiCheck: Boolean = false,
+    @SerializedName("has_pose_check") val hasPoseCheck: Boolean = false,
+    @SerializedName("pose_rules_key") val poseRulesKey: String? = null,
     @SerializedName("description") val description: String? = null,
     @SerializedName("instructions") val rawInstructions: JsonElement? = null
 ) {
@@ -66,6 +68,7 @@ data class CreateRoutineRequest(
     @SerializedName("description") val description: String? = null,
     @SerializedName("target_split") val targetSplit: String? = "full_body",
     @SerializedName("schedule_days") val scheduleDays: List<String> = listOf("monday", "wednesday", "friday"),
+    @SerializedName("routine_data") val routineData: Map<String, Any>? = null,
     @SerializedName("is_active") val isActive: Boolean = true
 )
 
@@ -99,6 +102,14 @@ data class RoutineExerciseLocal(
 data class CreateWorkoutLogRequest(
     @SerializedName("log_date") val logDate: String,
     @SerializedName("notes") val notes: String? = null
+)
+
+data class AddWorkoutSetRequest(
+    @SerializedName("exercise_id") val exerciseId: String,
+    @SerializedName("set_number") val setNumber: Int,
+    @SerializedName("reps") val reps: Int,
+    @SerializedName("weight_kg") val weightKg: Double,
+    @SerializedName("duration_sec") val durationSec: Int? = null
 )
 
 data class WorkoutLogDto(
@@ -199,6 +210,7 @@ data class GenerateAiPlanRequest(
     @SerializedName("injuries") val injuries: List<String> = emptyList(),
     @SerializedName("experience") val experience: String? = null,
     @SerializedName("focus_muscles") val focusMuscles: List<String> = emptyList(),
+    @SerializedName("target_days") val targetDays: List<String>? = null,
     @SerializedName("auto_save") val autoSave: Boolean = false
 )
 
@@ -207,13 +219,19 @@ data class CommunityPostDto(
     @SerializedName("id") val id: String,
     @SerializedName("user_id") val userId: String,
     @SerializedName("user_name") val userName: String? = null,
+    @SerializedName("user") val user: CommentUserDto? = null,
     @SerializedName("content") val content: String,
     @SerializedName("media_url") val mediaUrl: String? = null,
     @SerializedName("likes_count") val likesCount: Int = 0,
     @SerializedName("comments_count") val commentsCount: Int = 0,
     @SerializedName("is_liked") val isLiked: Boolean = false,
     @SerializedName("created_at") val createdAt: String? = null
-)
+) {
+    val displayAuthor: String
+        get() = user?.name?.takeIf { it.isNotBlank() }
+            ?: userName?.takeIf { it.isNotBlank() }
+            ?: "Người dùng FitTrack"
+}
 
 data class CreatePostRequest(
     @SerializedName("content") val content: String,
@@ -318,3 +336,108 @@ data class EquipAvatarRequest(
     @SerializedName("accessory_id") val accessoryId: String? = null,
     @SerializedName("special_id") val specialId: String? = null
 )
+
+private fun parseRoutineExerciseObject(obj: com.google.gson.JsonObject): RoutineExerciseLocal? {
+    val nestedEx = obj.getAsJsonObject("exercise")
+    val name = nestedEx?.get("name")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("name")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("exercise_name")?.takeIf { !it.isJsonNull }?.asString
+        ?: return null
+    val exId = nestedEx?.get("id")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("exerciseId")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("exercise_id")?.takeIf { !it.isJsonNull }?.asString
+        ?: "ex-${name.hashCode()}"
+    val targetMuscle = nestedEx?.get("target_muscle")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("targetMuscle")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("muscle_group")?.takeIf { !it.isJsonNull }?.asString
+        ?: "Toàn thân"
+    val equipment = nestedEx?.get("equipment")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("equipment")?.takeIf { !it.isJsonNull }?.asString
+        ?: "Tự do"
+    val gifUrl = nestedEx?.get("gif_url")?.takeIf { !it.isJsonNull }?.asString
+        ?: nestedEx?.get("gifPlaceholderUrl")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("gifUrl")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("gif_url")?.takeIf { !it.isJsonNull }?.asString
+
+    val setsList = mutableListOf<RoutineSetLocal>()
+    val setsElem = obj.get("sets")
+    if (setsElem != null && setsElem.isJsonArray) {
+        setsElem.asJsonArray.forEachIndexed { idx, sElem ->
+            if (sElem.isJsonObject) {
+                val sObj = sElem.asJsonObject
+                val num = sObj.get("setNumber")?.takeIf { !it.isJsonNull }?.asInt ?: (idx + 1)
+                val wt = sObj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat ?: 0f
+                val rp = sObj.get("reps")?.takeIf { !it.isJsonNull }?.asInt ?: 10
+                setsList.add(RoutineSetLocal(setNumber = num, weightKg = wt, reps = rp))
+            }
+        }
+    }
+
+    val rawSetsCount = obj.get("setsCount")?.takeIf { !it.isJsonNull }?.asInt
+        ?: if (setsElem != null && setsElem.isJsonPrimitive) setsElem.asInt else null
+    val setsCount = (if (setsList.isNotEmpty()) setsList.size else rawSetsCount ?: 3).coerceAtLeast(1)
+    val repsStr = obj.get("reps")?.takeIf { !it.isJsonNull }?.asString
+    val defaultReps = repsStr?.let { Regex("\\d+").find(it)?.value?.toIntOrNull() }
+        ?: setsList.firstOrNull()?.reps
+        ?: 10
+    val defaultWeight = obj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat
+        ?: setsList.firstOrNull()?.weightKg
+        ?: 0f
+    val restSeconds = obj.get("restSeconds")?.takeIf { !it.isJsonNull }?.asInt
+        ?: obj.get("rest_seconds")?.takeIf { !it.isJsonNull }?.asInt
+        ?: 60
+
+    if (setsList.isEmpty()) {
+        for (i in 1..setsCount) {
+            setsList.add(RoutineSetLocal(setNumber = i, weightKg = defaultWeight, reps = defaultReps))
+        }
+    }
+
+    return RoutineExerciseLocal(
+        exerciseId = exId,
+        name = name,
+        targetMuscle = targetMuscle,
+        equipment = equipment,
+        gifUrl = gifUrl,
+        setsCount = setsCount,
+        reps = defaultReps,
+        weightKg = defaultWeight,
+        restSeconds = restSeconds,
+        sets = setsList
+    )
+}
+
+fun extractRoutineExercises(routineData: Map<String, Any>?): List<RoutineExerciseLocal> {
+    if (routineData.isNullOrEmpty()) return emptyList()
+    return try {
+        val gson = com.google.gson.Gson()
+        val root = com.google.gson.JsonParser.parseString(gson.toJson(routineData)).asJsonObject
+        val out = mutableListOf<RoutineExerciseLocal>()
+        val directExercises = root.getAsJsonArray("exercises")
+        if (directExercises != null) {
+            directExercises.forEach { elem ->
+                if (elem.isJsonObject) {
+                    parseRoutineExerciseObject(elem.asJsonObject)?.let { out.add(it) }
+                }
+            }
+            return out
+        }
+        val sessions = root.getAsJsonArray("sessions")
+        sessions?.forEach { sessElem ->
+            if (sessElem.isJsonObject) {
+                val sessObj = sessElem.asJsonObject
+                val isRest = sessObj.get("is_rest")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
+                if (!isRest) {
+                    sessObj.getAsJsonArray("exercises")?.forEach { exElem ->
+                        if (exElem.isJsonObject) {
+                            parseRoutineExerciseObject(exElem.asJsonObject)?.let { out.add(it) }
+                        }
+                    }
+                }
+            }
+        }
+        out
+    } catch (_: Exception) {
+        emptyList()
+    }
+}

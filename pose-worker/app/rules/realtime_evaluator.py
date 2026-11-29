@@ -8,7 +8,7 @@ Maintains state per active socket connection (reps, phases, angles, feedback).
 import time
 from typing import Any, Dict, List, Optional
 import numpy as np
-from app.cv.angle_math import calculate_angle_3d
+from app.cv.angle_math import calculate_angle_3d, calculate_signed_body_alignment
 from app.rules import EXERCISE_RULES
 from app.rules.base_rule import RepBasedRule
 from app.rules.bodyweight_rules import WALL_SIT
@@ -24,7 +24,12 @@ def _pt3d(lm: Dict[str, Any], idx: str) -> np.ndarray:
 
 class RealtimePoseEvaluator:
     def __init__(self, exercise_type: str = "squat"):
-        self.exercise_type = exercise_type.lower()
+        key = exercise_type.strip().lower()
+        if key.endswith("_v1"):
+            key = key[:-3]
+        if key not in EXERCISE_RULES:
+            raise ValueError(f"Unsupported exercise_type: {exercise_type}")
+        self.exercise_type = key
         self.rep_count = 0
         self.good_rep_count = 0
         self.state = "READY"  # READY -> DESCENDING -> BOTTOM -> ASCENDING
@@ -57,16 +62,18 @@ class RealtimePoseEvaluator:
                 "keypoints": {},
             }
 
-        if "pushup" in self.exercise_type:
+        if self.exercise_type == "pushup":
             return self._evaluate_pushup(lm)
-        elif "plank" in self.exercise_type:
+        if self.exercise_type == "plank":
             return self._evaluate_plank(lm)
-        elif "wall_sit" in self.exercise_type:
+        if self.exercise_type == "wall_sit":
             return self._evaluate_wall_sit(lm)
-        for name, rule in EXERCISE_RULES.items():
-            if isinstance(rule, RepBasedRule) and name in self.exercise_type:
-                return self._evaluate_rep_rule(lm, rule)
-        return self._evaluate_squat(lm)
+        if self.exercise_type == "squat":
+            return self._evaluate_squat(lm)
+        rule = EXERCISE_RULES[self.exercise_type]
+        if isinstance(rule, RepBasedRule):
+            return self._evaluate_rep_rule(lm, rule)
+        raise ValueError(f"Unsupported exercise_type: {self.exercise_type}")
 
     def _evaluate_rep_rule(self, lm: Dict[str, Any], rule: RepBasedRule) -> Dict[str, Any]:
         keypoint_ids = getattr(rule, "REQUIRED_LANDMARKS", getattr(rule, "KEYPOINTS", []))
@@ -312,14 +319,18 @@ class RealtimePoseEvaluator:
         idx_s = "11" if has_left else "12"
         idx_h = "23" if has_left else "24"
         idx_a = "27" if has_left else "28"
-        raw_align = calculate_angle_3d(_pt3d(lm, idx_s), _pt3d(lm, idx_h), _pt3d(lm, idx_a))
+        raw_align = calculate_signed_body_alignment(
+            _pt3d(lm, idx_s), _pt3d(lm, idx_h), _pt3d(lm, idx_a), use_3d=True
+        )
         align = self._update_ema(raw_align)
 
         is_aligned = 160.0 <= align <= 200.0
-        if is_aligned:
-            self.feedback = "Tư thế plank thẳng đẹp!"
+        if align < 160.0:
+            self.feedback = "Hông bị võng, siết cơ bụng!"
+        elif align > 200.0:
+            self.feedback = "Hông nhô quá cao, hạ hông xuống!"
         else:
-            self.feedback = "Giữ thẳng lưng và hông"
+            self.feedback = "Tư thế plank thẳng đẹp!"
 
         return {
             "pose_detected": True,

@@ -22,8 +22,8 @@ class CommunityController extends Controller
 
         $posts = CommunityPost::with([
             'user:id,name,avatar_url,level',
-            'workoutLog.sets.exercise:id,name,primary_muscle,thumbnail_url',
-            'poseCheckSession:id,exercise_type,reps_completed,avg_score,status',
+            'workoutLog.sets.exercise:id,name,muscle_group,target_muscle,thumbnail_url',
+            'poseCheckSession:id,exercise_id,mode,rep_count,score,status',
         ])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);

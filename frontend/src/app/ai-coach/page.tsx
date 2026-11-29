@@ -62,6 +62,7 @@ function scoreBgColour(score: number): string {
 export default function AiCoachPage() {
   const [activeTab, setActiveTab] = useState<TabType>('pose');
   const [poseExercise, setPoseExercise] = useState<ExerciseType>('squat');
+  const [poseExerciseIds, setPoseExerciseIds] = useState<Partial<Record<ExerciseType, string>>>({});
   const [sessionActive, setSessionActive] = useState(false);
   const [repLogs, setRepLogs] = useState<RepLog[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -69,6 +70,34 @@ export default function AiCoachPage() {
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [isUploadAnalyzing, setIsUploadAnalyzing] = useState(false);
   const [uploadResult, setUploadResult] = useState<any>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest<{
+      data?: Array<{ id: string; name?: string; pose_rules_key?: string | null }>;
+    }>('/exercises?has_pose_check=true&per_page=100')
+      .then((res) => {
+        if (cancelled || !Array.isArray(res?.data)) return;
+        const map: Partial<Record<ExerciseType, string>> = {};
+        for (const ex of res.data) {
+          const key = (ex.pose_rules_key || '').toLowerCase().replace(/_v1$/, '');
+          if ((key === 'squat' || key === 'pushup' || key === 'plank') && !map[key]) {
+            map[key] = ex.id;
+          }
+        }
+        for (const ex of res.data) {
+          const name = (ex.name || '').toLowerCase();
+          if (!map.squat && name.includes('squat')) map.squat = ex.id;
+          else if (!map.pushup && (name.includes('push-up') || name.includes('push up') || name.includes('pushup'))) map.pushup = ex.id;
+          else if (!map.plank && name.includes('plank')) map.plank = ex.id;
+        }
+        setPoseExerciseIds(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Rep completion callback
   const handleRepCompleted = useCallback(
@@ -113,14 +142,14 @@ export default function AiCoachPage() {
 
   // Save session to backend
   const saveSession = useCallback(async (finalState: any) => {
+    const exerciseId = poseExerciseIds[poseExercise];
+    if (!exerciseId) {
+      console.warn('[AiCoachPage] Missing exercise_id for pose exercise:', poseExercise);
+      return;
+    }
+
     setIsSaving(true);
     try {
-      const exerciseIdMap: Record<ExerciseType, string> = {
-        squat: '00000000-0000-0000-0000-000000000001',
-        pushup: '00000000-0000-0000-0000-000000000002',
-        plank: '00000000-0000-0000-0000-000000000003',
-      };
-
       const feedbackJson = {
         rep_count: finalState?.repCount ?? metrics.repCount,
         valid_rep_count: finalState?.validRepCount ?? metrics.validRepCount,
@@ -142,7 +171,7 @@ export default function AiCoachPage() {
       await apiRequest('/pose-check/realtime/result', {
         method: 'POST',
         body: JSON.stringify({
-          exercise_id: exerciseIdMap[poseExercise],
+          exercise_id: exerciseId,
           rep_count: finalState?.repCount ?? metrics.repCount,
           score: finalState?.score ?? metrics.score,
           feedback_json: feedbackJson,
@@ -156,7 +185,7 @@ export default function AiCoachPage() {
     } finally {
       setIsSaving(false);
     }
-  }, [metrics, poseExercise, repLogs]);
+  }, [metrics, poseExercise, poseExerciseIds, repLogs]);
 
   saveSessionRef.current = saveSession;
 
@@ -200,25 +229,28 @@ export default function AiCoachPage() {
     let isServerUploaded = false;
 
     // 1. Optional background sync with backend if running (non-blocking)
-    try {
-      const formData = new FormData();
-      formData.append('video', file);
-      formData.append('exercise_id', '00000000-0000-0000-0000-000000000001');
+    const exerciseId = poseExerciseIds[poseExercise];
+    if (exerciseId) {
+      try {
+        const formData = new FormData();
+        formData.append('video', file);
+        formData.append('exercise_id', exerciseId);
 
-      const result = await apiRequest<{ data: { session_id: string; status: string } }>(
-        '/pose-check/upload',
-        {
-          method: 'POST',
-          body: formData,
-          useIdempotency: true,
+        const result = await apiRequest<{ data: { session_id: string; status: string } }>(
+          '/pose-check/upload',
+          {
+            method: 'POST',
+            body: formData,
+            useIdempotency: true,
+          }
+        );
+        if (result?.data?.session_id) {
+          sessionId = result.data.session_id;
+          isServerUploaded = true;
         }
-      );
-      if (result?.data?.session_id) {
-        sessionId = result.data.session_id;
-        isServerUploaded = true;
+      } catch (err) {
+        console.warn('[AiCoachPage] Server upload offline (using direct MediaPipe analysis):', err);
       }
-    } catch (err) {
-      console.warn('[AiCoachPage] Server upload offline (using direct MediaPipe analysis):', err);
     }
 
     // 2. Run local MediaPipe AI analysis on uploaded video directly in the viewport

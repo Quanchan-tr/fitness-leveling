@@ -4,10 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Models\Exercise;
 use App\Models\User;
 
 class WorkoutPlanRuleEngine
 {
+    private const DAY_NORMALIZE = [
+        'monday' => 'Thứ 2', 't2' => 'Thứ 2', 'thứ 2' => 'Thứ 2',
+        'tuesday' => 'Thứ 3', 't3' => 'Thứ 3', 'thứ 3' => 'Thứ 3',
+        'wednesday' => 'Thứ 4', 't4' => 'Thứ 4', 'thứ 4' => 'Thứ 4',
+        'thursday' => 'Thứ 5', 't5' => 'Thứ 5', 'thứ 5' => 'Thứ 5',
+        'friday' => 'Thứ 6', 't6' => 'Thứ 6', 'thứ 6' => 'Thứ 6',
+        'saturday' => 'Thứ 7', 't7' => 'Thứ 7', 'thứ 7' => 'Thứ 7',
+        'sunday' => 'Chủ nhật', 'cn' => 'Chủ nhật', 'chủ nhật' => 'Chủ nhật',
+    ];
+
     /**
      * Generate a 7-day science-based workout plan using rules and database exercises.
      */
@@ -17,10 +28,15 @@ class WorkoutPlanRuleEngine
         $experience = $options['experience'] ?? 'intermediate';
         $daysCount = (int) ($options['days_per_week'] ?? 4);
         $daysCount = max(2, min(6, $daysCount));
-        
+
         $requestedSplit = $options['split_type'] ?? 'auto';
-        $equipment = $options['equipment'] ?? 'all';
+        $equipment = strtolower(trim((string) ($options['equipment'] ?? 'all')));
         $duration = (int) ($options['duration_minutes'] ?? 60);
+        $injuries = array_map(
+            fn ($v) => strtolower(trim((string) $v)),
+            is_array($options['injuries'] ?? null) ? $options['injuries'] : []
+        );
+        $targetDays = is_array($options['target_days'] ?? null) ? $options['target_days'] : null;
 
         // 1. Determine optimal split
         $split = $requestedSplit === 'auto'
@@ -31,7 +47,8 @@ class WorkoutPlanRuleEngine
 
         // 2. Map day schedule (7 days from Monday to Sunday)
         $weekDays = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-        $dayAllocations = $this->allocateSplitDays($split, $daysCount);
+        $dayAllocations = $this->allocateSplitDays($split, $daysCount, $targetDays);
+        $dbExercises = $this->loadExerciseIndex();
 
         // 3. Populate exercises for each day
         $sessions = [];
@@ -54,7 +71,9 @@ class WorkoutPlanRuleEngine
                 $allocation['focus_key'],
                 $goal,
                 $equipment,
-                $duration
+                $duration,
+                $injuries,
+                $dbExercises
             );
 
             $sessions[] = [
@@ -77,6 +96,23 @@ class WorkoutPlanRuleEngine
             'days_per_week' => $daysCount,
             'sessions' => $sessions,
         ];
+    }
+
+    /**
+     * Load active exercises once for fast name grounding (returns [] safely if DB unavailable).
+     */
+    private function loadExerciseIndex(): array
+    {
+        try {
+            return Exercise::query()
+                ->where('status', 'active')
+                ->select(['id', 'name', 'target_muscle', 'muscle_group', 'equipment', 'gif_url', 'has_pose_check', 'has_ai_check'])
+                ->get()
+                ->keyBy(fn (Exercise $ex) => mb_strtolower(trim($ex->name), 'UTF-8'))
+                ->all();
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     public function recommendSplit(string $experience, int $daysCount, string $goal): string
@@ -123,7 +159,7 @@ class WorkoutPlanRuleEngine
         };
     }
 
-    private function allocateSplitDays(string $split, int $daysCount): array
+    private function allocateSplitDays(string $split, int $daysCount, ?array $targetDays = null): array
     {
         $allocations = [];
 
@@ -148,10 +184,13 @@ class WorkoutPlanRuleEngine
             $allocations['Thứ 3'] = ['is_rest' => false, 'title' => 'Pull (Kéo)', 'focus_area' => 'Lưng xô, Vai sau, Tay trước', 'focus_key' => 'pull'];
             $allocations['Thứ 4'] = ['is_rest' => false, 'title' => 'Legs (Chân & Mông)', 'focus_area' => 'Đùi trước, Đùi sau, Bắp chân, Bụng', 'focus_key' => 'legs'];
             if ($daysCount >= 4) {
-                $allocations['Thứ 6'] = ['is_rest' => false, 'title' => 'Push Focus (Đẩy nâng cao)', 'focus_area' => 'Ngực trên, Vai & Tay sau', 'focus_key' => 'push'];
+                $allocations['Thứ 5'] = ['is_rest' => false, 'title' => 'Push Focus (Đẩy nâng cao)', 'focus_area' => 'Ngực trên, Vai & Tay sau', 'focus_key' => 'push'];
             }
             if ($daysCount >= 5) {
-                $allocations['Thứ 7'] = ['is_rest' => false, 'title' => 'Pull Focus (Kéo nâng cao)', 'focus_area' => 'Lưng dày & Tay trước', 'focus_key' => 'pull'];
+                $allocations['Thứ 6'] = ['is_rest' => false, 'title' => 'Pull Focus (Kéo nâng cao)', 'focus_area' => 'Lưng dày & Tay trước', 'focus_key' => 'pull'];
+            }
+            if ($daysCount >= 6) {
+                $allocations['Thứ 7'] = ['is_rest' => false, 'title' => 'Legs Focus (Chân nâng cao)', 'focus_area' => 'Đùi sau, Mông & Core', 'focus_key' => 'legs'];
             }
         } elseif ($split === 'bro_split') {
             $allocations['Thứ 2'] = ['is_rest' => false, 'title' => 'Chest Day (Ngực)', 'focus_area' => 'Cơ ngực toàn diện', 'focus_key' => 'chest'];
@@ -167,88 +206,224 @@ class WorkoutPlanRuleEngine
             $allocations['Thứ 6'] = ['is_rest' => false, 'title' => 'Deadlift Focus', 'focus_area' => 'Deadlift nặng & Sức mạnh thân dưới', 'focus_key' => 'lower_b'];
         }
 
+        if ($targetDays !== null && $targetDays !== []) {
+            $normalizedDays = [];
+            foreach ($targetDays as $rawDay) {
+                $key = mb_strtolower(trim((string) $rawDay), 'UTF-8');
+                if (isset(self::DAY_NORMALIZE[$key])) {
+                    $normalizedDays[] = self::DAY_NORMALIZE[$key];
+                }
+            }
+            $normalizedDays = array_values(array_unique($normalizedDays));
+            if ($normalizedDays !== []) {
+                $orderedTemplates = array_values($allocations);
+                $remapped = [];
+                foreach ($normalizedDays as $idx => $dayVi) {
+                    $remapped[$dayVi] = $orderedTemplates[$idx % count($orderedTemplates)];
+                }
+                return $remapped;
+            }
+        }
+
         return $allocations;
     }
 
-    private function selectExercisesForFocus(string $focusKey, string $goal, string $equipment, int $duration): array
-    {
+    private function selectExercisesForFocus(
+        string $focusKey,
+        string $goal,
+        string $equipment,
+        int $duration,
+        array $injuries = [],
+        array $dbExercises = []
+    ): array {
         $sets = $duration >= 60 ? 4 : 3;
 
         $exerciseTemplates = [
+            'chest' => [
+                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Incline Dumbbell Press', 'target_muscle' => 'chest', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Cable Fly', 'target_muscle' => 'chest', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 45],
+                ['name' => 'Push-up', 'target_muscle' => 'chest', 'equipment' => 'Bodyweight', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 60],
+            ],
+            'back' => [
+                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Bent Over Dumbbell Row', 'target_muscle' => 'back', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Seated Cable Row', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Superman Hold', 'target_muscle' => 'back', 'equipment' => 'Bodyweight', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+            ],
+            'shoulders' => [
+                ['name' => 'Dumbbell Shoulder Press', 'target_muscle' => 'shoulders', 'equipment' => 'Dumbbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 75],
+                ['name' => 'Dumbbell Lateral Raise', 'target_muscle' => 'shoulders', 'equipment' => 'Dumbbell', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 45],
+                ['name' => 'Face Pull', 'target_muscle' => 'shoulders', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Plank', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '45-60s', 'rpe' => 8, 'rest' => 45],
+            ],
+            'arms' => [
+                ['name' => 'Dumbbell Bicep Curl', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 60],
+                ['name' => 'Overhead Triceps Extension', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Incline Hammer Curl', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 45],
+                ['name' => 'Triceps Pushdown', 'target_muscle' => 'upper arms', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+            ],
             'push' => [
-                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Incline Dumbbell Press', 'target_muscle' => 'chest', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Dumbbell Lateral Raise', 'target_muscle' => 'shoulders', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 45],
-                ['name' => 'Overhead Triceps Extension', 'target_muscle' => 'upper arms', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Incline Dumbbell Press', 'target_muscle' => 'chest', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Dumbbell Lateral Raise', 'target_muscle' => 'shoulders', 'equipment' => 'Dumbbell', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 45],
+                ['name' => 'Overhead Triceps Extension', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
             ],
             'pull' => [
-                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Bent Over Dumbbell Row', 'target_muscle' => 'back', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Face Pull', 'target_muscle' => 'shoulders', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
-                ['name' => 'Dumbbell Bicep Curl', 'target_muscle' => 'upper arms', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 60],
+                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Bent Over Dumbbell Row', 'target_muscle' => 'back', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Face Pull', 'target_muscle' => 'shoulders', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Dumbbell Bicep Curl', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 60],
             ],
             'legs' => [
-                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 75],
-                ['name' => 'Walking Lunges', 'target_muscle' => 'upper legs', 'reps' => '12-14 bước', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Plank', 'target_muscle' => 'waist', 'reps' => '45-60s', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 75],
+                ['name' => 'Walking Lunges', 'target_muscle' => 'upper legs', 'equipment' => 'Bodyweight', 'reps' => '12-14 bước', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Plank', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '45-60s', 'rpe' => 8, 'rest' => 45],
             ],
             'upper_a' => [
-                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Seated Cable Row', 'target_muscle' => 'back', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Dumbbell Shoulder Press', 'target_muscle' => 'shoulders', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Triceps Pushdown', 'target_muscle' => 'upper arms', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Seated Cable Row', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Dumbbell Shoulder Press', 'target_muscle' => 'shoulders', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Triceps Pushdown', 'target_muscle' => 'upper arms', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
             ],
             'lower_a' => [
-                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Leg Extension', 'target_muscle' => 'upper legs', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 60],
-                ['name' => 'Standing Calf Raise', 'target_muscle' => 'lower legs', 'reps' => '15 reps', 'rpe' => 8, 'rest' => 45],
-                ['name' => 'Hanging Leg Raise', 'target_muscle' => 'waist', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Leg Extension', 'target_muscle' => 'upper legs', 'equipment' => 'Machine', 'reps' => '12-15 reps', 'rpe' => 8.5, 'rest' => 60],
+                ['name' => 'Standing Calf Raise', 'target_muscle' => 'lower legs', 'equipment' => 'Bodyweight', 'reps' => '15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Hanging Leg Raise', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 45],
             ],
             'upper_b' => [
-                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Incline Dumbbell Press', 'target_muscle' => 'chest', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Cable Lateral Raise', 'target_muscle' => 'shoulders', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
-                ['name' => 'Incline Hammer Curl', 'target_muscle' => 'upper arms', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 60],
+                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Incline Dumbbell Press', 'target_muscle' => 'chest', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Cable Lateral Raise', 'target_muscle' => 'shoulders', 'equipment' => 'Cable', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Incline Hammer Curl', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8.5, 'rest' => 60],
             ],
             'lower_b' => [
-                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Bulgarian Split Squat', 'target_muscle' => 'upper legs', 'reps' => '10 reps/bên', 'rpe' => 8.5, 'rest' => 60],
-                ['name' => 'Seated Leg Curl', 'target_muscle' => 'upper legs', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
-                ['name' => 'Ab Wheel Rollout', 'target_muscle' => 'waist', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Bulgarian Split Squat', 'target_muscle' => 'upper legs', 'equipment' => 'Dumbbell', 'reps' => '10 reps/bên', 'rpe' => 8.5, 'rest' => 60],
+                ['name' => 'Seated Leg Curl', 'target_muscle' => 'upper legs', 'equipment' => 'Machine', 'reps' => '12-15 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Ab Wheel Rollout', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 45],
             ],
             'full_body_a' => [
-                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Bent Over Row', 'target_muscle' => 'back', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Plank', 'target_muscle' => 'waist', 'reps' => '45s', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Barbell Squat', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Barbell Bench Press', 'target_muscle' => 'chest', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Bent Over Row', 'target_muscle' => 'back', 'equipment' => 'Barbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Plank', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '45s', 'rpe' => 8, 'rest' => 45],
             ],
             'full_body_b' => [
-                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
-                ['name' => 'Dumbbell Shoulder Press', 'target_muscle' => 'shoulders', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Dumbbell Bicep Curl', 'target_muscle' => 'upper arms', 'reps' => '12 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Romanian Deadlift', 'target_muscle' => 'upper legs', 'equipment' => 'Barbell', 'reps' => '8-10 reps', 'rpe' => 8, 'rest' => 90],
+                ['name' => 'Dumbbell Shoulder Press', 'target_muscle' => 'shoulders', 'equipment' => 'Dumbbell', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Lat Pulldown', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Dumbbell Bicep Curl', 'target_muscle' => 'upper arms', 'equipment' => 'Dumbbell', 'reps' => '12 reps', 'rpe' => 8, 'rest' => 45],
             ],
             'full_body_c' => [
-                ['name' => 'Leg Press', 'target_muscle' => 'upper legs', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 75],
-                ['name' => 'Push-up', 'target_muscle' => 'chest', 'reps' => '15 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Seated Cable Row', 'target_muscle' => 'back', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
-                ['name' => 'Hanging Leg Raise', 'target_muscle' => 'waist', 'reps' => '12 reps', 'rpe' => 8, 'rest' => 45],
+                ['name' => 'Leg Press', 'target_muscle' => 'upper legs', 'equipment' => 'Machine', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 75],
+                ['name' => 'Push-up', 'target_muscle' => 'chest', 'equipment' => 'Bodyweight', 'reps' => '15 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Seated Cable Row', 'target_muscle' => 'back', 'equipment' => 'Cable', 'reps' => '10-12 reps', 'rpe' => 8, 'rest' => 60],
+                ['name' => 'Hanging Leg Raise', 'target_muscle' => 'waist', 'equipment' => 'Bodyweight', 'reps' => '12 reps', 'rpe' => 8, 'rest' => 45],
             ],
         ];
 
+        $bodyweightSwaps = [
+            'chest' => ['name' => 'Push-up', 'equipment' => 'Bodyweight'],
+            'back' => ['name' => 'Inverted Row', 'equipment' => 'Bodyweight'],
+            'shoulders' => ['name' => 'Pike Push-up', 'equipment' => 'Bodyweight'],
+            'upper arms' => ['name' => 'Diamond Push-up', 'equipment' => 'Bodyweight'],
+            'upper legs' => ['name' => 'Bodyweight Squat', 'equipment' => 'Bodyweight'],
+            'lower legs' => ['name' => 'Standing Calf Raise', 'equipment' => 'Bodyweight'],
+            'waist' => ['name' => 'Plank', 'equipment' => 'Bodyweight'],
+        ];
+        $dumbbellSwaps = [
+            'chest' => ['name' => 'Dumbbell Bench Press', 'equipment' => 'Dumbbell'],
+            'back' => ['name' => 'Bent Over Dumbbell Row', 'equipment' => 'Dumbbell'],
+            'shoulders' => ['name' => 'Dumbbell Shoulder Press', 'equipment' => 'Dumbbell'],
+            'upper arms' => ['name' => 'Dumbbell Bicep Curl', 'equipment' => 'Dumbbell'],
+            'upper legs' => ['name' => 'Goblet Squat', 'equipment' => 'Dumbbell'],
+            'lower legs' => ['name' => 'Dumbbell Calf Raise', 'equipment' => 'Dumbbell'],
+            'waist' => ['name' => 'Plank', 'equipment' => 'Bodyweight'],
+        ];
+
         $template = $exerciseTemplates[$focusKey] ?? $exerciseTemplates['full_body_a'];
+        $injuryConflicts = [];
+        foreach ($injuries as $inj) {
+            if ($inj === 'knee') {
+                array_push($injuryConflicts, 'squat', 'lunge', 'leg extension', 'leg press');
+            } elseif ($inj === 'shoulder') {
+                array_push($injuryConflicts, 'shoulder press', 'lateral raise', 'dip', 'overhead');
+            } elseif ($inj === 'lower_back' || $inj === 'back') {
+                array_push($injuryConflicts, 'deadlift', 'bent over', 'good morning');
+            }
+        }
 
         $result = [];
+        $usedNames = [];
         foreach ($template as $item) {
+            $name = $item['name'];
+            $itemEquipment = $item['equipment'];
+
+            if ($equipment === 'bodyweight' && $itemEquipment !== 'Bodyweight') {
+                $swap = $bodyweightSwaps[$item['target_muscle']] ?? ['name' => 'Burpee', 'equipment' => 'Bodyweight'];
+                $name = $swap['name'];
+                $itemEquipment = $swap['equipment'];
+            } elseif ($equipment === 'dumbbell' && !in_array($itemEquipment, ['Dumbbell', 'Bodyweight'], true)) {
+                $swap = $dumbbellSwaps[$item['target_muscle']] ?? ['name' => 'Dumbbell Thruster', 'equipment' => 'Dumbbell'];
+                $name = $swap['name'];
+                $itemEquipment = $swap['equipment'];
+            }
+
+            // Skip/replace exercises conflicting with reported injuries
+            $lowerName = mb_strtolower($name, 'UTF-8');
+            $hasConflict = false;
+            foreach ($injuryConflicts as $kw) {
+                if (str_contains($lowerName, $kw)) {
+                    $hasConflict = true;
+                    break;
+                }
+            }
+            if ($hasConflict) {
+                $safeFallback = match ($item['target_muscle']) {
+                    'upper legs' => ['name' => 'Glute Bridge', 'equipment' => 'Bodyweight'],
+                    'back' => ['name' => 'Seated Cable Row', 'equipment' => $equipment === 'bodyweight' ? 'Bodyweight' : 'Dumbbell'],
+                    'shoulders' => ['name' => 'Plank', 'equipment' => 'Bodyweight'],
+                    default => ['name' => 'Push-up', 'equipment' => 'Bodyweight'],
+                };
+                $name = $safeFallback['name'];
+                $itemEquipment = $safeFallback['equipment'];
+                $lowerName = mb_strtolower($name, 'UTF-8');
+            }
+
+            if (isset($usedNames[$lowerName])) {
+                continue;
+            }
+            $usedNames[$lowerName] = true;
+
+            $reps = $item['reps'];
+            $rest = $item['rest'];
+            if ($goal === 'strength' && str_contains($reps, 'reps')) {
+                $reps = '5-6 reps';
+                $rest = max(90, $rest);
+            } elseif ($goal === 'lose_fat' && str_contains($reps, 'reps')) {
+                $reps = '12-15 reps';
+                $rest = min(60, $rest);
+            }
+
+            /** @var Exercise|null $matched */
+            $matched = $dbExercises[$lowerName] ?? null;
+            $hasAi = (bool) ($matched?->has_pose_check ?? $matched?->has_ai_check ?? false);
+
             $result[] = [
-                'exercise_name' => $item['name'],
-                'exercise_id' => null,
-                'target_muscle' => $item['target_muscle'],
+                'exercise_name' => $matched?->name ?? $name,
+                'exercise_id' => $matched?->id,
+                'target_muscle' => $matched?->target_muscle ?? $item['target_muscle'],
+                'equipment' => $matched?->equipment ?? $itemEquipment,
+                'gif_url' => $matched?->gif_url,
+                'has_pose_check' => $hasAi,
+                'has_ai_check' => $hasAi,
                 'sets' => $sets,
-                'reps' => $item['reps'],
+                'reps' => $reps,
                 'rpe' => $item['rpe'],
-                'rest_seconds' => $item['rest'],
+                'rest_seconds' => $rest,
             ];
         }
 

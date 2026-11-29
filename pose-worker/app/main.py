@@ -1,12 +1,14 @@
+import asyncio
 import base64
+import hmac
+import json
 import logging
 import os
-
-import json
+from typing import Any, Optional
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import config
@@ -34,11 +36,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_default_rule = EXERCISE_RULES["squat"]
 RULES_REGISTRY = {}
 for _name, _rule in EXERCISE_RULES.items():
     RULES_REGISTRY[_name] = _rule
     RULES_REGISTRY[f"{_name}_v1"] = _rule
+
+
+def _is_within_private_storage(video_path: str) -> bool:
+    """Verify video_path resolves inside the configured private storage directory."""
+    root = os.path.realpath(config.private_storage_path)
+    target = os.path.realpath(video_path)
+    try:
+        return os.path.commonpath([root, target]) == root
+    except ValueError:
+        return False
+
+
+def _process_ws_frame(
+    frame_bytes: bytes,
+    extractor: Any,
+    pose: Any,
+    evaluator: Any,
+) -> Optional[dict]:
+    """Decode and evaluate a single WebSocket camera frame in a worker thread."""
+    img_array = np.frombuffer(frame_bytes, dtype=np.uint8)
+    bgr_frame = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+    if bgr_frame is None:
+        return None
+    lm_dict = extractor.extract_frame(bgr_frame, pose=pose)
+    return evaluator.evaluate_frame(lm_dict)
 
 
 
@@ -53,7 +79,10 @@ def health_check():
 
 
 @app.post("/v1/process-video", response_model=WorkerTaskResult)
-async def process_video_task(payload: ProcessVideoRequest):
+def process_video_task(
+    payload: ProcessVideoRequest,
+    x_worker_secret: Optional[str] = Header(default=None, alias="X-Worker-Secret"),
+):
     """
     Process a pose-check video and return analysis results.
 
@@ -63,10 +92,46 @@ async def process_video_task(payload: ProcessVideoRequest):
     The video_path received from Laravel is the absolute path within the
     pose-worker container (e.g. /app/private_storage/pose-videos/{uid}/{sid}.mp4).
     """
+    if config.worker_secret and not hmac.compare_digest(
+        x_worker_secret or "", config.worker_secret
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "error": "UNAUTHORIZED",
+                "message": "Invalid worker secret.",
+            },
+        )
+
     logger.info(
         f"Received video processing task | session={payload.session_id} "
         f"exercise={payload.exercise_type} path={payload.video_path}"
     )
+
+    if not _is_within_private_storage(payload.video_path):
+        logger.warning(
+            f"Rejected out-of-bounds video_path: {payload.video_path} "
+            f"(session={payload.session_id})"
+        )
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "INVALID_VIDEO_PATH",
+                "message": "Video path is outside the allowed private storage directory.",
+            },
+        )
+
+    # --- Select rule engine (no silent fallback) ---
+    rule_key = payload.exercise_type.strip().lower()
+    rule_engine = RULES_REGISTRY.get(rule_key)
+    if rule_engine is None:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "UNSUPPORTED_EXERCISE_TYPE",
+                "message": f"Unsupported exercise_type '{payload.exercise_type}'.",
+            },
+        )
 
     # --- Validate that the file is accessible on the shared volume ---
     if not os.path.isfile(payload.video_path):
@@ -96,10 +161,6 @@ async def process_video_task(payload: ProcessVideoRequest):
                 "message": "Video file exists but cannot be read. Check file permissions.",
             },
         )
-
-    # --- Select rule engine ---
-    rule_key = payload.exercise_type.lower()
-    rule_engine = RULES_REGISTRY.get(rule_key, _default_rule)
 
     # --- Process video from local filesystem via MediaPipe ---
     logger.info(
@@ -167,38 +228,41 @@ async def pose_stream_endpoint(websocket: WebSocket, exercise_type: str):
     Accepts raw binary JPEG/PNG or JSON with base64 frame,
     returns real-time rep count, current angle, state, and visual skeleton keypoints.
     """
+    try:
+        evaluator = RealtimePoseEvaluator(exercise_type=exercise_type)
+    except ValueError as exc:
+        await websocket.close(code=1008, reason=str(exc))
+        return
+
     await websocket.accept()
-    evaluator = RealtimePoseEvaluator(exercise_type=exercise_type)
     extractor = get_extractor(model_complexity=0, frame_skip=1)
     logger.info(f"WebSocket client connected for live stream: {exercise_type}")
 
     try:
-        while True:
-            message = await websocket.receive()
-            frame_bytes = None
+        with extractor.pose_session() as pose:
+            while True:
+                message = await websocket.receive()
+                frame_bytes = None
 
-            if "bytes" in message and message["bytes"]:
-                frame_bytes = message["bytes"]
-            elif "text" in message and message["text"]:
-                try:
-                    payload = json.loads(message["text"])
-                    b64_str = payload.get("frame", "")
-                    if b64_str:
-                        frame_bytes = base64.b64decode(b64_str)
-                except Exception:
-                    pass
+                if "bytes" in message and message["bytes"]:
+                    frame_bytes = message["bytes"]
+                elif "text" in message and message["text"]:
+                    try:
+                        payload = json.loads(message["text"])
+                        b64_str = payload.get("frame", "")
+                        if b64_str:
+                            frame_bytes = base64.b64decode(b64_str)
+                    except Exception:
+                        pass
 
-            if not frame_bytes:
-                continue
+                if not frame_bytes:
+                    continue
 
-            img_array = np.frombuffer(frame_bytes, dtype=np.uint8)
-            bgr_frame = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
-            if bgr_frame is None:
-                continue
-
-            lm_dict = extractor.extract_frame(bgr_frame)
-            result = evaluator.evaluate_frame(lm_dict)
-            await websocket.send_json(result)
+                result = await asyncio.to_thread(
+                    _process_ws_frame, frame_bytes, extractor, pose, evaluator
+                )
+                if result is not None:
+                    await websocket.send_json(result)
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected | reps={evaluator.rep_count}")

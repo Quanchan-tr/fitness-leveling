@@ -21,12 +21,14 @@ import com.fittrack.app.databinding.ActivityActiveWorkoutBinding
 import com.fittrack.app.ui.modal.AiCalibrationModalActivity
 import com.fittrack.app.ui.modal.WorkoutSummaryModalActivity
 import com.fittrack.app.util.loadUrl
+import com.google.gson.Gson
 
 data class ActiveWorkoutSet(
     var setNum: Int,
     var weightKg: Float,
     var reps: Int,
-    var isCompleted: Boolean = false
+    var isCompleted: Boolean = false,
+    var exerciseId: String? = null
 )
 
 data class ActiveExerciseItem(
@@ -34,7 +36,8 @@ data class ActiveExerciseItem(
     val target: String,
     val imageUrl: String,
     val steps: List<String>,
-    val defaultSets: List<ActiveWorkoutSet>
+    val defaultSets: List<ActiveWorkoutSet>,
+    val exerciseId: String? = null
 )
 
 class ActiveWorkoutActivity : AppCompatActivity() {
@@ -45,6 +48,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     private var restTimeSeconds: Int = 60
     private var restTimer: CountDownTimer? = null
     private var isTimerRunning: Boolean = false
+    private val sessionStartMs: Long = System.currentTimeMillis()
 
     private var currentExerciseIndex = 0
     private var workoutExercises = mutableListOf(
@@ -148,10 +152,10 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         if (savedRoutineExercises.isNotEmpty()) {
             workoutExercises = savedRoutineExercises.map { ex ->
                 val sets = if (ex.sets.isNotEmpty()) {
-                    ex.sets.mapIndexed { idx, s -> ActiveWorkoutSet(idx + 1, s.weightKg, s.reps, false) }
+                    ex.sets.mapIndexed { idx, s -> ActiveWorkoutSet(idx + 1, s.weightKg, s.reps, false, ex.exerciseId) }
                 } else {
                     (1..ex.setsCount.coerceAtLeast(1)).map { idx ->
-                        ActiveWorkoutSet(idx, ex.weightKg, ex.reps, false)
+                        ActiveWorkoutSet(idx, ex.weightKg, ex.reps, false, ex.exerciseId)
                     }
                 }
                 ActiveExerciseItem(
@@ -162,7 +166,8 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                         "Thực hiện bài tập với tư thế chuẩn, giữ vững trọng tâm cơ thể.",
                         "Hít thở đều đặn và kiểm soát chuyển động cơ bắp suốt hiệp tập."
                     ),
-                    defaultSets = sets
+                    defaultSets = sets,
+                    exerciseId = ex.exerciseId
                 )
             }.toMutableList()
         }
@@ -170,6 +175,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         // Check if single custom exercise is passed
         val customName = intent.getStringExtra("EXERCISE_NAME")
         if (!customName.isNullOrBlank()) {
+            val customExId = intent.getStringExtra("EXERCISE_ID")
             val customTarget = intent.getStringExtra("EXERCISE_TARGET") ?: "Cơ bắp toàn thân"
             val customImg = intent.getStringExtra("EXERCISE_IMAGE") ?: "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp"
             val customSteps = intent.getStringArrayListExtra("EXERCISE_STEPS") ?: arrayListOf()
@@ -182,10 +188,11 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                     "Hít thở đều đặn và kiểm soát chuyển động cơ bắp suốt hiệp tập."
                 ),
                 defaultSets = listOf(
-                    ActiveWorkoutSet(1, 0f, 12, false),
-                    ActiveWorkoutSet(2, 0f, 10, false),
-                    ActiveWorkoutSet(3, 0f, 8, false)
-                )
+                    ActiveWorkoutSet(1, 0f, 12, false, customExId),
+                    ActiveWorkoutSet(2, 0f, 10, false, customExId),
+                    ActiveWorkoutSet(3, 0f, 8, false, customExId)
+                ),
+                exerciseId = customExId
             )
             workoutExercises = mutableListOf(singleItem)
             session.activeWorkoutName = customName
@@ -209,7 +216,8 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             val last = setsList.lastOrNull()
             val nextWeight = last?.weightKg ?: 60f
             val nextReps = last?.reps ?: 10
-            setsList.add(ActiveWorkoutSet(setsList.size + 1, nextWeight, nextReps, false))
+            val exId = workoutExercises.getOrNull(currentExerciseIndex)?.exerciseId
+            setsList.add(ActiveWorkoutSet(setsList.size + 1, nextWeight, nextReps, false, exId))
             renderSets()
         }
 
@@ -245,7 +253,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         renderSteps(ex.steps)
 
         setsList.clear()
-        ex.defaultSets.forEach { setsList.add(it.copy()) }
+        ex.defaultSets.forEach { setsList.add(it.copy(exerciseId = it.exerciseId ?: ex.exerciseId)) }
         renderSets()
 
         if (index < workoutExercises.size - 1) {
@@ -537,14 +545,20 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         stopRestTimer()
         session.isWorkoutActive = false
 
-        var totalVolumeKg = completedSetsHistory.sumOf { (it.weightKg * it.reps).toDouble() }.toInt()
-        if (totalVolumeKg == 0) totalVolumeKg = 3200
-        val totalSetsCount = if (completedSetsHistory.isNotEmpty()) completedSetsHistory.size else 6
+        val totalVolumeKg = completedSetsHistory.sumOf { (it.weightKg * it.reps).toDouble() }.toInt()
+        val totalSetsCount = completedSetsHistory.size
+        val elapsedMin = ((System.currentTimeMillis() - sessionStartMs) / 60000L).coerceAtLeast(1L)
+        val workoutTitle = session.activeWorkoutName
+        val formattedVol = String.format(java.util.Locale.US, "%,d", totalVolumeKg).replace(",", ".")
+        val shareText = "Vừa hoàn thành $workoutTitle: $totalSetsCount hiệp, tổng khối lượng $formattedVol kg trong $elapsedMin phút!"
 
         val intent = Intent(this, WorkoutSummaryModalActivity::class.java).apply {
-            putExtra("TOTAL_TIME", "45 phút")
-            putExtra("TOTAL_VOLUME", "${String.format(java.util.Locale.US, "%,d", totalVolumeKg).replace(",", ".")} kg")
+            putExtra("TOTAL_TIME", "$elapsedMin phút")
+            putExtra("TOTAL_VOLUME", "$formattedVol kg")
             putExtra("TOTAL_SETS", "$totalSetsCount hiệp")
+            putExtra("ROUTINE_TITLE", workoutTitle)
+            putExtra("COMPLETED_SETS_JSON", Gson().toJson(completedSetsHistory))
+            putExtra("SHARE_CONTENT", shareText)
         }
         startActivity(intent)
         finish()

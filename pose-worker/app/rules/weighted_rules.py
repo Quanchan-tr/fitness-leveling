@@ -502,18 +502,29 @@ class LateralRaiseRule(RepBasedRule):
     ASYM = 20.0
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
-        arms = _extract_arms(self, lm)
         sh = self.get_midpoint_2d(lm, "11", "12")
         hip = self.get_midpoint_2d(lm, "23", "24")
-        if not arms or sh is None or hip is None:
+        if sh is None or hip is None:
             return None
 
         abd = []
-        for s, _, w in arms:
-            hp = self.get_point_2d(lm, "23") if "23" in lm else hip
-            abd.append(calculate_angle_2d(hp, s, w))
+        elb = []
+        for offset in (0, 1):
+            sh_idx = str(11 + offset)
+            el_idx = str(13 + offset)
+            wr_idx = str(15 + offset)
+            hip_idx = str(23 + offset)
+            if self.has_landmarks(lm, sh_idx, el_idx, wr_idx):
+                s = self.get_point_2d(lm, sh_idx)
+                e = self.get_point_2d(lm, el_idx)
+                w = self.get_point_2d(lm, wr_idx)
+                hp = self.get_point_2d(lm, hip_idx) if hip_idx in lm else hip
+                abd.append(calculate_angle_2d(hp, s, w))
+                elb.append(calculate_angle_2d(s, e, w))
 
-        elb = [calculate_angle_2d(*a) for a in arms]
+        if not abd:
+            return None
+
         mean_abd = float(np.mean(abd))
 
         m = {

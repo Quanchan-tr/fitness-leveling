@@ -2,11 +2,24 @@ package com.fittrack.app.ui.routine
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.fittrack.app.R
+import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.ExerciseDto
+import com.fittrack.app.data.models.RoutineExerciseLocal
+import com.fittrack.app.data.models.extractRoutineExercises
+import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityRoutineDetailBinding
 import com.fittrack.app.ui.modal.ExerciseDetailBottomSheet
 import com.fittrack.app.ui.workout.ActiveWorkoutActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class RoutineDetailActivity : AppCompatActivity() {
 
@@ -19,61 +32,47 @@ class RoutineDetailActivity : AppCompatActivity() {
 
         val routineTitle = intent.getStringExtra("ROUTINE_TITLE")
         val routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
-        val session = com.fittrack.app.data.session.SessionManager.getInstance(this)
+        val session = SessionManager.getInstance(this)
         if (!routineTitle.isNullOrBlank()) {
             binding.tvRoutineName.text = routineTitle
             binding.tvTitle.text = routineTitle
         }
 
         val savedExercises = if (routineId.isNotBlank()) session.getRoutineExercises(routineId) else emptyList()
-        if (savedExercises.isNotEmpty()) {
-            binding.tvRoutineStats.text = "${savedExercises.size} bài tập • ${savedExercises.sumOf { it.setsCount }} hiệp"
-            binding.cardExercise1.visibility = android.view.View.GONE
-            binding.cardExercise2.visibility = android.view.View.GONE
-            binding.cardExercise3.visibility = android.view.View.GONE
-            binding.cardExercise4.visibility = android.view.View.GONE
-            binding.cardExercise5.visibility = android.view.View.GONE
-            binding.llDynamicExercises.visibility = android.view.View.VISIBLE
-            binding.llDynamicExercises.removeAllViews()
+        if (routineId.isNotBlank()) {
+            binding.cardExercise1.visibility = View.GONE
+            binding.cardExercise2.visibility = View.GONE
+            binding.cardExercise3.visibility = View.GONE
+            binding.cardExercise4.visibility = View.GONE
+            binding.cardExercise5.visibility = View.GONE
+            binding.llDynamicExercises.visibility = View.VISIBLE
 
-            savedExercises.forEachIndexed { idx, ex ->
-                val card = android.widget.LinearLayout(this).apply {
-                    layoutParams = android.widget.LinearLayout.LayoutParams(
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = if (idx == 0) 0 else 16 }
-                    background = androidx.core.content.ContextCompat.getDrawable(this@RoutineDetailActivity, com.fittrack.app.R.drawable.bg_card_white)
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    setPadding(32, 28, 32, 28)
-                    isClickable = true
-                    isFocusable = true
+            if (savedExercises.isNotEmpty()) {
+                renderDynamicExercises(savedExercises)
+            } else {
+                lifecycleScope.launch {
+                    val fetched = try {
+                        withContext(Dispatchers.IO) {
+                            ApiClient.getService(this@RoutineDetailActivity).getRoutineDetail(routineId)
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val dto = fetched?.body()?.data
+                    val parsed = if (fetched?.isSuccessful == true && dto != null) {
+                        if (binding.tvRoutineName.text.isNullOrBlank()) {
+                            binding.tvRoutineName.text = dto.title
+                            binding.tvTitle.text = dto.title
+                        }
+                        extractRoutineExercises(dto.routineData)
+                    } else {
+                        emptyList()
+                    }
+                    if (parsed.isNotEmpty()) {
+                        session.saveRoutineExercises(routineId, parsed)
+                    }
+                    renderDynamicExercises(parsed)
                 }
-                val tvTitle = android.widget.TextView(this).apply {
-                    text = ex.name
-                    setTextColor(androidx.core.content.ContextCompat.getColor(this@RoutineDetailActivity, com.fittrack.app.R.color.text_dark))
-                    textSize = 14f
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                }
-                val tvSub = android.widget.TextView(this).apply {
-                    text = "${ex.setsCount} hiệp × ${ex.reps} reps • ${ex.weightKg.toInt()} kg  (${ex.targetMuscle})"
-                    setTextColor(androidx.core.content.ContextCompat.getColor(this@RoutineDetailActivity, com.fittrack.app.R.color.text_muted))
-                    textSize = 12f
-                }
-                card.addView(tvTitle)
-                card.addView(tvSub)
-                card.setOnClickListener {
-                    val dto = ExerciseDto(
-                        id = ex.exerciseId,
-                        name = ex.name,
-                        targetMuscle = ex.targetMuscle,
-                        equipment = ex.equipment,
-                        gifUrl = ex.gifUrl,
-                        thumbnailUrl = ex.gifUrl,
-                        description = ex.instructions.joinToString("\n")
-                    )
-                    ExerciseDetailBottomSheet.newInstance(dto, idx).show(supportFragmentManager, "ex_detail_$idx")
-                }
-                binding.llDynamicExercises.addView(card)
             }
         }
 
@@ -228,6 +227,62 @@ class RoutineDetailActivity : AppCompatActivity() {
 
         binding.cardExercise5.setOnClickListener {
             ExerciseDetailBottomSheet.newInstance(ex5Dto, 4).show(supportFragmentManager, "ex_detail_5")
+        }
+    }
+
+    private fun renderDynamicExercises(exercises: List<RoutineExerciseLocal>) {
+        binding.tvRoutineStats.text = "${exercises.size} bài tập • ${exercises.sumOf { it.setsCount }} hiệp"
+        binding.llDynamicExercises.removeAllViews()
+
+        if (exercises.isEmpty()) {
+            val emptyTv = TextView(this).apply {
+                text = "Chưa có bài tập nào trong giáo án này"
+                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_muted))
+                textSize = 13f
+                setPadding(16, 24, 16, 24)
+            }
+            binding.llDynamicExercises.addView(emptyTv)
+            return
+        }
+
+        exercises.forEachIndexed { idx, ex ->
+            val card = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = if (idx == 0) 0 else 16 }
+                background = ContextCompat.getDrawable(this@RoutineDetailActivity, R.drawable.bg_card_white)
+                orientation = LinearLayout.VERTICAL
+                setPadding(32, 28, 32, 28)
+                isClickable = true
+                isFocusable = true
+            }
+            val tvTitle = TextView(this).apply {
+                text = ex.name
+                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_dark))
+                textSize = 14f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            val tvSub = TextView(this).apply {
+                text = "${ex.setsCount} hiệp × ${ex.reps} reps • ${ex.weightKg.toInt()} kg  (${ex.targetMuscle})"
+                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_muted))
+                textSize = 12f
+            }
+            card.addView(tvTitle)
+            card.addView(tvSub)
+            card.setOnClickListener {
+                val dto = ExerciseDto(
+                    id = ex.exerciseId,
+                    name = ex.name,
+                    targetMuscle = ex.targetMuscle,
+                    equipment = ex.equipment,
+                    gifUrl = ex.gifUrl,
+                    thumbnailUrl = ex.gifUrl,
+                    description = ex.instructions.joinToString("\n")
+                )
+                ExerciseDetailBottomSheet.newInstance(dto, idx).show(supportFragmentManager, "ex_detail_$idx")
+            }
+            binding.llDynamicExercises.addView(card)
         }
     }
 }

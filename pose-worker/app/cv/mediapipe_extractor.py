@@ -16,6 +16,7 @@ Key landmark indices (MediaPipe BlazePose 33-point model):
   27 = LEFT_ANKLE       28 = RIGHT_ANKLE
 """
 
+from contextlib import contextmanager
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -93,6 +94,17 @@ class MediaPipeExtractor:
     # Public API
     # ------------------------------------------------------------------
 
+    @contextmanager
+    def pose_session(self):
+        """Open a single MediaPipe Pose instance for the lifetime of a stream/video."""
+        with _mp_pose.Pose(
+            model_complexity=self.model_complexity,
+            min_detection_confidence=self.min_detection_confidence,
+            min_tracking_confidence=self.min_tracking_confidence,
+            smooth_landmarks=True,
+        ) as pose:
+            yield pose
+
     def extract(
         self, video_path: str
     ) -> Tuple[List[Dict[str, Any]], VideoMetadata]:
@@ -131,12 +143,7 @@ class MediaPipeExtractor:
         frames_read = 0
         frames_detected = 0
 
-        with _mp_pose.Pose(
-            model_complexity=self.model_complexity,
-            min_detection_confidence=self.min_detection_confidence,
-            min_tracking_confidence=self.min_tracking_confidence,
-            smooth_landmarks=True,
-        ) as pose:
+        with self.pose_session() as pose:
             while True:
                 ret, frame = cap.read()
                 if not ret:
@@ -164,15 +171,14 @@ class MediaPipeExtractor:
 
         return frames_landmarks, meta
 
-    def extract_frame(self, bgr_frame: np.ndarray) -> Dict[str, Any]:
+    def extract_frame(
+        self, bgr_frame: np.ndarray, pose: Any = None
+    ) -> Dict[str, Any]:
         """Run pose detection on a single BGR frame and return landmarks dict."""
-        with _mp_pose.Pose(
-            model_complexity=self.model_complexity,
-            min_detection_confidence=self.min_detection_confidence,
-            min_tracking_confidence=self.min_tracking_confidence,
-            smooth_landmarks=True,
-        ) as pose:
+        if pose is not None:
             return self._process_frame(bgr_frame, pose)
+        with self.pose_session() as single_pose:
+            return self._process_frame(bgr_frame, single_pose)
 
     # ------------------------------------------------------------------
     # Private helpers

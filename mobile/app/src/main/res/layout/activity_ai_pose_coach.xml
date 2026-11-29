@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_screen_gray"
-    tools:context=".ui.pose.AiPoseCoachActivity">
+    tools:context=".ui.aipose.AiPoseCoachActivity">
 
     <!-- Top App Bar / Header (Partitioned) -->
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -107,7 +107,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🦴 Skeleton Tracking Active • Góc gối 92° • Lưng 178°"
+                        android:text="🦴 Phân tích góc khớp thời gian thực qua Camera"
                         android:textColor="@color/live_green"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -127,48 +127,42 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/pose_supported_exercises_title"
+                    android:text="Chọn bài tập kiểm tra form (AI Pose)"
                     android:textColor="@color/text_dark"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/chip_pose_squat"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_tag_chip"
+                    android:background="@drawable/bg_subtab_pill_active"
                     android:padding="12dp"
-                    android:text="@string/pose_exercise_squat"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
+                    android:text="🏋️ Squat — Kiểm tra độ sâu &amp; lưng"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/chip_pose_pushup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_tag_chip"
                     android:padding="12dp"
-                    android:text="@string/pose_exercise_deadlift"
+                    android:text="💪 Push-up (Hít đất) — Kiểm tra khuỷu tay &amp; hông"
                     android:textColor="@color/text_dark"
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/chip_pose_plank"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_tag_chip"
                     android:padding="12dp"
-                    android:text="@string/pose_exercise_bench"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:padding="12dp"
-                    android:text="@string/pose_exercise_ohp"
+                    android:text="🧘 Plank — Kiểm tra đường thẳng vai-hông-gót"
                     android:textColor="@color/text_dark"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -179,6 +173,32 @@
                 style="@style/Widget.FitTrack.PrimaryButton"
                 android:layout_marginTop="20dp"
                 android:text="📹 Bắt đầu phiên AI Pose Coach ngay ➔" />
+
+            <!-- Pose History Card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_card_white"
+                android:elevation="0dp"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lịch sử AI Pose gần đây"
+                    android:textColor="@color/text_dark"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/ll_pose_history"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

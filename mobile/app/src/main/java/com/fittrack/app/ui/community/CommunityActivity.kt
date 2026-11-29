@@ -7,7 +7,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -17,13 +19,17 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
+import com.fittrack.app.data.models.CommunityPostDto
 import com.fittrack.app.data.models.CreateCommentRequest
 import com.fittrack.app.data.models.CreatePostRequest
 import com.fittrack.app.data.models.SuggestedAthleteDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCommunityBinding
+import com.fittrack.app.databinding.ItemCommunityPostBinding
 import com.fittrack.app.ui.BottomNavTab
 import com.fittrack.app.ui.setupBottomNav
 import com.fittrack.app.util.WindowInsetsHelper
@@ -37,14 +43,11 @@ class CommunityActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCommunityBinding
     private lateinit var session: SessionManager
+    private lateinit var feedAdapter: CommunityPostAdapter
 
-    private var post1Id: String? = null
-    private var isLiked1 = false
-    private var likeCount1 = 0
-
-    private var post2Id: String? = null
-    private var isLiked2 = false
-    private var likeCount2 = 0
+    private val allPosts = mutableListOf<CommunityPostDto>()
+    private var activeCategory = "all"
+    private var searchQuery = ""
 
     private var suggestedAthletes: List<SuggestedAthleteDto> = emptyList()
 
@@ -89,8 +92,8 @@ class CommunityActivity : AppCompatActivity() {
         session = SessionManager.getInstance(this)
 
         setupBottomNav()
+        setupFeedRecycler()
         setupSearchAndFilters()
-        setupFeedInteractions()
         setupComposerInteractions()
         setupSuggestedUsers()
 
@@ -102,6 +105,16 @@ class CommunityActivity : AppCompatActivity() {
         fetchCommunityFeed()
     }
 
+    private fun setupFeedRecycler() {
+        feedAdapter = CommunityPostAdapter(
+            onLikeClick = { post -> toggleLikeOnPost(post) },
+            onCommentClick = { post -> showCommentsDialog(post.id, post.displayAuthor) },
+            onShareClick = { post -> copyPostToClipboard(post.displayAuthor, post.content) }
+        )
+        binding.rvCommunityPosts.layoutManager = LinearLayoutManager(this)
+        binding.rvCommunityPosts.adapter = feedAdapter
+    }
+
     private fun fetchCommunityFeed() {
         if (!session.isLoggedIn) return
 
@@ -111,36 +124,56 @@ class CommunityActivity : AppCompatActivity() {
                     ApiClient.getService(this@CommunityActivity).getCommunityPosts()
                 }
                 if (response.isSuccessful && response.body()?.data != null) {
-                    val posts = response.body()!!.data!!
-
-                    if (posts.isNotEmpty()) {
-                        val p1 = posts[0]
-                        post1Id = p1.id
-                        binding.cardPost1.visibility = View.VISIBLE
-                        binding.tvPost1Author.text = p1.userName ?: "Người dùng FitTrack"
-                        binding.tvPost1Content.text = p1.content
-                        likeCount1 = p1.likesCount
-                        isLiked1 = p1.isLiked
-                        binding.tvLikeCount1.text = likeCount1.toString()
-                    } else {
-                        binding.cardPost1.visibility = View.GONE
-                    }
-
-                    if (posts.size > 1) {
-                        val p2 = posts[1]
-                        post2Id = p2.id
-                        binding.cardPost2.visibility = View.VISIBLE
-                        binding.tvPost2Author.text = p2.userName ?: "Người dùng FitTrack"
-                        binding.tvPost2Content.text = p2.content
-                        likeCount2 = p2.likesCount
-                        isLiked2 = p2.isLiked
-                        binding.tvLikeCount2.text = likeCount2.toString()
-                    } else {
-                        binding.cardPost2.visibility = View.GONE
-                    }
+                    allPosts.clear()
+                    allPosts.addAll(response.body()!!.data!!)
+                    applyFilters()
                 }
             } catch (_: Exception) {
-                // Keep default offline feed
+                // Keep current list on transient network error
+            }
+        }
+    }
+
+    private fun applyFilters() {
+        val q = searchQuery.trim().lowercase()
+        val filtered = allPosts.filter { post ->
+            val contentLower = post.content.lowercase()
+            val authorLower = post.displayAuthor.lowercase()
+
+            val matchesSearch = q.isEmpty() || contentLower.contains(q) || authorLower.contains(q)
+            val matchesCategory = when (activeCategory) {
+                "chest" -> contentLower.contains("ngực") || contentLower.contains("bench") ||
+                    contentLower.contains("push") || contentLower.contains("chest")
+                "back" -> contentLower.contains("lưng") || contentLower.contains("xô") ||
+                    contentLower.contains("pull") || contentLower.contains("row") || contentLower.contains("back")
+                "legs" -> contentLower.contains("chân") || contentLower.contains("đùi") ||
+                    contentLower.contains("squat") || contentLower.contains("deadlift") || contentLower.contains("leg")
+                "pr" -> contentLower.contains("pr") || contentLower.contains("kỷ lục") ||
+                    contentLower.contains("record") || contentLower.contains("kg")
+                else -> true
+            }
+            matchesSearch && matchesCategory
+        }
+
+        feedAdapter.submitList(filtered)
+        binding.tvEmptyFeed.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun toggleLikeOnPost(post: CommunityPostDto) {
+        val idx = allPosts.indexOfFirst { it.id == post.id }
+        if (idx >= 0) {
+            val nextLiked = !post.isLiked
+            val nextCount = (post.likesCount + if (nextLiked) 1 else -1).coerceAtLeast(0)
+            allPosts[idx] = post.copy(isLiked = nextLiked, likesCount = nextCount)
+            applyFilters()
+        }
+
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@CommunityActivity).togglePostLike(post.id)
+                }
+            } catch (_: Exception) {
             }
         }
     }
@@ -155,7 +188,6 @@ class CommunityActivity : AppCompatActivity() {
             Toast.makeText(this, "Đang xem bài viết: ${highlightContent.take(40)}...", Toast.LENGTH_SHORT).show()
         }
 
-        // Toggle search bar on header icon click
         var isSearchExpanded = false
         binding.btnHeaderAction.setOnClickListener {
             isSearchExpanded = !isSearchExpanded
@@ -164,7 +196,7 @@ class CommunityActivity : AppCompatActivity() {
                 binding.layoutHeaderSearch.visibility = View.VISIBLE
                 binding.btnHeaderAction.setImageResource(R.drawable.ic_close)
                 binding.etSearchCommunity.requestFocus()
-                val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
                 imm?.showSoftInput(binding.etSearchCommunity, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
             } else {
                 binding.layoutHeaderTitles.visibility = View.VISIBLE
@@ -177,36 +209,29 @@ class CommunityActivity : AppCompatActivity() {
         binding.etSearchCommunity.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s?.toString()?.trim()?.lowercase() ?: ""
-                if (query.isEmpty()) {
-                    binding.cardPost1.visibility = View.VISIBLE
-                    binding.cardPost2.visibility = View.VISIBLE
-                    binding.cardSuggestedUsers.visibility = View.VISIBLE
-                } else {
-                    val match1 = binding.tvPost1Content.text.toString().lowercase().contains(query) ||
-                            binding.tvPost1Author.text.toString().lowercase().contains(query)
-                    val match2 = binding.tvPost2Content.text.toString().lowercase().contains(query) ||
-                            binding.tvPost2Author.text.toString().lowercase().contains(query)
-
-                    binding.cardPost1.visibility = if (match1) View.VISIBLE else View.GONE
-                    binding.cardPost2.visibility = if (match2) View.VISIBLE else View.GONE
-                    binding.cardSuggestedUsers.visibility = if (query.contains("bạn") || query.contains("thợ săn")) View.VISIBLE else View.GONE
-                }
+                searchQuery = s?.toString().orEmpty()
+                binding.cardSuggestedUsers.visibility =
+                    if (searchQuery.isBlank() || searchQuery.contains("bạn", ignoreCase = true)) {
+                        if (suggestedAthletes.isNotEmpty()) View.VISIBLE else View.GONE
+                    } else {
+                        View.GONE
+                    }
+                applyFilters()
             }
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        // Filter chips
         val chips = listOf(
-            binding.chipFilterAll,
-            binding.chipFilterChest,
-            binding.chipFilterBack,
-            binding.chipFilterLegs,
-            binding.chipFilterPr
+            binding.chipFilterAll to "all",
+            binding.chipFilterChest to "chest",
+            binding.chipFilterBack to "back",
+            binding.chipFilterLegs to "legs",
+            binding.chipFilterPr to "pr"
         )
 
-        fun selectChip(selectedChip: TextView) {
-            chips.forEach { chip ->
+        fun selectChip(selectedChip: TextView, categoryKey: String) {
+            activeCategory = categoryKey
+            chips.forEach { (chip, _) ->
                 if (chip == selectedChip) {
                     chip.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
                     chip.setTextColor(ContextCompat.getColor(this, R.color.white))
@@ -215,47 +240,23 @@ class CommunityActivity : AppCompatActivity() {
                     chip.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
                 }
             }
+            applyFilters()
         }
 
-        binding.chipFilterAll.setOnClickListener {
-            selectChip(binding.chipFilterAll)
-            binding.cardPost1.visibility = View.VISIBLE
-            binding.cardPost2.visibility = View.VISIBLE
-        }
-        binding.chipFilterChest.setOnClickListener {
-            selectChip(binding.chipFilterChest)
-            binding.cardPost1.visibility = View.VISIBLE
-            binding.cardPost2.visibility = View.GONE
-        }
-        binding.chipFilterBack.setOnClickListener {
-            selectChip(binding.chipFilterBack)
-            binding.cardPost1.visibility = View.GONE
-            binding.cardPost2.visibility = View.VISIBLE
-        }
-        binding.chipFilterLegs.setOnClickListener {
-            selectChip(binding.chipFilterLegs)
-            binding.cardPost1.visibility = View.GONE
-            binding.cardPost2.visibility = View.VISIBLE
-        }
-        binding.chipFilterPr.setOnClickListener {
-            selectChip(binding.chipFilterPr)
-            binding.cardPost1.visibility = View.VISIBLE
-            binding.cardPost2.visibility = View.GONE
+        chips.forEach { (chip, key) ->
+            chip.setOnClickListener { selectChip(chip, key) }
         }
     }
 
     private fun setupComposerInteractions() {
-        // Attach photo action - launch real media picker
         binding.btnAttachPhoto.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
 
-        // Attach video action - launch real media picker
         binding.btnAttachVideo.setOnClickListener {
             pickVideoLauncher.launch("video/*")
         }
 
-        // Attach workout action - pick from today's schedule
         binding.btnAttachWorkout.setOnClickListener {
             val calendar = Calendar.getInstance()
             val dayKey = when (calendar.get(Calendar.DAY_OF_WEEK)) {
@@ -289,7 +290,6 @@ class CommunityActivity : AppCompatActivity() {
                 .show()
         }
 
-        // Attach meal action - pick from today's real logged meals
         binding.btnAttachMeal.setOnClickListener {
             if (!session.isLoggedIn) {
                 Toast.makeText(this, "Vui lòng đăng nhập để đính kèm bữa ăn đã ghi nhận.", Toast.LENGTH_SHORT).show()
@@ -328,7 +328,6 @@ class CommunityActivity : AppCompatActivity() {
             }
         }
 
-        // Remove media buttons
         binding.btnRemoveImage.setOnClickListener {
             attachedMediaType = null
             attachedWorkoutTitle = null
@@ -345,89 +344,56 @@ class CommunityActivity : AppCompatActivity() {
             binding.layoutPreviewVideo.visibility = View.GONE
         }
 
-        // Submit new post
         binding.btnSubmitPost.setOnClickListener {
             val content = binding.etCreatePost.text.toString().trim()
             if (content.isEmpty() && attachedMediaType == null) {
                 Toast.makeText(this, "Vui lòng nhập nội dung hoặc đính kèm ảnh/buổi tập/bữa ăn", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            if (!session.isLoggedIn) {
+                Toast.makeText(this, "Vui lòng đăng nhập để đăng bài lên Bang hội", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
 
             val finalContent = when {
                 content.isNotEmpty() -> content
-                attachedMediaType == "WORKOUT" -> "Vừa hoàn thành buổi tập hôm nay: ${attachedWorkoutTitle ?: "Ngực & Tay Sau"}!"
-                attachedMediaType == "MEAL" -> "Nạp năng lượng bữa ăn: ${attachedMealTitle ?: "Combo Dinh Dưỡng Chuẩn"}."
+                attachedMediaType == "WORKOUT" -> "Vừa hoàn thành buổi tập hôm nay: ${attachedWorkoutTitle ?: "Buổi tập cá nhân"}!"
+                attachedMediaType == "MEAL" -> "Nạp năng lượng bữa ăn: ${attachedMealTitle ?: "Bữa ăn dinh dưỡng"}."
                 else -> "Vừa hoàn thành buổi tập với thành tích mới!"
             }
 
-            // Sync with Backend API (do not send local content:// URIs or third-party sample URLs)
-            if (session.isLoggedIn) {
-                val api = ApiClient.getService(this)
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            api.createCommunityPost(
-                                idempotencyKey = UUID.randomUUID().toString(),
-                                request = CreatePostRequest(content = finalContent, mediaUrl = null)
-                            )
-                        }
-                    } catch (_: Exception) {
-                        // Non-blocking sync
+            binding.btnSubmitPost.isEnabled = false
+            val api = ApiClient.getService(this)
+            lifecycleScope.launch {
+                val success = try {
+                    val res = withContext(Dispatchers.IO) {
+                        api.createCommunityPost(
+                            idempotencyKey = UUID.randomUUID().toString(),
+                            request = CreatePostRequest(content = finalContent, mediaUrl = null)
+                        )
                     }
+                    res.isSuccessful
+                } catch (_: Exception) {
+                    false
+                }
+
+                binding.btnSubmitPost.isEnabled = true
+                if (success) {
+                    binding.etCreatePost.text.clear()
+                    attachedMediaType = null
+                    attachedWorkoutTitle = null
+                    attachedMealTitle = null
+                    selectedImageUri = null
+                    selectedVideoUri = null
+                    binding.layoutMediaPreview.visibility = View.GONE
+                    binding.layoutPreviewImage.visibility = View.GONE
+                    binding.layoutPreviewVideo.visibility = View.GONE
+                    Toast.makeText(this@CommunityActivity, "✓ Đã đăng bài viết lên Bang hội thành công!", Toast.LENGTH_SHORT).show()
+                    fetchCommunityFeed()
+                } else {
+                    Toast.makeText(this@CommunityActivity, "Không thể đăng bài viết. Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
                 }
             }
-
-            // Display newly created post card
-            binding.cardNewlyCreatedPost.visibility = View.VISIBLE
-            binding.tvNewPostAuthor.text = session.userName
-            binding.tvNewPostContent.text = finalContent
-
-            when (attachedMediaType) {
-                "IMAGE" -> {
-                    binding.cardNewPostMedia.visibility = View.VISIBLE
-                    binding.tvNewPostMediaBadge.text = "📷 Ảnh thành tích buổi tập (Đính kèm)"
-                    binding.ivNewPostPlay.visibility = View.GONE
-                }
-                "VIDEO" -> {
-                    binding.cardNewPostMedia.visibility = View.VISIBLE
-                    binding.tvNewPostMediaBadge.text = "🎥 Video Form Check (Đính kèm)"
-                    binding.ivNewPostPlay.visibility = View.VISIBLE
-                }
-                "WORKOUT" -> {
-                    binding.cardNewPostMedia.visibility = View.VISIBLE
-                    binding.tvNewPostMediaBadge.text = "🏋️ Buổi tập: ${attachedWorkoutTitle ?: "Ngực & Tay Sau"}"
-                    binding.ivNewPostPlay.visibility = View.GONE
-                }
-                "MEAL" -> {
-                    binding.cardNewPostMedia.visibility = View.VISIBLE
-                    binding.tvNewPostMediaBadge.text = "🥗 Bữa ăn: ${attachedMealTitle ?: "Combo Dinh Dưỡng"}"
-                    binding.ivNewPostPlay.visibility = View.GONE
-                }
-                else -> {
-                    binding.cardNewPostMedia.visibility = View.GONE
-                }
-            }
-
-            // Reset composer
-            binding.etCreatePost.text.clear()
-            attachedMediaType = null
-            attachedWorkoutTitle = null
-            attachedMealTitle = null
-            selectedImageUri = null
-            selectedVideoUri = null
-            binding.layoutMediaPreview.visibility = View.GONE
-            binding.layoutPreviewImage.visibility = View.GONE
-            binding.layoutPreviewVideo.visibility = View.GONE
-
-            Toast.makeText(this, "✓ Đã đăng bài viết lên Bang hội thành công!", Toast.LENGTH_SHORT).show()
-        }
-
-        // Play video clicks
-        binding.btnPlayPreviewVideo.setOnClickListener {
-            Toast.makeText(this, "▶ Đang phát video đính kèm...", Toast.LENGTH_SHORT).show()
-        }
-        binding.cardPost2Video.setOnClickListener {
-            Toast.makeText(this, "▶ Đang mở video Meal Prep & Lịch tập...", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -510,66 +476,6 @@ class CommunityActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupFeedInteractions() {
-        binding.btnSaveRoutine.setOnClickListener {
-            Toast.makeText(this, getString(R.string.community_toast_routine_saved), Toast.LENGTH_SHORT).show()
-        }
-
-        binding.btnLikePost1.setOnClickListener {
-            isLiked1 = !isLiked1
-            likeCount1 += if (isLiked1) 1 else -1
-            binding.tvLikeCount1.text = likeCount1.toString()
-            binding.icLikePost1.setColorFilter(
-                ContextCompat.getColor(this, if (isLiked1) R.color.primary else R.color.text_slate)
-            )
-
-            post1Id?.let { id ->
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            ApiClient.getService(this@CommunityActivity).togglePostLike(id)
-                        }
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-
-        binding.btnLikePost2.setOnClickListener {
-            isLiked2 = !isLiked2
-            likeCount2 += if (isLiked2) 1 else -1
-            binding.tvLikeCount2.text = likeCount2.toString()
-            binding.icLikePost2.setColorFilter(
-                ContextCompat.getColor(this, if (isLiked2) R.color.primary else R.color.text_slate)
-            )
-
-            post2Id?.let { id ->
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            ApiClient.getService(this@CommunityActivity).togglePostLike(id)
-                        }
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-
-        binding.btnCommentPost1.setOnClickListener {
-            showCommentsDialog(post1Id, binding.tvPost1Author.text.toString())
-        }
-
-        binding.btnCommentPost2.setOnClickListener {
-            showCommentsDialog(post2Id, binding.tvPost2Author.text.toString())
-        }
-
-        binding.btnSharePost1.setOnClickListener {
-            copyPostToClipboard(binding.tvPost1Author.text.toString(), binding.tvPost1Content.text.toString())
-        }
-
-        binding.btnSharePost2.setOnClickListener {
-            copyPostToClipboard(binding.tvPost2Author.text.toString(), binding.tvPost2Content.text.toString())
-        }
-    }
-
     private fun copyPostToClipboard(author: String, content: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText("FitTrack Post", "$author: $content"))
@@ -649,5 +555,55 @@ class CommunityActivity : AppCompatActivity() {
 
     private fun setupBottomNav() {
         binding.bottomNavigation.setupBottomNav(this, BottomNavTab.COMMUNITY)
+    }
+
+    private class CommunityPostAdapter(
+        private val onLikeClick: (CommunityPostDto) -> Unit,
+        private val onCommentClick: (CommunityPostDto) -> Unit,
+        private val onShareClick: (CommunityPostDto) -> Unit
+    ) : RecyclerView.Adapter<CommunityPostAdapter.PostViewHolder>() {
+
+        private var items: List<CommunityPostDto> = emptyList()
+
+        fun submitList(newItems: List<CommunityPostDto>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PostViewHolder {
+            val binding = ItemCommunityPostBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
+            return PostViewHolder(binding)
+        }
+
+        override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
+            holder.bind(items[position])
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        inner class PostViewHolder(
+            private val itemBinding: ItemCommunityPostBinding
+        ) : RecyclerView.ViewHolder(itemBinding.root) {
+
+            fun bind(post: CommunityPostDto) {
+                itemBinding.tvPostAuthor.text = post.displayAuthor
+                itemBinding.tvPostTime.text = post.createdAt?.take(10) ?: "Cộng đồng FitTrack"
+                itemBinding.tvPostContent.text = post.content
+                itemBinding.tvLikeCount.text = post.likesCount.toString()
+                itemBinding.tvCommentCount.text = post.commentsCount.toString()
+                itemBinding.ivLike.setColorFilter(
+                    ContextCompat.getColor(
+                        itemBinding.root.context,
+                        if (post.isLiked) R.color.primary else R.color.text_slate
+                    )
+                )
+
+                itemBinding.btnLike.setOnClickListener { onLikeClick(post) }
+                itemBinding.btnComment.setOnClickListener { onCommentClick(post) }
+                itemBinding.btnShare.setOnClickListener { onShareClick(post) }
+            }
+        }
     }
 }

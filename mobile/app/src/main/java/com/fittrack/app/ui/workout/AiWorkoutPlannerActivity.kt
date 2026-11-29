@@ -11,8 +11,11 @@ import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.GenerateAiPlanRequest
+import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityAiWorkoutPlannerBinding
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,6 +52,7 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
 
     // Generated schedule map: DayKey -> Pair<RoutineName, List<ExerciseString>>
     private val generatedScheduleMap = mutableMapOf<String, Pair<String, List<String>>>()
+    private var lastGeneratedPlanData: Map<String, Any>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -230,7 +234,7 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         // Injury exclusion toggles
         setupInjuryToggle(binding.chipInjKnee, "knee")
         setupInjuryToggle(binding.chipInjShoulder, "shoulder")
-        setupInjuryToggle(binding.chipInjBack, "back")
+        setupInjuryToggle(binding.chipInjBack, "lower_back")
 
         // Generate Plan CTA via Real AI API
         binding.btnGeneratePlan.setOnClickListener {
@@ -247,6 +251,10 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     val api = ApiClient.getService(this@AiWorkoutPlannerActivity)
+                    val resolvedEquipment = when (session.obEquipment.lowercase()) {
+                        "full_gym", "" -> "all"
+                        else -> session.obEquipment
+                    }
                     val response = withContext(Dispatchers.IO) {
                         api.generateExercisePlan(
                             idempotencyKey = UUID.randomUUID().toString(),
@@ -259,8 +267,9 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
                                 },
                                 daysPerWeek = target,
                                 durationMinutes = selectedDuration,
-                                equipment = "all",
-                                injuries = selectedInjuries.toList()
+                                equipment = resolvedEquipment,
+                                injuries = selectedInjuries.toList(),
+                                targetDays = selectedDays.map { dayNames[it] ?: it }
                             )
                         )
                     }
@@ -324,25 +333,40 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
                         else -> "Full Body 3 buổi"
                     }
 
+                    var cloudSynced = false
                     withContext(Dispatchers.IO) {
                         try {
-                            ApiClient.getService(this@AiWorkoutPlannerActivity).createRoutine(
+                            val createRes = ApiClient.getService(this@AiWorkoutPlannerActivity).createRoutine(
                                 idempotencyKey = UUID.randomUUID().toString(),
                                 request = CreateRoutineRequest(
                                     title = "Giáo án AI ($splitName)",
                                     description = "Giáo án tự động tạo bởi FitTrack AI cho thời lượng $selectedDuration phút",
                                     targetSplit = selectedSplit.lowercase(),
                                     scheduleDays = daysList,
+                                    routineData = lastGeneratedPlanData,
                                     isActive = true
                                 )
                             )
+                            val savedId = createRes.body()?.data?.id
+                            if (createRes.isSuccessful && savedId != null) {
+                                val parsed = extractRoutineExercises(lastGeneratedPlanData)
+                                if (parsed.isNotEmpty()) {
+                                    session.saveRoutineExercises(savedId, parsed)
+                                }
+                                cloudSynced = true
+                            }
                         } catch (_: Exception) {
-                            // Offline or network error handled gracefully
+                            cloudSynced = false
                         }
                     }
 
                     val chosenDayLabels = selectedDays.map { dayNames[it] ?: it }.joinToString(", ")
-                    Toast.makeText(this@AiWorkoutPlannerActivity, "✓ Đã áp dụng giáo án $splitName vào $chosenDayLabels!", Toast.LENGTH_LONG).show()
+                    val msg = if (cloudSynced) {
+                        "✓ Đã lưu và áp dụng giáo án $splitName vào $chosenDayLabels!"
+                    } else {
+                        "Đã lưu lịch tuần cục bộ, nhưng chưa đồng bộ được lên Cloud."
+                    }
+                    Toast.makeText(this@AiWorkoutPlannerActivity, msg, Toast.LENGTH_LONG).show()
                 } catch (_: Exception) {
                     Toast.makeText(this@AiWorkoutPlannerActivity, "✓ Đã áp dụng giáo án vào lịch tuần!", Toast.LENGTH_SHORT).show()
                 } finally {
@@ -381,7 +405,13 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
     private fun renderPlanResults(data: Any?) {
         binding.llGeneratedSessionsContainer.removeAllViews()
 
-        val gson = com.google.gson.Gson()
+        val gson = Gson()
+        lastGeneratedPlanData = try {
+            val mapType = object : TypeToken<Map<String, Any>>() {}.type
+            gson.fromJson<Map<String, Any>>(gson.toJson(data), mapType)
+        } catch (_: Exception) {
+            null
+        }
         val jsonObj = try {
             com.google.gson.JsonParser.parseString(gson.toJson(data)).asJsonObject
         } catch (_: Exception) {

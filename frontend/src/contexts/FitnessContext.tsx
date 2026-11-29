@@ -45,6 +45,85 @@ function getTodayDayOfWeekVi(): WeekDayVi {
   return WEEKDAY_VI_BY_JS_DAY[new Date().getDay()] || 'Thứ 2';
 }
 
+const WEEKDAY_VI_TO_EN: Record<WeekDayVi, string> = {
+  'Thứ 2': 'monday',
+  'Thứ 3': 'tuesday',
+  'Thứ 4': 'wednesday',
+  'Thứ 5': 'thursday',
+  'Thứ 6': 'friday',
+  'Thứ 7': 'saturday',
+  'Chủ nhật': 'sunday',
+};
+
+function normalizeMobileOrAiExercise(item: any): RoutineExerciseItem | null {
+  if (!item || typeof item !== 'object') return null;
+  if (item.exercise && typeof item.exercise === 'object') {
+    return item as RoutineExerciseItem;
+  }
+  const name = item.name || item.exercise_name;
+  if (!name) return null;
+
+  const setsCount = Math.max(1, Number(item.setsCount ?? (Array.isArray(item.sets) ? item.sets.length : item.sets)) || 3);
+  const defaultReps = parseInt(String(item.reps ?? 10), 10) || 10;
+  const defaultWeight = Number(item.weightKg ?? item.weight_kg) || 0;
+
+  const sets: ExerciseSet[] = Array.isArray(item.sets)
+    ? item.sets.map((s: any, idx: number) => ({
+        setNumber: Number(s.setNumber ?? s.set_number) || idx + 1,
+        weightKg: Number(s.weightKg ?? s.weight_kg ?? defaultWeight) || 0,
+        reps: Number(s.reps) || defaultReps,
+        isCompleted: false,
+      }))
+    : Array.from({ length: setsCount }, (_, idx) => ({
+        setNumber: idx + 1,
+        weightKg: defaultWeight,
+        reps: defaultReps,
+        isCompleted: false,
+      }));
+
+  return {
+    exercise: {
+      id: String(item.exerciseId ?? item.exercise_id ?? `ex-${name}`),
+      name: String(name),
+      targetMuscles: [String(item.targetMuscle ?? item.muscle_group ?? 'Toàn thân')],
+      equipment: String(item.equipment ?? 'bodyweight').toLowerCase(),
+      type: defaultWeight > 0 ? 'weight_reps' : 'bodyweight_reps',
+      gifPlaceholderUrl: item.gifUrl ?? item.gif_url ?? undefined,
+      gif_url: item.gifUrl ?? item.gif_url ?? undefined,
+    },
+    sets,
+    restTimerSeconds: Number(item.restSeconds ?? item.rest_seconds) || 60,
+    pinnedNote: item.note || undefined,
+  };
+}
+
+function extractExercisesFromServerRoutine(r: any): RoutineExerciseItem[] {
+  const rd = r?.routine_data;
+  if (Array.isArray(rd?.exercises)) {
+    return rd.exercises
+      .map(normalizeMobileOrAiExercise)
+      .filter((x: RoutineExerciseItem | null): x is RoutineExerciseItem => x !== null);
+  }
+  if (Array.isArray(rd?.sessions)) {
+    const flattened: RoutineExerciseItem[] = [];
+    for (const session of rd.sessions) {
+      if (session?.is_rest || !Array.isArray(session?.exercises)) continue;
+      for (const ex of session.exercises) {
+        const mapped = normalizeMobileOrAiExercise(ex);
+        if (mapped) flattened.push(mapped);
+      }
+    }
+    return flattened;
+  }
+  if (Array.isArray(r?.schedule_days)) {
+    return r.schedule_days.filter(
+      (item: any): item is RoutineExerciseItem =>
+        typeof item === 'object' && item !== null && 'exercise' in item
+    );
+  }
+  return [];
+}
+
 const defaultDatasetExercises: Exercise[] = (exerciseDataset as any[]).map((item) => ({
   id: item.id,
   name: item.name,
@@ -743,8 +822,8 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
               id: r.id,
               title: r.title,
               notes: r.description || '',
-              restTimerSeconds: 60,
-              exercises: Array.isArray(r.schedule_days) ? r.schedule_days : [],
+              restTimerSeconds: Number(r?.routine_data?.rest_timer_seconds) || 60,
+              exercises: extractExercisesFromServerRoutine(r),
               createdBy: {
                 userId: r.user_id,
                 username: user?.displayName || 'Vận động viên',
@@ -915,6 +994,45 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // ----------------------------------------------------
   // Routine & Folder Handlers
   // ----------------------------------------------------
+  const persistRoutineToBackend = useCallback(
+    (
+      localId: string,
+      routine: Pick<RoutineItem, 'title' | 'notes' | 'restTimerSeconds' | 'exercises'>,
+      scheduleDays: string[] = ['monday', 'wednesday', 'friday']
+    ) => {
+      apiRequest<{ data: { id: string } }>('/routines', {
+        method: 'POST',
+        useIdempotency: true,
+        body: JSON.stringify({
+          title: routine.title,
+          description: routine.notes || '',
+          target_split: 'custom',
+          schedule_days: scheduleDays,
+          routine_data: {
+            exercises: routine.exercises,
+            rest_timer_seconds: routine.restTimerSeconds ?? 60,
+          },
+        }),
+      })
+        .then((res) => {
+          const serverId = res?.data?.id;
+          if (!serverId) return;
+          setRoutines((prev) =>
+            prev.map((r) => (r.id === localId ? { ...r, id: serverId } : r))
+          );
+          setSchedule((prev) =>
+            prev.map((day) =>
+              day.assignedRoutine?.id === localId
+                ? { ...day, assignedRoutine: { ...day.assignedRoutine, id: serverId } }
+                : day
+            )
+          );
+        })
+        .catch(() => {});
+    },
+    []
+  );
+
   const createRoutine = useCallback(
     (routine: Omit<RoutineItem, 'id' | 'createdBy'>): RoutineItem => {
       const created: RoutineItem = {
@@ -927,30 +1045,11 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         },
       };
       setRoutines((prev) => [created, ...prev]);
-
-      // Synchronize with backend API
-      apiRequest<{ data: { id: string } }>('/routines', {
-        method: 'POST',
-        useIdempotency: true,
-        body: JSON.stringify({
-          title: routine.title,
-          description: routine.notes || '',
-          target_split: 'custom',
-          schedule_days: routine.exercises,
-        }),
-      })
-        .then((res) => {
-          if (res?.data?.id) {
-            setRoutines((prev) =>
-              prev.map((r) => (r.id === created.id ? { ...r, id: res.data.id } : r))
-            );
-          }
-        })
-        .catch(() => {});
+      persistRoutineToBackend(created.id, created);
 
       return created;
     },
-    [profile]
+    [profile, persistRoutineToBackend]
   );
 
   const updateRoutine = useCallback((updated: RoutineItem) => {
@@ -968,7 +1067,10 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         body: JSON.stringify({
           title: updated.title,
           description: updated.notes || '',
-          schedule_days: updated.exercises,
+          routine_data: {
+            exercises: updated.exercises,
+            rest_timer_seconds: updated.restTimerSeconds ?? 60,
+          },
         }),
       }).catch(() => {});
     }
@@ -995,15 +1097,11 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const original = routines.find((r) => r.id === routineId);
       if (!original) return null;
 
-      const duplicated: RoutineItem = {
-        ...original,
-        id: `routine-${Date.now()}`,
+      return createRoutine({
         title: `${original.title} (Bản sao)`,
-        createdBy: {
-          userId: profile.id,
-          username: profile.name,
-          avatarUrl: profile.avatar,
-        },
+        folderId: original.folderId,
+        notes: original.notes,
+        restTimerSeconds: original.restTimerSeconds,
         exercises: original.exercises.map((item) => ({
           ...item,
           sets: item.sets.map((s, idx) => ({
@@ -1012,26 +1110,20 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             isCompleted: false,
           })),
         })),
-      };
-
-      setRoutines((prev) => [duplicated, ...prev]);
-      return duplicated;
+      });
     },
-    [routines, profile]
+    [routines, createRoutine]
   );
 
   const cloneRoutine = useCallback(
     (sourceRoutine: RoutineItem, targetFolderId?: string): RoutineItem => {
-      const cloned: RoutineItem = {
-        ...sourceRoutine,
-        id: `routine-cloned-${Date.now()}`,
+      return createRoutine({
+        title: sourceRoutine.title.includes('Bản sao')
+          ? sourceRoutine.title
+          : `${sourceRoutine.title} (Đã lưu)`,
         folderId: targetFolderId,
-        title: sourceRoutine.title.includes('Bản sao') ? sourceRoutine.title : `${sourceRoutine.title} (Đã lưu)`,
-        createdBy: {
-          userId: profile.id,
-          username: profile.name,
-          avatarUrl: profile.avatar,
-        },
+        notes: sourceRoutine.notes,
+        restTimerSeconds: sourceRoutine.restTimerSeconds,
         exercises: sourceRoutine.exercises.map((item) => ({
           ...item,
           sets: item.sets.map((s, idx) => ({
@@ -1040,12 +1132,9 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             isCompleted: false,
           })),
         })),
-      };
-
-      setRoutines((prev) => [cloned, ...prev]);
-      return cloned;
+      });
     },
-    [profile]
+    [createRoutine]
   );
 
   const createFolder = useCallback((name: string) => {
@@ -1163,6 +1252,18 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
           return next;
         });
+
+        createdRoutines.forEach((routine) => {
+          const days = newSchedule
+            .filter((day) => day.assignedRoutine?.id === routine.id)
+            .map((day) => WEEKDAY_VI_TO_EN[day.dayOfWeek])
+            .filter(Boolean);
+          persistRoutineToBackend(
+            routine.id,
+            routine,
+            days.length > 0 ? days : ['monday', 'wednesday', 'friday']
+          );
+        });
       }
       setSchedule(newSchedule);
       if (typeof window !== 'undefined') {
@@ -1171,7 +1272,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         } catch (e) {}
       }
     },
-    []
+    [persistRoutineToBackend]
   );
 
   // ----------------------------------------------------

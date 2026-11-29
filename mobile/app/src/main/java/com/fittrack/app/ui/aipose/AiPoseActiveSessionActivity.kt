@@ -2,10 +2,10 @@ package com.fittrack.app.ui.aipose
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.ImageFormat
-import android.graphics.Rect
-import android.graphics.YuvImage
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -53,6 +53,11 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
     private var webSocket: WebSocket? = null
     private var lastFrameSentMs = 0L
 
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var lastSpokenFeedback = ""
+    private var lastSpokenMs = 0L
+
     private val wsClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -84,9 +89,23 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
         exerciseType = intent.getStringExtra("EXERCISE_TYPE")?.lowercase()?.ifBlank { "squat" } ?: "squat"
 
         setupListeners()
+        initTextToSpeech()
         connectPoseWebSocket()
         checkAndStartCamera()
         initLivePoseSessionUi()
+    }
+
+    private fun initTextToSpeech() {
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(java.util.Locale("vi", "VN"))
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                if (!ttsReady) {
+                    tts?.setLanguage(java.util.Locale.US)
+                    ttsReady = true
+                }
+            }
+        }
     }
 
     private fun connectPoseWebSocket() {
@@ -117,10 +136,10 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
 
                     repCount = reps
                     goodRepCount = goodReps
-                    currentScore = when {
-                        repCount > 0 -> ((goodRepCount * 100.0) / repCount).toInt().coerceIn(0, 100)
-                        detected -> 85
-                        else -> currentScore
+                    currentScore = if (repCount > 0) {
+                        ((goodRepCount * 100.0) / repCount).toInt().coerceIn(0, 100)
+                    } else {
+                        0
                     }
 
                     runOnUiThread {
@@ -135,6 +154,12 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
                         }
                         if (feedback.isNotBlank()) {
                             binding.tvAngleGuidance.text = feedback
+                            val nowMs = System.currentTimeMillis()
+                            if (isVoiceEnabled && ttsReady && feedback != lastSpokenFeedback && nowMs - lastSpokenMs >= 3000L) {
+                                lastSpokenFeedback = feedback
+                                lastSpokenMs = nowMs
+                                tts?.speak(feedback, TextToSpeech.QUEUE_FLUSH, null, "pose_cue_$nowMs")
+                            }
                         }
                     }
                 } catch (_: Exception) {
@@ -206,24 +231,42 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
     }
 
     private fun yuvImageToJpeg(image: ImageProxy): ByteArray? {
-        if (image.format != ImageFormat.YUV_420_888 || image.planes.size < 3) return null
-        val yBuffer = image.planes[0].buffer
-        val uBuffer = image.planes[1].buffer
-        val vBuffer = image.planes[2].buffer
-
-        val ySize = yBuffer.remaining()
-        val uSize = uBuffer.remaining()
-        val vSize = vBuffer.remaining()
-
-        val nv21 = ByteArray(ySize + uSize + vSize)
-        yBuffer.get(nv21, 0, ySize)
-        vBuffer.get(nv21, ySize, vSize)
-        uBuffer.get(nv21, ySize + vSize, uSize)
-
-        val yuvImage = YuvImage(nv21, ImageFormat.NV21, image.width, image.height, null)
-        val out = ByteArrayOutputStream()
-        yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 55, out)
-        return out.toByteArray()
+        var rawBitmap: Bitmap? = null
+        var rotatedBitmap: Bitmap? = null
+        var scaledBitmap: Bitmap? = null
+        return try {
+            rawBitmap = image.toBitmap()
+            val rotation = image.imageInfo.rotationDegrees
+            rotatedBitmap = if (rotation != 0) {
+                val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+                Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
+            } else {
+                rawBitmap
+            }
+            val targetBitmap = if (rotatedBitmap.width > 480) {
+                val scale = 480f / rotatedBitmap.width
+                val h = (rotatedBitmap.height * scale).toInt().coerceAtLeast(1)
+                scaledBitmap = Bitmap.createScaledBitmap(rotatedBitmap, 480, h, true)
+                scaledBitmap
+            } else {
+                rotatedBitmap
+            }
+            val out = ByteArrayOutputStream()
+            targetBitmap.compress(Bitmap.CompressFormat.JPEG, 55, out)
+            out.toByteArray()
+        } catch (_: Exception) {
+            null
+        } finally {
+            if (scaledBitmap != null && scaledBitmap !== rotatedBitmap && !scaledBitmap.isRecycled) {
+                scaledBitmap.recycle()
+            }
+            if (rotatedBitmap != null && rotatedBitmap !== rawBitmap && !rotatedBitmap.isRecycled) {
+                rotatedBitmap.recycle()
+            }
+            if (rawBitmap != null && !rawBitmap.isRecycled) {
+                rawBitmap.recycle()
+            }
+        }
     }
 
     private fun setupListeners() {
@@ -267,10 +310,25 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 try {
                     val res = withContext(Dispatchers.IO) {
-                        ApiClient.getService(this@AiPoseActiveSessionActivity).getExercises(perPage = 1)
+                        ApiClient.getService(this@AiPoseActiveSessionActivity).getExercises(
+                            perPage = 100,
+                            hasPoseCheck = true
+                        )
                     }
                     if (res.isSuccessful) {
-                        exerciseId = res.body()?.data?.firstOrNull()?.id
+                        val list = res.body()?.data.orEmpty()
+                        val matched = list.firstOrNull { ex ->
+                            val key = ex.poseRulesKey?.lowercase()?.removeSuffix("_v1")
+                            key == exerciseType
+                        } ?: list.firstOrNull { ex ->
+                            val n = ex.name.lowercase()
+                            when (exerciseType) {
+                                "pushup" -> n.contains("push-up") || n.contains("push up") || n.contains("pushup")
+                                "plank" -> n.contains("plank")
+                                else -> n.contains(exerciseType)
+                            }
+                        }
+                        exerciseId = matched?.id
                     }
                 } catch (_: Exception) { }
             }
@@ -319,6 +377,9 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         webSocket?.close(1000, "Session finished")
         webSocket = null
         cameraExecutor.shutdown()

@@ -49,6 +49,51 @@ def calculate_vertical_angle_3d(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.degrees(np.arccos(cos_angle)))
 
 
+def calculate_signed_body_alignment(
+    shoulder: np.ndarray,
+    hip: np.ndarray,
+    ankle: np.ndarray,
+    use_3d: bool = False,
+) -> float:
+    """
+    Returns continuous body alignment around 180 deg:
+      - <= 180 deg: straight or hip sagging (hip below shoulder-ankle line in Y-down coords)
+      - >  180 deg: hip piking (hip above shoulder-ankle line, 360 - angle)
+    """
+    angle = (
+        calculate_angle_3d(shoulder, hip, ankle)
+        if use_3d
+        else calculate_angle_2d(shoulder, hip, ankle)
+    )
+    dx = float(ankle[0] - shoulder[0])
+    t = float(np.clip((hip[0] - shoulder[0]) / dx, 0.0, 1.0)) if abs(dx) > 1e-5 else 0.5
+    line_y = float(shoulder[1] + t * (ankle[1] - shoulder[1]))
+    if float(hip[1]) < line_y:
+        return 360.0 - angle
+    return angle
+
+
+def calculate_neck_drop_angle(
+    hip: np.ndarray,
+    shoulder: np.ndarray,
+    nose: np.ndarray,
+) -> float:
+    """
+    Returns downward head drop in degrees relative to the hip-shoulder spine axis.
+    Neutral or lifted head returns 0.0 (avoids vertical-angle false positives in plank/pushup).
+    """
+    spine = shoulder - hip
+    spine_len = float(np.linalg.norm(spine))
+    if spine_len < 1e-5:
+        return 0.0
+    u = spine / spine_len
+    # Downward normal (+Y in Y-down image coords) perpendicular to spine
+    down_normal = np.array([-u[1], u[0]]) if u[0] >= 0.0 else np.array([u[1], -u[0]])
+    if float(np.dot(nose - shoulder, down_normal)) <= 0.0:
+        return 0.0
+    return max(0.0, 180.0 - calculate_angle_2d(hip, shoulder, nose))
+
+
 def detect_camera_view(lm: Dict[str, Any]) -> str:
     """
     Detects camera orientation relative to the user:

@@ -1,9 +1,14 @@
 package com.fittrack.app
 
+import com.fittrack.app.data.models.AddWorkoutSetRequest
 import com.fittrack.app.data.models.ApiResponse
 import com.fittrack.app.data.models.AuthData
+import com.fittrack.app.data.models.CommunityPostDto
+import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.LoginRequest
+import com.fittrack.app.data.models.RoutineExerciseLocal
 import com.fittrack.app.data.models.UserProfileDto
+import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -196,6 +201,93 @@ class NetworkSerializationTest {
         assertEquals("3/4 sit-up", ex.name)
         assertTrue(ex.instructions.isNotEmpty())
         assertEquals("Nằm ngửa gập đầu gối.", ex.instructions[0])
+    }
+
+    @Test
+    fun testCreateRoutineRequestAndExtractRoutineExercisesContract() {
+        val req = CreateRoutineRequest(
+            title = "Push Day",
+            scheduleDays = listOf("monday", "thursday"),
+            routineData = mapOf(
+                "exercises" to listOf(
+                    RoutineExerciseLocal(exerciseId = "ex-1", name = "Bench Press", setsCount = 4, reps = 8, weightKg = 60f)
+                )
+            )
+        )
+        val reqJson = gson.toJson(req)
+        assertTrue(reqJson.contains("\"routine_data\""))
+        assertTrue(reqJson.contains("\"schedule_days\":[\"monday\",\"thursday\"]"))
+
+        val mobileParsed = extractRoutineExercises(req.routineData)
+        assertEquals(1, mobileParsed.size)
+        assertEquals("Bench Press", mobileParsed[0].name)
+        assertEquals(4, mobileParsed[0].setsCount)
+
+        val aiData: Map<String, Any> = gson.fromJson(
+            """
+            {
+              "sessions": [
+                { "is_rest": true, "exercises": [] },
+                {
+                  "is_rest": false,
+                  "exercises": [
+                    { "exercise_id": "ex-sq", "name": "Squat", "sets": 3, "reps": "10-12", "rest_seconds": 90 }
+                  ]
+                }
+              ]
+            }
+            """.trimIndent(),
+            object : TypeToken<Map<String, Any>>() {}.type
+        )
+        val aiParsed = extractRoutineExercises(aiData)
+        assertEquals(1, aiParsed.size)
+        assertEquals("Squat", aiParsed[0].name)
+        assertEquals(3, aiParsed[0].setsCount)
+        assertEquals(10, aiParsed[0].reps)
+
+        val webData: Map<String, Any> = gson.fromJson(
+            """
+            {
+              "exercises": [
+                {
+                  "exercise": { "id": "ex-pu", "name": "Push-up", "equipment": "bodyweight" },
+                  "sets": [ { "setNumber": 1, "weightKg": 0, "reps": 15 }, { "setNumber": 2, "weightKg": 0, "reps": 15 } ]
+                }
+              ]
+            }
+            """.trimIndent(),
+            object : TypeToken<Map<String, Any>>() {}.type
+        )
+        val webParsed = extractRoutineExercises(webData)
+        assertEquals(1, webParsed.size)
+        assertEquals("Push-up", webParsed[0].name)
+        assertEquals(2, webParsed[0].setsCount)
+        assertEquals(15, webParsed[0].reps)
+    }
+
+    @Test
+    fun testAddWorkoutSetAndCommunityPostAuthorDisplay() {
+        val setReq = AddWorkoutSetRequest(
+            exerciseId = "ex-1",
+            setNumber = 2,
+            reps = 10,
+            weightKg = 62.5
+        )
+        val setJson = gson.toJson(setReq)
+        assertTrue(setJson.contains("\"exercise_id\":\"ex-1\""))
+        assertTrue(setJson.contains("\"set_number\":2"))
+        assertTrue(setJson.contains("\"weight_kg\":62.5"))
+
+        val postJson = """
+            {
+                "id": "p-1",
+                "user_id": "u-1",
+                "content": "PR mới hôm nay",
+                "user": { "id": "u-1", "name": "Minh Anh", "level": 12 }
+            }
+        """.trimIndent()
+        val post = gson.fromJson(postJson, CommunityPostDto::class.java)
+        assertEquals("Minh Anh", post.displayAuthor)
     }
 }
 
