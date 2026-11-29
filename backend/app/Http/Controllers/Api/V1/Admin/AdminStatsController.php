@@ -38,22 +38,27 @@ class AdminStatsController extends Controller
         };
 
         $since = now()->subDays($days - 1)->startOfDay();
+        $prevSince = $since->copy()->subDays($days);
 
         // Core platform KPIs
         $kpis = [
             'total_users' => User::count(),
             'new_users' => User::where('created_at', '>=', $since)->count(),
+            'prev_new_users' => User::where('created_at', '>=', $prevSince)->where('created_at', '<', $since)->count(),
             'active_users' => User::where('last_active_date', '>=', $since->toDateString())->count(),
             'banned_users' => User::whereNotNull('banned_at')->count(),
             'total_workouts' => WorkoutLog::count(),
             'workouts_in_range' => WorkoutLog::where('created_at', '>=', $since)->count(),
+            'prev_workouts_in_range' => WorkoutLog::where('created_at', '>=', $prevSince)->where('created_at', '<', $since)->count(),
             'total_nutrition_logs' => NutritionLog::count(),
             'nutrition_logs_in_range' => NutritionLog::where('created_at', '>=', $since)->count(),
+            'prev_nutrition_logs_in_range' => NutritionLog::where('created_at', '>=', $prevSince)->where('created_at', '<', $since)->count(),
             'total_exercises' => Exercise::where('status', 'active')->count(),
             'total_foods' => Food::count(),
             'pending_exercises_count' => Exercise::where('status', 'under_review')->count(),
             'pending_reports_count' => ExerciseReport::where('status', 'pending')->count(),
             'community_posts_in_range' => CommunityPost::where('created_at', '>=', $since)->count(),
+            'prev_community_posts_in_range' => CommunityPost::where('created_at', '>=', $prevSince)->where('created_at', '<', $since)->count(),
         ];
 
         // AI Exercise Plan (LLM_API_KEY) usage, token consumption, and latency

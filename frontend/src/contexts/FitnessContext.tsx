@@ -446,6 +446,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             body_part: item.body_part,
             category: item.category,
             target_muscle: item.target_muscle,
+            muscle_group: item.muscle_group,
           }));
 
           let customList: Exercise[] = [];

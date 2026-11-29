@@ -1,18 +1,24 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
   AlertCircle,
+  ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
   Bot,
   Camera,
+  Check,
+  Copy,
   Dumbbell,
+  Plus,
   RefreshCw,
   ShieldAlert,
   Users,
   Utensils,
+  X,
 } from 'lucide-react';
 import {
   adminApi,
@@ -30,11 +36,11 @@ const RANGE_OPTIONS: Array<{ value: AdminStatsRange; label: string }> = [
   { value: '90d', label: '90 ngày' },
 ];
 
-const CHART_METRICS: Array<{ key: ChartMetricKey; label: string }> = [
-  { key: 'workouts', label: 'Buổi tập' },
-  { key: 'new_users', label: 'Users mới' },
-  { key: 'ai_plan_uses', label: 'AI Đề xuất' },
-  { key: 'ai_pose_uses', label: 'AI Pose' },
+const CHART_METRICS: Array<{ key: ChartMetricKey; label: string; unit: string }> = [
+  { key: 'workouts', label: 'Buổi tập', unit: 'buổi' },
+  { key: 'new_users', label: 'Users mới', unit: 'users' },
+  { key: 'ai_plan_uses', label: 'AI Đề xuất', unit: 'lượt' },
+  { key: 'ai_pose_uses', label: 'AI Pose', unit: 'lượt' },
 ];
 
 function formatNumber(n: number): string {
@@ -52,6 +58,120 @@ function formatErrorTimestamp(iso: string | null): string {
   return `${dd}/${mm} ${hh}:${min}`;
 }
 
+function toTitleCase(input: string): string {
+  return input
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      let idx = -1;
+      for (let i = 0; i < w.length; i++) {
+        if (w[i].toLowerCase() !== w[i].toUpperCase()) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx < 0) return w;
+      return w.slice(0, idx) + w[idx].toUpperCase() + w.slice(idx + 1);
+    })
+    .join(' ');
+}
+
+interface DeltaInfo {
+  label: string;
+  trend: 'up' | 'down' | 'flat';
+}
+
+function computeDelta(current: number, prev?: number): DeltaInfo | null {
+  if (prev === undefined || prev === null) return null;
+  if (prev === 0 && current === 0) return { label: '0%', trend: 'flat' };
+  if (prev === 0 && current > 0) return { label: '+100%', trend: 'up' };
+  const pct = ((current - prev) / prev) * 100;
+  const rounded = Math.round(Math.abs(pct) * 10) / 10;
+  if (pct > 0.05) return { label: `+${rounded}%`, trend: 'up' };
+  if (pct < -0.05) return { label: `-${rounded}%`, trend: 'down' };
+  return { label: '0%', trend: 'flat' };
+}
+
+function DeltaBadge({ delta }: { delta: DeltaInfo | null }) {
+  if (!delta) return null;
+  if (delta.trend === 'up') {
+    return (
+      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15 text-[11px] font-semibold font-mono tabular-nums">
+        <ArrowUpRight className="w-3 h-3" />
+        {delta.label}
+      </span>
+    );
+  }
+  if (delta.trend === 'down') {
+    return (
+      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 ring-1 ring-rose-600/15 text-[11px] font-semibold font-mono tabular-nums">
+        <ArrowDownRight className="w-3 h-3" />
+        {delta.label}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold font-mono tabular-nums">
+      0%
+    </span>
+  );
+}
+
+interface Point2D {
+  x: number;
+  y: number;
+}
+
+function buildSmoothSplinePath(points: Point2D[]): string {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+  }
+  return d;
+}
+
+function MiniSparkline({ values, color = '#2563EB' }: { values: number[]; color?: string }) {
+  const gradId = useId();
+  const safeValues = values.length >= 2 ? values : [values[0] ?? 0, values[0] ?? 0];
+  const w = 72;
+  const h = 26;
+  const minVal = Math.min(...safeValues);
+  const maxVal = Math.max(...safeValues);
+  const span = Math.max(1, maxVal - minVal);
+
+  const pts: Point2D[] = safeValues.map((v, idx) => ({
+    x: (idx / Math.max(1, safeValues.length - 1)) * w,
+    y: h - 3 - ((v - minVal) / span) * (h - 6),
+  }));
+
+  const linePath = buildSmoothSplinePath(pts);
+  const areaPath = `${linePath} L ${w} ${h} L 0 ${h} Z`;
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-[72px] h-[26px] shrink-0 overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${gradId})`} />
+      <path d={linePath} fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function AdminStatsPage() {
   const [range, setRange] = useState<AdminStatsRange>('30d');
   const [stats, setStats] = useState<AdminStatsData | null>(null);
@@ -59,6 +179,9 @@ export default function AdminStatsPage() {
   const [error, setError] = useState<string | null>(null);
   const [chartMetric, setChartMetric] = useState<ChartMetricKey>('workouts');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [copiedErrorId, setCopiedErrorId] = useState<string | null>(null);
+  const [selectedError, setSelectedError] = useState<AdminRecentError | null>(null);
+  const areaGradId = useId();
 
   const loadStats = useCallback(async (selectedRange: AdminStatsRange) => {
     setLoading(true);
@@ -85,6 +208,12 @@ export default function AdminStatsPage() {
     return Math.max(1, ...series.map((p) => p[chartMetric]));
   }, [series, chartMetric]);
 
+  const avgSeriesVal = useMemo(() => {
+    if (series.length === 0) return 0;
+    const sum = series.reduce((acc, p) => acc + p[chartMetric], 0);
+    return Math.round((sum / series.length) * 10) / 10;
+  }, [series, chartMetric]);
+
   const maxExerciseSets = useMemo(() => {
     const list = stats?.top_exercises ?? [];
     if (list.length === 0) return 1;
@@ -99,18 +228,42 @@ export default function AdminStatsPage() {
     );
   }, [stats]);
 
+  const handleCopyError = async (err: AdminRecentError, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const text = JSON.stringify(
+      {
+        id: err.id,
+        source: err.source,
+        service: err.service,
+        code: err.code,
+        status: err.status,
+        reason: err.reason,
+        occurred_at: err.occurred_at,
+      },
+      null,
+      2
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedErrorId(err.id);
+      setTimeout(() => setCopiedErrorId((prev) => (prev === err.id ? null : prev)), 1800);
+    } catch {
+      // Clipboard blocked in insecure contexts; ignore silently
+    }
+  };
+
   if (loading && !stats) {
     return (
       <div className="space-y-6">
-        <div className="h-10 w-64 bg-[#E5E7EB] rounded-lg animate-pulse" />
+        <div className="h-12 w-full bg-[#E5E7EB]/70 rounded-2xl animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-32 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
+            <div key={i} className="h-36 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
           ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-44 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
-          <div className="h-44 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 h-72 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
+          <div className="h-72 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl animate-pulse" />
         </div>
       </div>
     );
@@ -118,7 +271,7 @@ export default function AdminStatsPage() {
 
   if (error && !stats) {
     return (
-      <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-8 text-center max-w-lg mx-auto my-8">
+      <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-8 text-center max-w-lg mx-auto my-8 shadow-sm">
         <AlertCircle className="w-10 h-10 text-rose-600 mx-auto mb-3" />
         <h2 className="text-base font-bold text-[#111111]">Không thể tải thống kê hệ thống</h2>
         <p className="text-sm text-[#6B7280] mt-1">{error}</p>
@@ -137,30 +290,153 @@ export default function AdminStatsPage() {
   const kpis = stats!.kpis;
   const aiPlan = stats!.ai_exercise_plan;
   const aiPose = stats!.ai_pose;
-  const recentErrors: AdminRecentError[] = (stats!.recent_errors ?? []).slice(0, 4);
+  const recentErrors: AdminRecentError[] = (stats!.recent_errors ?? []).slice(0, 6);
   const pendingTotal = kpis.pending_exercises_count + kpis.pending_reports_count;
 
-  const activePoint: AdminStatsSeriesPoint | null =
-    hoveredIdx !== null && series[hoveredIdx] ? series[hoveredIdx] : null;
+  const sparkSeries = series.slice(-10);
+  const userSpark = sparkSeries.map((p) => p.new_users);
+  const workoutSpark = sparkSeries.map((p) => p.workouts);
+  const aiSpark = sparkSeries.map((p) => p.ai_plan_uses + p.ai_pose_uses);
+
+  const userDelta = computeDelta(kpis.new_users, kpis.prev_new_users);
+  const workoutDelta = computeDelta(kpis.workouts_in_range, kpis.prev_workouts_in_range);
+  const nutritionDelta = computeDelta(kpis.nutrition_logs_in_range, kpis.prev_nutrition_logs_in_range);
+  const communityDelta = computeDelta(kpis.community_posts_in_range, kpis.prev_community_posts_in_range);
+
+  // Smooth SVG Area Chart geometry (viewBox 680x235)
+  const chartW = 680;
+  const chartH = 235;
+  const padL = 36;
+  const padR = 16;
+  const padT = 18;
+  const padB = 34;
+  const plotW = chartW - padL - padR;
+  const plotH = chartH - padT - padB;
+
+  const chartPoints: Array<Point2D & { point: AdminStatsSeriesPoint; idx: number }> = series.map(
+    (point, idx) => {
+      const x =
+        series.length === 1
+          ? padL + plotW / 2
+          : padL + (idx / Math.max(1, series.length - 1)) * plotW;
+      const y = padT + plotH - (point[chartMetric] / maxSeriesVal) * plotH;
+      return { x, y, point, idx };
+    }
+  );
+
+  const splinePath = buildSmoothSplinePath(chartPoints);
+  const areaPath =
+    chartPoints.length > 0
+      ? `${splinePath} L ${chartPoints[chartPoints.length - 1].x.toFixed(2)} ${(padT + plotH).toFixed(2)} L ${chartPoints[0].x.toFixed(2)} ${(padT + plotH).toFixed(2)} Z`
+      : '';
+
+  const activeEntry = hoveredIdx !== null && chartPoints[hoveredIdx] ? chartPoints[hoveredIdx] : null;
+  const activeMetricMeta = CHART_METRICS.find((m) => m.key === chartMetric) ?? CHART_METRICS[0];
+
+  // AI LLM ratio & latency calculations
+  const totalAiDecisions = Math.max(1, aiPlan.llm_calls + aiPlan.fallback_calls);
+  const llmSuccessPct = Math.round((aiPlan.llm_calls / totalAiDecisions) * 100);
+  const fallbackPct = Math.max(0, 100 - llmSuccessPct);
+  const estimatedCostUsd =
+    (aiPlan.prompt_tokens * 0.15 + aiPlan.completion_tokens * 0.6) / 1_000_000;
+
+  const latencyMs = aiPlan.avg_llm_latency_ms || aiPlan.avg_latency_ms;
+  const latencyStatus =
+    latencyMs === 0
+      ? { label: 'Chưa có mẫu', color: 'text-slate-500', badge: 'bg-slate-100 text-slate-600' }
+      : latencyMs < 1500
+      ? { label: 'Nhanh', color: 'text-emerald-600', badge: 'bg-emerald-50 text-emerald-700' }
+      : latencyMs <= 3500
+      ? { label: 'Ổn định', color: 'text-amber-600', badge: 'bg-amber-50 text-amber-700' }
+      : { label: 'Chậm', color: 'text-rose-600', badge: 'bg-rose-50 text-rose-700' };
+  const latencyMarkerPct = Math.min(96, Math.max(4, Math.round((latencyMs / 5000) * 100)));
+
+  // AI Pose ratio calculations
+  const totalPoseModes = Math.max(1, aiPose.video_upload_uses + aiPose.realtime_uses);
+  const poseUploadPct = Math.round((aiPose.video_upload_uses / totalPoseModes) * 100);
+  const poseRealtimePct = Math.max(0, 100 - poseUploadPct);
+
+  const totalPoseResults = Math.max(1, aiPose.completed_uses + aiPose.failed_uses);
+  const poseCompletedPct = Math.round((aiPose.completed_uses / totalPoseResults) * 100);
 
   return (
-    <div className="space-y-8">
-      {/* Header & Range Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
-          Tổng quan Hệ thống
-        </h2>
+    <div className="space-y-6">
+      {/* System Health Bar + Header + Quick Actions */}
+      <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#111111] tracking-tight">
+                Tổng quan Hệ thống
+              </h2>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg p-1">
+              {recentErrors.length === 0 ? (
+                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-semibold">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  </span>
+                  Hệ thống ổn định
+                </span>
+              ) : (
+                <a
+                  href="#live-error-stream"
+                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100/70 transition-colors"
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+                  </span>
+                  {recentErrors.length} sự cố AI trong kỳ
+                </a>
+              )}
+            </div>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              Theo dõi hiệu suất người dùng, AI Pose Check và dịch vụ đề xuất bài tập theo thời gian thực
+            </p>
+          </div>
+        </div>
+
+        {/* Quick Actions + Period Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          {pendingTotal > 0 && (
+            <Link
+              href="/admin/exercises"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 text-xs font-semibold transition-colors"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>{pendingTotal} mục chờ duyệt</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          )}
+
+          <Link
+            href="/admin/exercises?action=new"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Thêm bài tập</span>
+          </Link>
+
+          <Link
+            href="/admin/foods?action=new"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] hover:border-[#2563EB] hover:text-[#2563EB] text-[#111111] text-xs font-semibold transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Thêm món ăn</span>
+          </Link>
+
+          <div className="h-5 w-px bg-[#E5E7EB] mx-0.5 hidden sm:block" />
+
+          <div className="inline-flex bg-[#F1F5F9] rounded-lg p-1">
             {RANGE_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setRange(opt.value)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   range === opt.value
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[#FFFFFF] text-[#111111] shadow-sm'
                     : 'text-[#6B7280] hover:text-[#111111]'
                 }`}
               >
@@ -181,303 +457,204 @@ export default function AdminStatsPage() {
         </div>
       </div>
 
-      {/* Section 1: 5 Balanced Core KPI Cards */}
+      {/* Section 1: 5 Modern KPI Cards with Growth Delta + Mini Sparklines */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-              Người dùng
-            </span>
-            <Users className="w-4 h-4 text-[#2563EB]" />
+        {/* KPI 1: Users */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#CBD5E1] hover:shadow-md shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-2xl p-5 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
+                Người dùng
+              </span>
+              <span className="w-8 h-8 rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-500/15 flex items-center justify-center">
+                <Users className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+              <span className="text-3xl font-bold text-[#111111] font-mono tabular-nums tracking-tight">
+                {formatNumber(kpis.total_users)}
+              </span>
+              <DeltaBadge delta={userDelta} />
+            </div>
           </div>
-          <div className="mt-2 text-3xl font-bold text-[#111111] font-mono tabular-nums">
-            {formatNumber(kpis.total_users)}
-          </div>
-          <div className="mt-2 text-xs text-[#6B7280] flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
-            <span className="font-semibold text-[#10B981]">+{formatNumber(kpis.new_users)} mới</span>
-            <span>•</span>
-            <span>{formatNumber(kpis.active_users)} hoạt động</span>
-            {kpis.banned_users > 0 && (
-              <>
-                <span>•</span>
-                <span className="text-rose-600 font-medium">{kpis.banned_users} khóa</span>
-              </>
-            )}
+
+          <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] flex items-end justify-between gap-2">
+            <div className="text-[11px] text-[#6B7280] leading-relaxed font-mono tabular-nums">
+              <div className="font-semibold text-[#10B981]">+{formatNumber(kpis.new_users)} mới</div>
+              <div>{formatNumber(kpis.active_users)} hoạt động</div>
+            </div>
+            <MiniSparkline values={userSpark} color="#2563EB" />
           </div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-              Buổi tập
-            </span>
-            <Activity className="w-4 h-4 text-[#2563EB]" />
+        {/* KPI 2: Workouts */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#CBD5E1] hover:shadow-md shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-2xl p-5 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
+                Buổi tập
+              </span>
+              <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15 flex items-center justify-center">
+                <Activity className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+              <span className="text-3xl font-bold text-[#111111] font-mono tabular-nums tracking-tight">
+                {formatNumber(kpis.workouts_in_range)}
+              </span>
+              <DeltaBadge delta={workoutDelta} />
+            </div>
           </div>
-          <div className="mt-2 text-3xl font-bold text-[#111111] font-mono tabular-nums">
-            {formatNumber(kpis.workouts_in_range)}
-          </div>
-          <div className="mt-2 text-xs text-[#6B7280] font-mono tabular-nums">
-            Tổng <span className="font-semibold text-[#111111]">{formatNumber(kpis.total_workouts)}</span> buổi tập
+
+          <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] flex items-end justify-between gap-2">
+            <div className="text-[11px] text-[#6B7280] font-mono tabular-nums">
+              <div>Kỳ {range}</div>
+              <div>
+                Tổng <span className="font-semibold text-[#111111]">{formatNumber(kpis.total_workouts)}</span>
+              </div>
+            </div>
+            <MiniSparkline values={workoutSpark} color="#4F46E5" />
           </div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-              Bữa ăn
-            </span>
-            <Utensils className="w-4 h-4 text-[#2563EB]" />
+        {/* KPI 3: Nutrition */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#CBD5E1] hover:shadow-md shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-2xl p-5 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
+                Bữa ăn
+              </span>
+              <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15 flex items-center justify-center">
+                <Utensils className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+              <span className="text-3xl font-bold text-[#111111] font-mono tabular-nums tracking-tight">
+                {formatNumber(kpis.nutrition_logs_in_range)}
+              </span>
+              <DeltaBadge delta={nutritionDelta} />
+            </div>
           </div>
-          <div className="mt-2 text-3xl font-bold text-[#111111] font-mono tabular-nums">
-            {formatNumber(kpis.nutrition_logs_in_range)}
-          </div>
-          <div className="mt-2 text-xs text-[#6B7280] font-mono tabular-nums">
-            Tổng <span className="font-semibold text-[#111111]">{formatNumber(kpis.total_nutrition_logs ?? kpis.nutrition_logs_in_range)}</span> bữa ăn
+
+          <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] flex items-end justify-between gap-2">
+            <div className="text-[11px] text-[#6B7280] font-mono tabular-nums">
+              <div>Nhật ký dinh dưỡng</div>
+              <div>
+                Tổng{' '}
+                <span className="font-semibold text-[#111111]">
+                  {formatNumber(kpis.total_nutrition_logs ?? kpis.nutrition_logs_in_range)}
+                </span>
+              </div>
+            </div>
+            <MiniSparkline values={aiSpark} color="#10B981" />
           </div>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-              Kho Dữ liệu
-            </span>
-            <Dumbbell className="w-4 h-4 text-[#2563EB]" />
+        {/* KPI 4: Catalog & Community */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#CBD5E1] hover:shadow-md shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-2xl p-5 transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
+                Kho Dữ liệu
+              </span>
+              <span className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 ring-1 ring-violet-500/15 flex items-center justify-center">
+                <Dumbbell className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+              <span className="text-3xl font-bold text-[#111111] font-mono tabular-nums tracking-tight">
+                {formatNumber(kpis.total_exercises)}
+              </span>
+              <DeltaBadge delta={communityDelta} />
+            </div>
           </div>
-          <div className="mt-2 text-3xl font-bold text-[#111111] font-mono tabular-nums">
-            {formatNumber(kpis.total_exercises)}
-          </div>
-          <div className="mt-2 text-xs text-[#6B7280] font-mono tabular-nums">
-            <span className="font-semibold text-[#111111]">{formatNumber(kpis.total_foods)}</span> món ăn •{' '}
-            <span className="font-semibold text-[#111111]">{formatNumber(kpis.community_posts_in_range)}</span> bài
+
+          <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] text-[11px] text-[#6B7280] font-mono tabular-nums">
+            <div>
+              <span className="font-semibold text-[#111111]">{formatNumber(kpis.total_foods)}</span> món ăn
+            </div>
+            <div>
+              <span className="font-semibold text-[#111111]">{formatNumber(kpis.community_posts_in_range)}</span> bài cộng đồng
+            </div>
           </div>
         </div>
 
+        {/* KPI 5: Moderation Queue */}
         <Link
           href="/admin/exercises"
-          className="bg-[#FFFFFF] border border-[#E5E7EB] hover:border-[#2563EB] rounded-2xl p-5 transition-colors block"
+          className={`bg-[#FFFFFF] border rounded-2xl p-5 transition-all flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-md ${
+            pendingTotal > 0
+              ? 'border-amber-200 hover:border-amber-400'
+              : 'border-[#E5E7EB] hover:border-[#2563EB]'
+          }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-              Chờ kiểm duyệt
-            </span>
-            <ShieldAlert className={`w-4 h-4 ${pendingTotal > 0 ? 'text-amber-600' : 'text-[#10B981]'}`} />
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
+                Chờ kiểm duyệt
+              </span>
+              <span
+                className={`w-8 h-8 rounded-xl ring-1 flex items-center justify-center ${
+                  pendingTotal > 0
+                    ? 'bg-amber-50 text-amber-600 ring-amber-500/20'
+                    : 'bg-emerald-50 text-emerald-600 ring-emerald-500/20'
+                }`}
+              >
+                <ShieldAlert className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-3xl font-bold text-[#111111] font-mono tabular-nums tracking-tight">
+                {formatNumber(pendingTotal)}
+              </span>
+              <span
+                className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${
+                  pendingTotal > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                {pendingTotal > 0 ? 'Cần xử lý' : 'Sạch'}
+              </span>
+            </div>
           </div>
-          <div className="mt-2 text-3xl font-bold text-[#111111] font-mono tabular-nums">
-            {formatNumber(pendingTotal)}
-          </div>
-          <div className="mt-2 text-xs text-[#6B7280] flex items-center justify-between">
+
+          <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] text-[11px] text-[#6B7280] flex items-center justify-between">
             <span className="font-mono tabular-nums">
               {kpis.pending_exercises_count} bài • {kpis.pending_reports_count} báo cáo
             </span>
             <span className="inline-flex items-center gap-1 font-semibold text-[#2563EB]">
-              <span>Xử lý</span>
+              <span>Mở</span>
               <ArrowRight className="w-3 h-3" />
             </span>
           </div>
         </Link>
       </section>
 
-      {/* Section 2: AI Telemetry Cards */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* AI Exercise Plan */}
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6">
-          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                <Bot className="w-5 h-5" />
-              </div>
-              <h3 className="text-base font-bold text-[#111111]">
-                AI Đề xuất bài tập
-              </h3>
-            </div>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] px-2 py-1 rounded bg-[#EFF6FF] text-[#2563EB]">
-              Kỳ {range}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 pt-5 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB]">
-            <div className="pb-3 sm:pb-0 sm:pr-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Số lần dùng
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
-                {formatNumber(aiPlan.total_uses)}
-              </div>
-              <div className="mt-1 text-xs text-[#6B7280] font-mono tabular-nums">
-                Tổng: {formatNumber(aiPlan.all_time_uses)}
-              </div>
-              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
-                LLM: <span className="font-semibold text-[#10B981]">{aiPlan.llm_calls}</span> • Fallback: {aiPlan.fallback_calls}
-              </div>
-            </div>
-
-            <div className="py-3 sm:py-0 sm:px-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Token đã dùng
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
-                {formatNumber(aiPlan.total_tokens)}
-              </div>
-              <div className="mt-1 text-xs text-[#6B7280] font-mono tabular-nums">
-                Tổng: {formatNumber(aiPlan.all_time_tokens)}
-              </div>
-              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
-                In: {formatNumber(aiPlan.prompt_tokens)} • Out: {formatNumber(aiPlan.completion_tokens)}
-              </div>
-            </div>
-
-            <div className="pt-3 sm:pt-0 sm:pl-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Phản hồi TB
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
-                {formatNumber(aiPlan.avg_llm_latency_ms)} ms
-              </div>
-              <div className="mt-1 text-xs text-[#6B7280] tabular-nums">
-                API chính
-              </div>
-              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
-                TB chung: {formatNumber(aiPlan.avg_latency_ms)} ms
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* AI Pose */}
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6">
-          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-                <Camera className="w-5 h-5" />
-              </div>
-              <h3 className="text-base font-bold text-[#111111]">
-                AI Pose Check
-              </h3>
-            </div>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] px-2 py-1 rounded bg-[#EFF6FF] text-[#2563EB]">
-              Kỳ {range}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 pt-5 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB]">
-            <div className="pb-3 sm:pb-0 sm:pr-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Số lần dùng
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
-                {formatNumber(aiPose.total_uses)}
-              </div>
-              <div className="mt-1 text-xs text-[#6B7280] font-mono tabular-nums">
-                Tổng: {formatNumber(aiPose.all_time_uses)}
-              </div>
-            </div>
-
-            <div className="py-3 sm:py-0 sm:px-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Phân loại luồng
-              </div>
-              <div className="mt-1 text-sm font-bold text-[#111111] font-mono tabular-nums">
-                Upload: {formatNumber(aiPose.video_upload_uses)}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-[#2563EB] font-mono tabular-nums">
-                Realtime: {formatNumber(aiPose.realtime_uses)}
-              </div>
-            </div>
-
-            <div className="pt-3 sm:pt-0 sm:pl-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6B7280]">
-                Trạng thái &amp; Điểm
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#10B981] font-mono tabular-nums">
-                {aiPose.avg_score}/100
-              </div>
-              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
-                Xong: {aiPose.completed_uses} • Lỗi: {aiPose.failed_uses}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Compact Recent AI / Pose Error Log */}
-      <section className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <h3 className="text-sm font-bold text-[#111111]">Sự cố gần nhất</h3>
-          </div>
-          {recentErrors.length > 0 && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 tabular-nums">
-              {recentErrors.length} mục
-            </span>
-          )}
-        </div>
-
-        {recentErrors.length === 0 ? (
-          <div className="text-xs text-[#6B7280] py-1">
-            Không ghi nhận lỗi trong kỳ này.
-          </div>
-        ) : (
-          <div className="divide-y divide-[#E5E7EB]">
-            {recentErrors.map((err) => {
-              const isPose = err.source === 'pose_worker';
-              return (
-                <div
-                  key={`${err.source}-${err.id}`}
-                  className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 text-xs"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
-                        isPose
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}
-                    >
-                      {isPose ? 'pose-worker' : 'LLM API'}
-                    </span>
-                    {err.code && (
-                      <code className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#F8FAFC] border border-[#E5E7EB] text-[#111111] shrink-0">
-                        {err.code}
-                      </code>
-                    )}
-                    <span className="text-[#111111] truncate" title={err.reason}>
-                      {err.reason}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-[#6B7280] tabular-nums shrink-0">
-                    {formatErrorTimestamp(err.occurred_at)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Section 3: Pure SVG Growth Chart + Top 5 Popular Exercises */}
+      {/* Section 2: Smooth Area Spline Chart + Top 5 Popular Exercises */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6">
+        <div className="lg:col-span-2 bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
             <div>
               <h3 className="text-base font-bold text-[#111111]">Xu hướng hoạt động</h3>
               <p className="text-xs text-[#6B7280] mt-0.5 tabular-nums">
-                {activePoint
-                  ? `${activePoint.label} (${activePoint.date}): ${activePoint[chartMetric]} lượt`
-                  : 'Di chuột lên cột để xem chi tiết từng mốc thời gian'}
+                Trung bình kỳ này:{' '}
+                <span className="font-semibold text-[#111111]">
+                  {avgSeriesVal} {activeMetricMeta.unit}/mốc
+                </span>{' '}
+                • Rê chuột lên biểu đồ để soi chi tiết
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            {/* Apple/Linear Segmented Control */}
+            <div className="inline-flex flex-wrap bg-[#F1F5F9] p-1 rounded-xl gap-0.5">
               {CHART_METRICS.map((m) => (
                 <button
                   key={m.key}
                   type="button"
                   onClick={() => setChartMetric(m.key)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     chartMetric === m.key
-                      ? 'bg-[#EFF6FF] text-[#2563EB]'
-                      : 'text-[#6B7280] hover:bg-[#F8FAFC] hover:text-[#111111]'
+                      ? 'bg-[#FFFFFF] text-[#111111] shadow-sm'
+                      : 'text-[#6B7280] hover:text-[#111111]'
                   }`}
                 >
                   {m.label}
@@ -487,72 +664,145 @@ export default function AdminStatsPage() {
           </div>
 
           {series.length === 0 ? (
-            <div className="h-56 flex items-center justify-center text-sm text-[#6B7280]">
+            <div className="h-60 flex items-center justify-center text-sm text-[#6B7280]">
               Chưa có dữ liệu chuỗi thời gian.
             </div>
           ) : (
-            <div className="w-full overflow-x-auto">
+            <div className="relative w-full">
+              {/* Floating Dark Glass Tooltip */}
+              {activeEntry && (
+                <div
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-xl bg-[#0F172A]/95 backdrop-blur-sm text-white px-3 py-2 shadow-xl border border-white/10 text-xs whitespace-nowrap"
+                  style={{
+                    left: `${Math.min(86, Math.max(14, (activeEntry.x / chartW) * 100))}%`,
+                    top: `${Math.max(18, (activeEntry.y / chartH) * 100 - 4)}%`,
+                  }}
+                >
+                  <div className="text-[10px] text-slate-300 font-mono">
+                    {activeEntry.point.label} ({activeEntry.point.date})
+                  </div>
+                  <div className="mt-0.5 font-bold font-mono text-sm tabular-nums">
+                    {formatNumber(activeEntry.point[chartMetric])}{' '}
+                    <span className="text-xs font-normal text-slate-300">{activeMetricMeta.unit}</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    TB kỳ: {avgSeriesVal} {activeMetricMeta.unit}
+                  </div>
+                </div>
+              )}
+
               <svg
-                viewBox="0 0 640 220"
-                className="w-full h-56 select-none"
+                viewBox={`0 0 ${chartW} ${chartH}`}
+                className="w-full h-60 select-none overflow-visible"
                 role="img"
                 aria-label="Biểu đồ xu hướng hoạt động"
+                onMouseLeave={() => setHoveredIdx(null)}
               >
-                {/* Horizontal subtle reference lines */}
+                <defs>
+                  <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2563EB" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal Gridlines & Y-axis labels */}
                 {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-                  const y = 180 - ratio * 150;
+                  const y = padT + plotH - ratio * plotH;
+                  const yLabel = Math.round(maxSeriesVal * ratio);
                   return (
-                    <line
-                      key={idx}
-                      x1="20"
-                      y1={y}
-                      x2="624"
-                      y2={y}
-                      stroke="#E5E7EB"
-                      strokeWidth="1"
-                      strokeDasharray={ratio === 0 ? undefined : '3 3'}
-                    />
+                    <g key={idx}>
+                      <line
+                        x1={padL}
+                        y1={y}
+                        x2={chartW - padR}
+                        y2={y}
+                        stroke={ratio === 0 ? '#CBD5E1' : '#E2E8F0'}
+                        strokeWidth="1"
+                        strokeDasharray={ratio === 0 ? undefined : '3 3'}
+                      />
+                      <text
+                        x={padL - 8}
+                        y={y + 3.5}
+                        textAnchor="end"
+                        fontSize="10"
+                        className="fill-[#94A3B8] font-mono"
+                      >
+                        {yLabel}
+                      </text>
+                    </g>
                   );
                 })}
 
-                {series.map((point, idx) => {
-                  const plotWidth = 600;
-                  const slotW = plotWidth / series.length;
-                  const barW = Math.min(28, Math.max(6, slotW * 0.55));
-                  const val = point[chartMetric];
-                  const barH = Math.max(val > 0 ? 4 : 2, (val / maxSeriesVal) * 150);
-                  const x = 22 + idx * slotW + (slotW - barW) / 2;
-                  const y = 180 - barH;
+                {/* Area Gradient + Smooth Spline Line */}
+                {areaPath && <path d={areaPath} fill={`url(#${areaGradId})`} />}
+                {splinePath && (
+                  <path
+                    d={splinePath}
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                )}
+
+                {/* Hairline Cursor on hover */}
+                {activeEntry && (
+                  <line
+                    x1={activeEntry.x}
+                    y1={padT}
+                    x2={activeEntry.x}
+                    y2={padT + plotH}
+                    stroke="#2563EB"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.25"
+                    strokeDasharray="3 3"
+                  />
+                )}
+
+                {/* Interactive hover zones, dots & X-axis labels */}
+                {chartPoints.map((entry) => {
+                  const { x, y, point, idx } = entry;
                   const showLabel =
                     series.length <= 14 ||
                     idx === 0 ||
                     idx === series.length - 1 ||
                     idx % Math.ceil(series.length / 7) === 0;
-
                   const isHovered = hoveredIdx === idx;
+                  const hitW = Math.max(14, plotW / Math.max(1, series.length));
 
                   return (
                     <g
                       key={point.date}
                       onMouseEnter={() => setHoveredIdx(idx)}
-                      onMouseLeave={() => setHoveredIdx(null)}
                       className="cursor-pointer"
                     >
+                      {/* Invisible full-height hover column */}
                       <rect
-                        x={x}
-                        y={y}
-                        width={barW}
-                        height={barH}
-                        rx={Math.min(4, barW / 2)}
-                        fill={val === 0 ? '#E5E7EB' : isHovered ? '#1D4ED8' : '#2563EB'}
+                        x={x - hitW / 2}
+                        y={padT}
+                        width={hitW}
+                        height={plotH}
+                        fill="transparent"
                       />
+
+                      {isHovered && (
+                        <>
+                          <circle cx={x} cy={y} r={9} fill="#2563EB" fillOpacity="0.16" />
+                          <circle cx={x} cy={y} r={4.5} fill="#2563EB" stroke="#FFFFFF" strokeWidth="2" />
+                        </>
+                      )}
+
+                      {!isHovered && series.length <= 14 && (
+                        <circle cx={x} cy={y} r={3} fill="#FFFFFF" stroke="#2563EB" strokeWidth="1.75" />
+                      )}
+
                       {showLabel && (
                         <text
-                          x={x + barW / 2}
-                          y={202}
+                          x={x}
+                          y={chartH - 10}
                           textAnchor="middle"
                           fontSize="10"
-                          fill="#6B7280"
+                          className={isHovered ? 'fill-[#2563EB] font-semibold font-mono' : 'fill-[#64748B] font-mono'}
                         >
                           {point.label}
                         </text>
@@ -566,9 +816,14 @@ export default function AdminStatsPage() {
         </div>
 
         {/* Top 5 Popular Exercises — Horizontal Bar Chart */}
-        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 flex flex-col justify-between">
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
           <div>
-            <h3 className="text-base font-bold text-[#111111] mb-4">Top 5 Bài tập phổ biến</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#111111]">Top 5 Bài tập phổ biến</h3>
+              <span className="text-[11px] font-semibold text-[#6B7280] bg-[#F8FAFC] px-2 py-0.5 rounded-md border border-[#E5E7EB]">
+                Sets
+              </span>
+            </div>
 
             {stats!.top_exercises.length === 0 ? (
               <div className="py-12 text-center text-sm text-[#6B7280]">
@@ -577,20 +832,21 @@ export default function AdminStatsPage() {
             ) : (
               <div className="relative space-y-3.5">
                 {stats!.top_exercises.map((ex, idx) => {
-                  const barWidthPct = Math.max(6, Math.round((ex.sets_count / maxExerciseSets) * 100));
+                  const barWidthPct = Math.max(8, Math.round((ex.sets_count / maxExerciseSets) * 100));
                   const sharePct = Math.round((ex.sets_count / totalTopExerciseSets) * 100);
+                  const displayName = toTitleCase(ex.name);
                   return (
-                    <div key={ex.id} className="space-y-1">
+                    <div key={ex.id} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-mono font-bold text-[#6B7280] w-4 shrink-0 tabular-nums">
                             {idx + 1}.
                           </span>
-                          <span className="font-semibold text-[#111111] truncate" title={ex.name}>
-                            {ex.name}
+                          <span className="font-semibold text-[#111111] truncate" title={displayName}>
+                            {displayName}
                           </span>
                           {ex.muscle_group && (
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.04em] px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] shrink-0">
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] shrink-0">
                               {ex.muscle_group}
                             </span>
                           )}
@@ -600,13 +856,9 @@ export default function AdminStatsPage() {
                           <span className="text-[10px] font-medium text-[#6B7280]">({sharePct}%)</span>
                         </span>
                       </div>
-                      <div className="relative h-5 w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-md overflow-hidden">
-                        {/* Vertical chart gridlines */}
-                        <div className="absolute inset-y-0 left-1/4 border-l border-dashed border-[#E5E7EB] pointer-events-none" />
-                        <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-[#E5E7EB] pointer-events-none" />
-                        <div className="absolute inset-y-0 left-3/4 border-l border-dashed border-[#E5E7EB] pointer-events-none" />
+                      <div className="relative h-4 w-full bg-[#F8FAFC] border border-[#E5E7EB] rounded-full overflow-hidden">
                         <div
-                          className="relative h-full bg-[#2563EB] rounded-r-md transition-all duration-300"
+                          className="relative h-full bg-gradient-to-r from-[#3B82F6] to-[#2563EB] rounded-full transition-all duration-300"
                           style={{ width: `${barWidthPct}%` }}
                         />
                       </div>
@@ -626,6 +878,389 @@ export default function AdminStatsPage() {
           )}
         </div>
       </section>
+
+      {/* Section 3: AI Telemetry Cards (LangSmith / Helicone style) */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* AI Exercise Plan */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] ring-1 ring-blue-500/15 flex items-center justify-center shrink-0">
+                <Bot className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#111111]">AI Đề xuất bài tập (LLM)</h3>
+                <p className="text-[11px] text-[#6B7280]">Hiệu suất gọi API &amp; mức tiêu thụ Token</p>
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+              Kỳ {range}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Số lần dùng
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
+                {formatNumber(aiPlan.total_uses)}
+              </div>
+              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                Tổng tích lũy: {formatNumber(aiPlan.all_time_uses)}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] flex items-center justify-between">
+                <span>Tokens</span>
+                <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                  ~${estimatedCostUsd.toFixed(4)}
+                </span>
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
+                {formatNumber(aiPlan.total_tokens)}
+              </div>
+              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                In {formatNumber(aiPlan.prompt_tokens)} • Out {formatNumber(aiPlan.completion_tokens)}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280] flex items-center justify-between">
+                <span>Phản hồi TB</span>
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${latencyStatus.badge}`}>
+                  {latencyStatus.label}
+                </span>
+              </div>
+              <div className={`mt-1 text-2xl font-bold font-mono tabular-nums ${latencyStatus.color}`}>
+                {formatNumber(latencyMs)} <span className="text-sm font-semibold">ms</span>
+              </div>
+              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                TB chung: {formatNumber(aiPlan.avg_latency_ms)} ms
+              </div>
+            </div>
+          </div>
+
+          {/* Success vs Fallback Ratio Bar + Latency Gauge */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#111111]">Tỷ lệ LLM vs Fallback</span>
+                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                  {llmSuccessPct}% LLM • {fallbackPct}% FB
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-amber-100 overflow-hidden flex">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${llmSuccessPct}%` }}
+                />
+                <div
+                  className="h-full bg-amber-400 transition-all duration-300"
+                  style={{ width: `${fallbackPct}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7280] font-mono">
+                <span className="text-emerald-700 font-medium">LLM: {aiPlan.llm_calls}</span>
+                <span className="text-amber-700 font-medium">Fallback: {aiPlan.fallback_calls}</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#111111]">Dải tốc độ phản hồi</span>
+                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                  {formatNumber(latencyMs)} ms
+                </span>
+              </div>
+              <div className="relative h-2.5 w-full rounded-full overflow-hidden flex">
+                <div className="h-full w-[30%] bg-emerald-400" title="< 1.5s Nhanh" />
+                <div className="h-full w-[40%] bg-amber-400" title="1.5s - 3.5s Ổn định" />
+                <div className="h-full w-[30%] bg-rose-400" title="> 3.5s Chậm" />
+                {latencyMs > 0 && (
+                  <span
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#111111] border-2 border-white shadow"
+                    style={{ left: `${latencyMarkerPct}%` }}
+                  />
+                )}
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#6B7280] font-mono">
+                <span>&lt;1.5s Nhanh</span>
+                <span>1.5–3.5s</span>
+                <span>&gt;3.5s Chậm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Pose Check */}
+        <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15 flex items-center justify-center shrink-0">
+                <Camera className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#111111]">AI Pose Check (MediaPipe)</h3>
+                <p className="text-[11px] text-[#6B7280]">Phân tích tư thế qua Video Upload &amp; Realtime</p>
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.05em] px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+              Kỳ {range}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Số lần dùng
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
+                {formatNumber(aiPose.total_uses)}
+              </div>
+              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                Tổng tích lũy: {formatNumber(aiPose.all_time_uses)}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Upload / Realtime
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
+                {formatNumber(aiPose.video_upload_uses)} / {formatNumber(aiPose.realtime_uses)}
+              </div>
+              <div className="mt-1 text-[11px] text-[#2563EB] font-mono tabular-nums">
+                {poseRealtimePct}% Realtime
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
+                Điểm Form TB
+              </div>
+              <div className="mt-1 text-2xl font-bold text-[#10B981] font-mono tabular-nums">
+                {aiPose.avg_score}
+                <span className="text-sm text-[#6B7280]">/100</span>
+              </div>
+              <div className="mt-1 text-[11px] text-[#6B7280] font-mono tabular-nums">
+                Xong: {aiPose.completed_uses} • Lỗi: {aiPose.failed_uses}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#111111]">Phân bổ luồng sử dụng</span>
+                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                  {poseUploadPct}% Upload • {poseRealtimePct}% Live
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                <div
+                  className="h-full bg-indigo-500 transition-all duration-300"
+                  style={{ width: `${poseUploadPct}%` }}
+                />
+                <div
+                  className="h-full bg-sky-400 transition-all duration-300"
+                  style={{ width: `${poseRealtimePct}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7280] font-mono">
+                <span className="text-indigo-700 font-medium">Upload: {aiPose.video_upload_uses}</span>
+                <span className="text-sky-700 font-medium">Realtime: {aiPose.realtime_uses}</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="font-semibold text-[#111111]">Tỷ lệ xử lý thành công</span>
+                <span className="font-mono text-[11px] text-[#6B7280] tabular-nums">
+                  {poseCompletedPct}% hoàn tất
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-rose-100 overflow-hidden flex">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${poseCompletedPct}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6B7280] font-mono">
+                <span className="text-emerald-700 font-medium">Xong: {aiPose.completed_uses}</span>
+                <span className="text-rose-600 font-medium">Thất bại: {aiPose.failed_uses}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4: Live Error Stream (Sentry / Audit Log style) */}
+      <section
+        id="live-error-stream"
+        className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+      >
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E5E7EB]">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span
+                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                  recentErrors.length === 0 ? 'bg-emerald-400' : 'bg-rose-400'
+                }`}
+              />
+              <span
+                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                  recentErrors.length === 0 ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+              />
+            </span>
+            <h3 className="text-sm font-bold text-[#111111]">Nhật ký sự cố gần nhất (Live Error Stream)</h3>
+          </div>
+
+          {recentErrors.length > 0 ? (
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-500/15 tabular-nums">
+              {recentErrors.length} sự cố
+            </span>
+          ) : (
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+              100% Khỏe mạnh
+            </span>
+          )}
+        </div>
+
+        {recentErrors.length === 0 ? (
+          <div className="text-xs text-[#6B7280] py-6 text-center">
+            Không ghi nhận sự cố AI hoặc Pose Worker nào trong kỳ {range}.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#F1F5F9] mt-2">
+            {recentErrors.map((err) => {
+              const isPose = err.source === 'pose_worker';
+              const isCopied = copiedErrorId === err.id;
+              return (
+                <div
+                  key={`${err.source}-${err.id}`}
+                  onClick={() => setSelectedError(err)}
+                  className="py-3 px-2 -mx-2 rounded-xl hover:bg-[#F8FAFC] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                        isPose ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600'
+                      }`}
+                    >
+                      {isPose ? <Camera className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
+                    </span>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
+                        isPose ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {isPose ? 'pose-worker' : 'LLM API'}
+                    </span>
+
+                    {err.code && (
+                      <code className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[#111111] shrink-0">
+                        {err.code}
+                      </code>
+                    )}
+
+                    <span className="text-[#111111] font-medium truncate" title={err.reason}>
+                      {err.reason}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    <span className="text-[11px] font-mono text-[#6B7280] tabular-nums">
+                      {formatErrorTimestamp(err.occurred_at)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleCopyError(err, e)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E5E7EB] bg-[#FFFFFF] hover:border-[#2563EB] hover:text-[#2563EB] text-[11px] font-medium text-[#6B7280] transition-colors cursor-pointer"
+                    >
+                      {isCopied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                      <span>{isCopied ? 'Đã chép' : 'Sao chép'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Error Detail Modal */}
+      {selectedError && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={() => setSelectedError(null)}
+        >
+          <div
+            className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E5E7EB]">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+                <h4 className="text-sm font-bold text-[#111111]">Chi tiết sự cố hệ thống</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedError(null)}
+                className="p-1.5 rounded-lg text-[#6B7280] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#6B7280]">Dịch vụ:</span>
+                <span className="font-semibold text-[#111111]">{selectedError.service}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#6B7280]">Mã trạng thái / Lỗi:</span>
+                <code className="font-mono px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E5E7EB]">
+                  {selectedError.code || selectedError.status}
+                </code>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#6B7280]">Thời gian:</span>
+                <span className="font-mono text-[#111111]">
+                  {formatErrorTimestamp(selectedError.occurred_at)}
+                </span>
+              </div>
+              <div className="pt-2">
+                <div className="text-[#6B7280] mb-1">Thông điệp lỗi / Payload:</div>
+                <pre className="p-3 rounded-xl bg-[#0F172A] text-slate-100 font-mono text-[11px] whitespace-pre-wrap break-words max-h-52 overflow-y-auto">
+                  {selectedError.reason}
+                </pre>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
+              <button
+                type="button"
+                onClick={() => handleCopyError(selectedError)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedErrorId === selectedError.id ? 'Đã chép JSON' : 'Sao chép Log JSON'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedError(null)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#6B7280] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

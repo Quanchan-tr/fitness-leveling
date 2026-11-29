@@ -46,6 +46,27 @@ const EQUIPMENTS = [
   { label: 'Kettlebell', value: 'kettlebell' },
 ];
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  chest: ['chest', 'cơ ngực', 'ngực'],
+  back: ['back', 'cơ lưng', 'lưng'],
+  'upper legs': ['upper legs', 'đùi', 'legs', 'quads', 'hamstrings', 'glutes'],
+  'lower legs': ['lower legs', 'bắp chân', 'calves'],
+  shoulders: ['shoulders', 'cơ vai', 'vai'],
+  'upper arms': ['upper arms', 'bắp tay', 'cẳng tay', 'arms', 'biceps', 'triceps', 'forearms'],
+  waist: ['waist', 'cơ bụng', 'bụng', 'eo', 'abs', 'core'],
+  cardio: ['cardio', 'tim mạch'],
+};
+
+const EQUIPMENT_ALIASES: Record<string, string[]> = {
+  'body weight': ['body weight', 'bodyweight', 'trọng lượng cơ thể'],
+  barbell: ['barbell', 'tạ đòn'],
+  dumbbell: ['dumbbell', 'tạ đơn'],
+  cable: ['cable', 'máy kéo cáp'],
+  'leverage machine': ['leverage machine', 'máy tập'],
+  band: ['band', 'dây kháng lực', 'dây thun'],
+  kettlebell: ['kettlebell', 'tạ bình vôi'],
+};
+
 export default function ExercisesPage() {
   const router = useRouter();
   const { exercises, startWorkout, profile, routines, updateRoutine } = useFitness();
@@ -105,20 +126,39 @@ export default function ExercisesPage() {
       if (debouncedSearch) {
         const nameMatch = ex.name.toLowerCase().includes(debouncedSearch);
         const descMatch = (ex.description || '').toLowerCase().includes(debouncedSearch);
-        const muscleMatch = (ex.target_muscle || ex.category || '').toLowerCase().includes(debouncedSearch);
+        const muscleMatch = [
+          ex.target_muscle,
+          ex.category,
+          ex.body_part,
+          ex.muscle_group,
+          ...(ex.targetMuscles || []),
+        ]
+          .filter(Boolean)
+          .some((val) => String(val).toLowerCase().includes(debouncedSearch));
         if (!nameMatch && !descMatch && !muscleMatch) return false;
       }
 
-      // 2. Category match
+      // 2. Category match (supports both English canonical keys and Vietnamese admin labels)
       if (selectedCategory !== 'all') {
-        const cat = (ex.category || ex.body_part || ex.target_muscle || '').toLowerCase();
-        if (!cat.includes(selectedCategory.toLowerCase())) return false;
+        const aliases = CATEGORY_ALIASES[selectedCategory.toLowerCase()] || [selectedCategory.toLowerCase()];
+        const candidates = [
+          ex.category,
+          ex.body_part,
+          ex.target_muscle,
+          ex.muscle_group,
+          ...(ex.targetMuscles || []),
+        ]
+          .filter(Boolean)
+          .map((v) => String(v).toLowerCase());
+        const matched = candidates.some((c) => aliases.some((alias) => c.includes(alias)));
+        if (!matched) return false;
       }
 
-      // 3. Equipment match
+      // 3. Equipment match (supports both English canonical keys and Vietnamese admin labels)
       if (selectedEquipment !== 'all') {
+        const aliases = EQUIPMENT_ALIASES[selectedEquipment.toLowerCase()] || [selectedEquipment.toLowerCase()];
         const eq = (ex.equipment || '').toLowerCase();
-        if (!eq.includes(selectedEquipment.toLowerCase())) return false;
+        if (!aliases.some((alias) => eq.includes(alias))) return false;
       }
 
       // 4. AI Pose Check match

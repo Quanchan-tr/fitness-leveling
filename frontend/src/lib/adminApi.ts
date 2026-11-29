@@ -33,17 +33,21 @@ export interface AdminStatsData {
   kpis: {
     total_users: number;
     new_users: number;
+    prev_new_users?: number;
     active_users: number;
     banned_users: number;
     total_workouts: number;
     workouts_in_range: number;
+    prev_workouts_in_range?: number;
     total_nutrition_logs?: number;
     nutrition_logs_in_range: number;
+    prev_nutrition_logs_in_range?: number;
     total_exercises: number;
     total_foods: number;
     pending_exercises_count: number;
     pending_reports_count: number;
     community_posts_in_range: number;
+    prev_community_posts_in_range?: number;
   };
   ai_exercise_plan: {
     total_uses: number;

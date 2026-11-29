@@ -68,7 +68,7 @@ class AdminExerciseController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $this->validateExercise($request, isCreate: true);
+        $validated = $this->normalizeTaxonomyFields($this->validateExercise($request, isCreate: true));
         $hasPoseCheck = (bool) ($validated['has_pose_check'] ?? false);
 
         $exercise = Exercise::create([
@@ -89,7 +89,7 @@ class AdminExerciseController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         $exercise = Exercise::withTrashed()->findOrFail($id);
-        $validated = $this->validateExercise($request, isCreate: false);
+        $validated = $this->normalizeTaxonomyFields($this->validateExercise($request, isCreate: false));
 
         if (array_key_exists('has_pose_check', $validated)) {
             $validated['has_ai_check'] = (bool) $validated['has_pose_check'];
@@ -201,6 +201,42 @@ class AdminExerciseController extends Controller
         return response()->json([
             'data' => $report,
         ]);
+    }
+
+    private function normalizeTaxonomyFields(array $validated): array
+    {
+        if (!empty($validated['muscle_group'])) {
+            $mg = trim((string) $validated['muscle_group']);
+            $categoryMap = [
+                'cơ ngực' => 'chest',
+                'ngực' => 'chest',
+                'cơ lưng' => 'back',
+                'lưng' => 'back',
+                'cơ vai' => 'shoulders',
+                'vai' => 'shoulders',
+                'bắp tay' => 'upper arms',
+                'cẳng tay' => 'lower arms',
+                'cơ bụng / eo' => 'waist',
+                'bụng' => 'waist',
+                'đùi' => 'upper legs',
+                'bắp chân' => 'lower legs',
+                'cơ cổ' => 'neck',
+                'tim mạch (cardio)' => 'cardio',
+                'cardio' => 'cardio',
+            ];
+            $key = mb_strtolower($mg, 'UTF-8');
+            if (empty($validated['body_part'])) {
+                $validated['body_part'] = $mg;
+            }
+            if (empty($validated['target_muscle'])) {
+                $validated['target_muscle'] = $mg;
+            }
+            if (empty($validated['category'])) {
+                $validated['category'] = $categoryMap[$key] ?? $key;
+            }
+        }
+
+        return $validated;
     }
 
     private function validateExercise(Request $request, bool $isCreate): array

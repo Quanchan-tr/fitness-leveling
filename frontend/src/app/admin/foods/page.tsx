@@ -97,6 +97,15 @@ export default function AdminFoodsPage() {
     loadFoods();
   }, [loadFoods]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('action') === 'new') {
+        openCreateModal();
+      }
+    }
+  }, []);
+
   const openCreateModal = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
