@@ -103,17 +103,10 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
             return
         }
 
-<<<<<<< HEAD
-        val paddingLeft = if (rotateLabels) 44f else 30f
-        val paddingRight = 30f
-        val paddingTop = 40f
-        val paddingBottom = if (rotateLabels) 84f else 45f
-=======
-        val paddingLeft = dp(12f)
+        val paddingLeft = if (rotateLabels) dp(16f) else dp(12f)
         val paddingRight = dp(12f)
         val paddingTop = dp(18f)
-        val paddingBottom = dp(20f)
->>>>>>> 63a80ea6d4be8ef10d3d972eb1b6d29a246a8899
+        val paddingBottom = if (rotateLabels) dp(32f) else dp(20f)
 
         val plotW = w - paddingLeft - paddingRight
         val plotH = h - paddingTop - paddingBottom
@@ -159,25 +152,21 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
                 canvas.drawText(formattedVal, centerX, barTop - dp(4f), valTextPaint)
             }
 
-<<<<<<< HEAD
             // Week / date label below bar
             if (rotateLabels) {
-                labelPaint.textSize = 20f
+                labelPaint.textSize = sp(9f)
                 labelPaint.textAlign = Paint.Align.RIGHT
                 canvas.save()
-                val pivotX = centerX + 4f
-                val pivotY = barBottom + 14f
+                val pivotX = centerX + dp(2f)
+                val pivotY = barBottom + dp(6f)
                 canvas.rotate(-45f, pivotX, pivotY)
                 canvas.drawText(label, pivotX, pivotY, labelPaint)
                 canvas.restore()
             } else {
-                labelPaint.textSize = 24f
+                labelPaint.textSize = sp(10.5f)
                 labelPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText(label, centerX, h - 10f, labelPaint)
+                canvas.drawText(label, centerX, h - dp(4f), labelPaint)
             }
-=======
-            canvas.drawText(label, centerX, h - dp(4f), labelPaint)
->>>>>>> 63a80ea6d4be8ef10d3d972eb1b6d29a246a8899
         }
     }
 }
