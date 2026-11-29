@@ -14,6 +14,11 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
 
     private val barData = mutableListOf<Pair<String, Float>>()
     private var metricUnit = "phút"
+    var rotateLabels: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -63,10 +68,10 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
             return
         }
 
-        val paddingLeft = 30f
+        val paddingLeft = if (rotateLabels) 44f else 30f
         val paddingRight = 30f
         val paddingTop = 40f
-        val paddingBottom = 45f
+        val paddingBottom = if (rotateLabels) 84f else 45f
 
         val plotW = w - paddingLeft - paddingRight
         val plotH = h - paddingTop - paddingBottom
@@ -112,8 +117,21 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
                 canvas.drawText(formattedVal, centerX, barTop - 10f, valTextPaint)
             }
 
-            // Week label below bar
-            canvas.drawText(label, centerX, h - 10f, labelPaint)
+            // Week / date label below bar
+            if (rotateLabels) {
+                labelPaint.textSize = 20f
+                labelPaint.textAlign = Paint.Align.RIGHT
+                canvas.save()
+                val pivotX = centerX + 4f
+                val pivotY = barBottom + 14f
+                canvas.rotate(-45f, pivotX, pivotY)
+                canvas.drawText(label, pivotX, pivotY, labelPaint)
+                canvas.restore()
+            } else {
+                labelPaint.textSize = 24f
+                labelPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(label, centerX, h - 10f, labelPaint)
+            }
         }
     }
 }

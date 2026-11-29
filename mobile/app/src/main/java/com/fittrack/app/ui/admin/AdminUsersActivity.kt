@@ -1,12 +1,11 @@
 package com.fittrack.app.ui.admin
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.View
-import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -182,63 +181,85 @@ class AdminUsersActivity : AppCompatActivity() {
     }
 
     private fun showUserDialog(existing: AdminUserDto?) {
-        val (scroll, container) = wrapDialogContainer(this)
-        val edtName = EditText(this).apply {
-            hint = "Họ tên *"
-            setText(existing?.name.orEmpty())
-        }
-        val edtEmail = EditText(this).apply {
-            hint = "Email *"
-            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setText(existing?.email.orEmpty())
-        }
-        val edtPassword = EditText(this).apply {
-            hint = if (existing == null) "Mật khẩu * (tối thiểu 8 ký tự)" else "Mật khẩu mới (bỏ trống nếu giữ)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val cbAdmin = CheckBox(this).apply {
-            text = "Cấp quyền Admin"
-            isChecked = existing?.role == "admin"
-            isEnabled = existing == null || existing.id != session.userId
-        }
-        container.addView(edtName)
-        container.addView(edtEmail)
-        container.addView(edtPassword)
-        container.addView(cbAdmin)
+        val (dialog, view) = createAdminBottomSheet(this, R.layout.bottom_sheet_admin_user)
+        val tvTitle = view.findViewById<TextView>(R.id.tv_sheet_title)
+        val btnClose = view.findViewById<ImageView>(R.id.btn_close_sheet)
+        val edtName = view.findViewById<EditText>(R.id.et_user_name)
+        val edtEmail = view.findViewById<EditText>(R.id.et_user_email)
+        val tvPasswordLabel = view.findViewById<TextView>(R.id.tv_password_label)
+        val edtPassword = view.findViewById<EditText>(R.id.et_user_password)
+        val pillUser = view.findViewById<TextView>(R.id.pill_role_user)
+        val pillAdmin = view.findViewById<TextView>(R.id.pill_role_admin)
+        val btnCancel = view.findViewById<TextView>(R.id.btn_cancel)
+        val btnSave = view.findViewById<TextView>(R.id.btn_save)
 
-        AlertDialog.Builder(this, R.style.ThemeOverlay_FitTrack_Dialog_Alert)
-            .setTitle(if (existing == null) "Thêm người dùng" else "Cập nhật người dùng")
-            .setView(scroll)
-            .setPositiveButton("Lưu") { _, _ ->
-                val name = edtName.text.toString().trim()
-                val email = edtEmail.text.toString().trim()
-                val password = edtPassword.text.toString()
-                val role = if (cbAdmin.isChecked) "admin" else "user"
+        val isEditingSelf = existing != null && existing.id == session.userId
+        tvTitle.text = if (existing == null) "Thêm người dùng" else "Cập nhật người dùng"
+        btnSave.text = if (existing == null) "Thêm người dùng" else "Lưu thay đổi"
+        edtName.setText(existing?.name.orEmpty())
+        edtEmail.setText(existing?.email.orEmpty())
+        if (existing != null) {
+            tvPasswordLabel.text = "Mật khẩu mới (bỏ trống nếu giữ nguyên)"
+            edtPassword.hint = "Để trống nếu không đổi"
+        }
 
-                if (name.isBlank() || email.isBlank() || (existing == null && password.length < 8)) {
-                    Toast.makeText(this, "Vui lòng nhập đầy đủ họ tên, email và mật khẩu (>=8 ký tự).", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
+        var selectedRole = if (existing?.role == "admin") "admin" else "user"
+        val rolePills = listOf(pillUser, pillAdmin)
+        updateAdminSegmentedPills(this, rolePills, if (selectedRole == "admin") 1 else 0)
 
-                runMutation {
-                    val api = ApiClient.getService(this@AdminUsersActivity)
-                    if (existing == null) {
-                        api.createAdminUser(AdminCreateUserRequest(name, email, password, role))
-                    } else {
-                        api.updateAdminUser(
-                            existing.id,
-                            AdminUpdateUserRequest(
-                                name = name,
-                                email = email,
-                                password = password.ifBlank { null },
-                                role = role
-                            )
+        if (isEditingSelf) {
+            rolePills.forEach {
+                it.isEnabled = false
+                it.alpha = 0.55f
+            }
+        } else {
+            pillUser.setOnClickListener {
+                selectedRole = "user"
+                updateAdminSegmentedPills(this, rolePills, 0)
+            }
+            pillAdmin.setOnClickListener {
+                selectedRole = "admin"
+                updateAdminSegmentedPills(this, rolePills, 1)
+            }
+        }
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSave.setOnClickListener {
+            val name = edtName.text.toString().trim()
+            val email = edtEmail.text.toString().trim()
+            val password = edtPassword.text.toString()
+
+            if (name.isBlank() || email.isBlank() || (existing == null && password.length < 8)) {
+                Toast.makeText(
+                    this,
+                    "Vui lòng nhập đầy đủ họ tên, email và mật khẩu (>=8 ký tự).",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            dialog.dismiss()
+            runMutation {
+                val api = ApiClient.getService(this@AdminUsersActivity)
+                if (existing == null) {
+                    api.createAdminUser(AdminCreateUserRequest(name, email, password, selectedRole))
+                } else {
+                    api.updateAdminUser(
+                        existing.id,
+                        AdminUpdateUserRequest(
+                            name = name,
+                            email = email,
+                            password = password.ifBlank { null },
+                            role = selectedRole
                         )
-                    }
+                    )
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
+
+        dialog.show()
     }
 
     private fun runMutation(call: suspend () -> retrofit2.Response<*>) {

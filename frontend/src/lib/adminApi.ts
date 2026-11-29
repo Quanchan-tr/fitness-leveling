@@ -367,4 +367,16 @@ export const adminApi = {
       timeoutMs: 8000,
     });
   },
+
+  // Media Upload
+  uploadMedia(file: File, folder: 'exercises' | 'foods') {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+    return apiRequest<{ data: { url: string; path: string } }>('/admin/uploads', {
+      method: 'POST',
+      body: formData,
+      timeoutMs: 30000,
+    });
+  },
 };

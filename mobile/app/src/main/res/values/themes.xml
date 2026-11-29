@@ -157,4 +157,16 @@
         <item name="android:statusBarColor">#66000000</item>
         <item name="android:navigationBarColor">#66000000</item>
     </style>
+
+    <!-- BottomSheet Dialog Theme (Transparent sheet background for rounded top corners) -->
+    <style name="ThemeOverlay.FitTrack.BottomSheet" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.FitTrack.BottomSheet.Modal</item>
+        <item name="colorPrimary">@color/primary_blue</item>
+        <item name="colorSecondary">@color/primary_blue</item>
+    </style>
+
+    <style name="Widget.FitTrack.BottomSheet.Modal" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+    </style>
 </resources>

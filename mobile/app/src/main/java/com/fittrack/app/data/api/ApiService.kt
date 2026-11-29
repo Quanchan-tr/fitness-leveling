@@ -231,6 +231,13 @@ interface ApiService {
         @Query("range") range: String = "30d"
     ): Response<ApiResponse<AdminStatsDto>>
 
+    @Multipart
+    @POST("admin/uploads")
+    suspend fun uploadAdminMedia(
+        @Part file: okhttp3.MultipartBody.Part,
+        @Part("folder") folder: okhttp3.RequestBody
+    ): Response<ApiResponse<AdminUploadResultDto>>
+
     @GET("admin/users")
     suspend fun getAdminUsers(
         @Query("q") q: String? = null,

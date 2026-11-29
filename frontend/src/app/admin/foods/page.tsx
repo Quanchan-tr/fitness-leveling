@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Edit3, Plus, RotateCcw, Search, Trash2, Utensils, X } from 'lucide-react';
+import { Edit3, Plus, RotateCcw, Search, Trash2, Upload, Utensils, X } from 'lucide-react';
 import { adminApi, type AdminFood, type PaginationMeta } from '@/lib/adminApi';
 import { AdminPagination } from '@/components/admin/AdminPagination';
 
@@ -60,6 +60,7 @@ export default function AdminFoodsPage() {
   const [editing, setEditing] = useState<AdminFood | null>(null);
   const [form, setForm] = useState<FoodFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
 
@@ -102,6 +103,26 @@ export default function AdminFoodsPage() {
     setFormError(null);
     setPreviewFailed(false);
     setModalOpen(true);
+  };
+
+  const handleMediaFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMedia(true);
+    setFormError(null);
+    setPreviewFailed(false);
+    try {
+      const res = await adminApi.uploadMedia(file, 'foods');
+      setForm((prev) => ({
+        ...prev,
+        image_url: res.data.url,
+      }));
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Không thể tải ảnh lên.');
+    } finally {
+      setUploadingMedia(false);
+    }
   };
 
   const openEditModal = (food: AdminFood) => {
@@ -580,17 +601,19 @@ export default function AdminFoodsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Link ảnh món ăn (URL)
+                    Ảnh món ăn
                   </label>
-                  <input
-                    value={form.image_url}
-                    onChange={(e) => {
-                      setPreviewFailed(false);
-                      setForm({ ...form, image_url: e.target.value });
-                    }}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
-                  />
+                  <label className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-dashed border-[#2563EB] text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] transition-colors cursor-pointer">
+                    <Upload className="w-4 h-4 shrink-0" />
+                    <span>{uploadingMedia ? 'Đang tải ảnh...' : 'Tải ảnh món ăn lên'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      disabled={uploadingMedia}
+                      onChange={handleMediaFileChange}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
@@ -606,19 +629,29 @@ export default function AdminFoodsPage() {
               </div>
 
               {form.image_url.trim() && (
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] flex items-center gap-3">
-                  {previewFailed ? (
-                    <span className="text-xs text-[#6B7280]">Không tải được ảnh từ URL này.</span>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={form.image_url.trim()}
-                      alt="Xem trước món ăn"
-                      onError={() => setPreviewFailed(true)}
-                      className="w-16 h-16 rounded-lg object-cover border border-[#E5E7EB]"
-                    />
-                  )}
-                  <span className="text-xs text-[#6B7280] break-all">{form.image_url.trim()}</span>
+                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {previewFailed ? (
+                      <span className="text-xs text-[#6B7280]">Không tải được ảnh xem trước.</span>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={form.image_url.trim()}
+                        alt="Xem trước món ăn"
+                        onError={() => setPreviewFailed(true)}
+                        className="w-16 h-16 rounded-lg object-cover border border-[#E5E7EB] shrink-0"
+                      />
+                    )}
+                    <span className="text-xs text-[#6B7280] break-all truncate">{form.image_url.trim()}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, image_url: '' })}
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                    title="Xóa ảnh"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
               )}
 

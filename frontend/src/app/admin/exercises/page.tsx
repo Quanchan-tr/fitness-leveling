@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -37,10 +38,36 @@ interface ExerciseFormState {
   description: string;
 }
 
+const MUSCLE_OPTIONS = [
+  'Cơ ngực',
+  'Cơ lưng',
+  'Cơ vai',
+  'Bắp tay',
+  'Cẳng tay',
+  'Cơ bụng / Eo',
+  'Đùi',
+  'Bắp chân',
+  'Cơ cổ',
+  'Tim mạch (Cardio)',
+];
+
+const EQUIPMENT_OPTIONS = [
+  'Trọng lượng cơ thể',
+  'Tạ đơn (Dumbbell)',
+  'Tạ đòn (Barbell)',
+  'Tạ bình vôi (Kettlebell)',
+  'Máy kéo cáp (Cable)',
+  'Dây kháng lực (Band)',
+  'Bóng thể lực',
+  'Bóng thăng bằng',
+  'Dây nhảy / Dây thừng',
+  'Có thêm tạ',
+];
+
 const EMPTY_FORM: ExerciseFormState = {
   name: '',
-  muscle_group: 'chest',
-  equipment: 'body weight',
+  muscle_group: 'Cơ ngực',
+  equipment: 'Trọng lượng cơ thể',
   difficulty: 'beginner',
   status: 'active',
   has_pose_check: false,
@@ -97,6 +124,7 @@ export default function AdminExercisesPage() {
   const [editing, setEditing] = useState<AdminExercise | null>(null);
   const [form, setForm] = useState<ExerciseFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
 
@@ -158,8 +186,8 @@ export default function AdminExercisesPage() {
     setEditing(ex);
     setForm({
       name: ex.name,
-      muscle_group: ex.muscle_group || 'chest',
-      equipment: ex.equipment || 'body weight',
+      muscle_group: ex.muscle_group || 'Cơ ngực',
+      equipment: ex.equipment || 'Trọng lượng cơ thể',
       difficulty: ex.difficulty || 'beginner',
       status: ex.status || 'active',
       has_pose_check: Boolean(ex.has_pose_check),
@@ -172,6 +200,27 @@ export default function AdminExercisesPage() {
     setFormError(null);
     setPreviewFailed(false);
     setModalOpen(true);
+  };
+
+  const handleMediaFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMedia(true);
+    setFormError(null);
+    setPreviewFailed(false);
+    try {
+      const res = await adminApi.uploadMedia(file, 'exercises');
+      setForm((prev) => ({
+        ...prev,
+        gif_url: res.data.url,
+        thumbnail_url: res.data.url,
+      }));
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Không thể tải ảnh lên.');
+    } finally {
+      setUploadingMedia(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -769,13 +818,21 @@ export default function AdminExercisesPage() {
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
                     Nhóm cơ *
                   </label>
-                  <input
+                  <select
                     required
                     value={form.muscle_group}
                     onChange={(e) => setForm({ ...form, muscle_group: e.target.value })}
-                    placeholder="chest, back, legs..."
                     className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-sm text-[#111111] focus:outline-none focus:border-[#2563EB]"
-                  />
+                  >
+                    {!MUSCLE_OPTIONS.includes(form.muscle_group) && form.muscle_group && (
+                      <option value={form.muscle_group}>{form.muscle_group}</option>
+                    )}
+                    {MUSCLE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -784,11 +841,20 @@ export default function AdminExercisesPage() {
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
                     Dụng cụ
                   </label>
-                  <input
+                  <select
                     value={form.equipment}
                     onChange={(e) => setForm({ ...form, equipment: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
-                  />
+                  >
+                    {!EQUIPMENT_OPTIONS.includes(form.equipment) && form.equipment && (
+                      <option value={form.equipment}>{form.equipment}</option>
+                    )}
+                    {EQUIPMENT_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -832,67 +898,65 @@ export default function AdminExercisesPage() {
                 </div>
               </div>
 
-              {/* Media URL inputs + Live Preview */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Media File Upload + Live Preview */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Thumbnail URL
+                    Ảnh / GIF minh họa
                   </label>
-                  <input
-                    value={form.thumbnail_url}
-                    onChange={(e) => {
-                      setPreviewFailed(false);
-                      setForm({ ...form, thumbnail_url: e.target.value });
-                    }}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
-                  />
+                  <label className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-dashed border-[#2563EB] text-xs font-semibold text-[#2563EB] hover:bg-[#EFF6FF] transition-colors cursor-pointer">
+                    <Upload className="w-4 h-4 shrink-0" />
+                    <span>{uploadingMedia ? 'Đang tải ảnh...' : 'Tải ảnh / GIF lên'}</span>
+                    <input
+                      type="file"
+                      accept="image/gif,image/png,image/jpeg,image/webp"
+                      disabled={uploadingMedia}
+                      onChange={handleMediaFileChange}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    GIF URL
-                  </label>
-                  <input
-                    value={form.gif_url}
-                    onChange={(e) => {
-                      setPreviewFailed(false);
-                      setForm({ ...form, gif_url: e.target.value });
-                    }}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Video URL
+                    Video URL (tùy chọn)
                   </label>
                   <input
                     value={form.video_url}
                     onChange={(e) => setForm({ ...form, video_url: e.target.value })}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#111111]"
                   />
                 </div>
               </div>
 
               {previewUrl && (
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] flex items-center gap-3">
-                  {previewFailed ? (
-                    <span className="text-xs text-[#6B7280]">
-                      Không tải được ảnh xem trước từ URL này.
-                    </span>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={previewUrl}
-                      alt="Xem trước minh họa"
-                      onError={() => setPreviewFailed(true)}
-                      className="w-20 h-20 rounded-lg object-cover border border-[#E5E7EB] bg-[#FFFFFF]"
-                    />
-                  )}
-                  <div className="text-xs text-[#6B7280] break-all">
-                    Xem trước từ URL: <span className="text-[#111111]">{previewUrl}</span>
+                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {previewFailed ? (
+                      <span className="text-xs text-[#6B7280]">
+                        Không tải được ảnh xem trước.
+                      </span>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={previewUrl}
+                        alt="Xem trước minh họa"
+                        onError={() => setPreviewFailed(true)}
+                        className="w-20 h-20 rounded-lg object-cover border border-[#E5E7EB] bg-[#FFFFFF] shrink-0"
+                      />
+                    )}
+                    <div className="text-xs text-[#6B7280] break-all truncate">
+                      {previewUrl}
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, gif_url: '', thumbnail_url: '' })}
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                    title="Xóa ảnh"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
               )}
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminCommunityController;
 use App\Http\Controllers\Api\V1\Admin\AdminExerciseController;
 use App\Http\Controllers\Api\V1\Admin\AdminFoodController;
 use App\Http\Controllers\Api\V1\Admin\AdminStatsController;
+use App\Http\Controllers\Api\V1\Admin\AdminUploadController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AiController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -55,6 +56,13 @@ Route::prefix('v1')->group(function () {
     // --- PUBLIC NUTRITION / FOOD CATALOG ---
     Route::get('foods', [FoodController::class, 'index']);
     Route::get('foods/{id}', [FoodController::class, 'show']);
+
+    // --- PUBLIC ADMIN-UPLOADED MEDIA ---
+    Route::get('media/{folder}/{filename}', [AdminUploadController::class, 'serve'])
+        ->where([
+            'folder' => 'exercises|foods',
+            'filename' => '[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)',
+        ]);
 
     // --- PROTECTED DOMAIN ROUTES ---
     Route::middleware(['auth:sanctum', EnsureUserNotBanned::class])->group(function () {
@@ -116,6 +124,7 @@ Route::prefix('v1')->group(function () {
         // Admin Console Endpoints
         Route::prefix('admin')->middleware([EnsureUserIsAdmin::class])->group(function () {
             Route::get('stats', [AdminStatsController::class, 'index']);
+            Route::post('uploads', [AdminUploadController::class, 'store']);
 
             // Users management
             Route::get('users', [AdminUserController::class, 'index']);

@@ -3,14 +3,18 @@ package com.fittrack.app.ui.admin
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -18,13 +22,22 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
+import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.databinding.ActivityAdminListBinding
 import com.fittrack.app.databinding.ItemAdminRecordBinding
 import com.fittrack.app.ui.dashboard.DashboardActivity
 import com.fittrack.app.util.WindowInsetsHelper
+import com.fittrack.app.util.loadUrl
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 data class AdminCardAction(
     val label: String,
@@ -41,6 +54,8 @@ data class AdminCardItem(
     val badgeTextColor: Int,
     val subtitle: String,
     val meta: String? = null,
+    val thumbnailUrl: String? = null,
+    val placeholderRes: Int? = null,
     val actions: List<AdminCardAction> = emptyList()
 )
 
@@ -75,6 +90,13 @@ class AdminRecordAdapter : RecyclerView.Adapter<AdminRecordAdapter.ViewHolder>()
         fun bind(item: AdminCardItem) {
             binding.tvItemTitle.text = item.title
             binding.tvItemSubtitle.text = item.subtitle
+
+            if (!item.thumbnailUrl.isNullOrBlank() || item.placeholderRes != null) {
+                binding.cardItemThumb.visibility = View.VISIBLE
+                binding.ivItemThumb.loadUrl(item.thumbnailUrl, item.placeholderRes)
+            } else {
+                binding.cardItemThumb.visibility = View.GONE
+            }
 
             if (item.badgeText.isNullOrBlank()) {
                 binding.tvItemBadge.visibility = View.GONE
@@ -227,4 +249,113 @@ fun wrapDialogContainer(context: Context): Pair<ScrollView, LinearLayout> {
         addView(container)
     }
     return scroll to container
+}
+
+fun String.toExerciseTitleCase(): String {
+    val viLocale = java.util.Locale("vi", "VN")
+    return trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+        .joinToString(" ") { word ->
+            val firstIdx = word.indexOfFirst { it.isLetter() }
+            if (firstIdx < 0) {
+                word
+            } else {
+                word.substring(0, firstIdx) +
+                    word[firstIdx].toString().uppercase(viLocale) +
+                    word.substring(firstIdx + 1)
+            }
+        }
+}
+
+fun createAdminBottomSheet(
+    activity: AppCompatActivity,
+    @LayoutRes layoutRes: Int
+): Pair<BottomSheetDialog, View> {
+    val dialog = BottomSheetDialog(activity, R.style.ThemeOverlay_FitTrack_BottomSheet)
+    val view = LayoutInflater.from(activity).inflate(layoutRes, null, false)
+    dialog.setContentView(view)
+    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    dialog.setOnShowListener { d ->
+        val sheet = (d as? BottomSheetDialog)
+            ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        sheet?.let {
+            it.setBackgroundResource(android.R.color.transparent)
+            val behavior = BottomSheetBehavior.from(it)
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            behavior.skipCollapsed = true
+        }
+    }
+    return dialog to view
+}
+
+fun updateAdminSegmentedPills(
+    context: Context,
+    pills: List<TextView>,
+    selectedIndex: Int
+) {
+    val white = ContextCompat.getColor(context, R.color.white)
+    val secondary = ContextCompat.getColor(context, R.color.admin_text_secondary)
+    pills.forEachIndexed { idx, pill ->
+        val isSelected = idx == selectedIndex
+        pill.setBackgroundResource(
+            if (isSelected) R.drawable.bg_admin_pill_active else R.drawable.bg_admin_pill_inactive
+        )
+        pill.setTextColor(if (isSelected) white else secondary)
+    }
+}
+
+fun showAdminSelectionDialog(
+    context: Context,
+    title: String,
+    options: List<String>,
+    currentValue: String,
+    onSelected: (String) -> Unit
+) {
+    val checkedIdx = options.indexOfFirst { it.equals(currentValue, ignoreCase = true) }
+    AlertDialog.Builder(context, R.style.ThemeOverlay_FitTrack_Dialog_Alert)
+        .setTitle(title)
+        .setSingleChoiceItems(options.toTypedArray(), checkedIdx) { dialog, which ->
+            onSelected(options[which])
+            dialog.dismiss()
+        }
+        .setNegativeButton("Đóng", null)
+        .show()
+}
+
+suspend fun uploadUriToAdminMedia(
+    context: Context,
+    uri: Uri,
+    folder: String
+): Result<String> = withContext(Dispatchers.IO) {
+    try {
+        val resolver = context.contentResolver
+        val mimeType = resolver.getType(uri) ?: "image/jpeg"
+        val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)?.lowercase()
+        val ext = when {
+            extFromMime in listOf("jpg", "jpeg", "png", "webp", "gif") -> extFromMime!!
+            mimeType.contains("gif") -> "gif"
+            mimeType.contains("png") -> "png"
+            mimeType.contains("webp") -> "webp"
+            else -> "jpg"
+        }
+        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: return@withContext Result.failure(IllegalStateException("Không thể đọc tệp ảnh đã chọn."))
+
+        val filePart = MultipartBody.Part.createFormData(
+            "file",
+            "upload_${System.currentTimeMillis()}.$ext",
+            bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+        )
+        val folderBody = folder.toRequestBody("text/plain".toMediaTypeOrNull())
+        val res = ApiClient.getService(context).uploadAdminMedia(filePart, folderBody)
+        val uploadedUrl = res.body()?.data?.url
+        if (res.isSuccessful && !uploadedUrl.isNullOrBlank()) {
+            Result.success(uploadedUrl)
+        } else {
+            Result.failure(IllegalStateException("Tải ảnh lên thất bại (${res.code()})"))
+        }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 }

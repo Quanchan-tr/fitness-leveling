@@ -1,10 +1,14 @@
 package com.fittrack.app.ui.admin
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +20,8 @@ import com.fittrack.app.data.models.AdminResolveReportRequest
 import com.fittrack.app.data.models.AdminUpsertExerciseRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityAdminListBinding
+import com.fittrack.app.util.loadUrl
+import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +34,41 @@ class AdminExercisesActivity : AppCompatActivity() {
 
     private var activeFilter = "catalog"
     private var searchQuery = ""
+    private var pendingMediaUri: Uri? = null
+    private var onMediaPicked: ((Uri) -> Unit)? = null
+
+    private val pickMediaLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            pendingMediaUri = uri
+            onMediaPicked?.invoke(uri)
+        }
+    }
+
+    private val muscleOptions = listOf(
+        "Cơ ngực",
+        "Cơ lưng",
+        "Cơ vai",
+        "Bắp tay",
+        "Cẳng tay",
+        "Cơ bụng / Eo",
+        "Đùi",
+        "Bắp chân",
+        "Cơ cổ",
+        "Tim mạch (Cardio)"
+    )
+
+    private val equipmentOptions = listOf(
+        "Trọng lượng cơ thể",
+        "Tạ đơn (Dumbbell)",
+        "Tạ đòn (Barbell)",
+        "Tạ bình vôi (Kettlebell)",
+        "Máy kéo cáp (Cable)",
+        "Dây kháng lực (Band)",
+        "Bóng thể lực",
+        "Bóng thăng bằng",
+        "Dây nhảy / Dây thừng",
+        "Có thêm tạ"
+    )
 
     private val filterOptions = listOf(
         "catalog" to "Kho bài tập",
@@ -175,12 +216,14 @@ class AdminExercisesActivity : AppCompatActivity() {
 
             AdminCardItem(
                 id = ex.id,
-                title = ex.name,
+                title = ex.name.toExerciseTitleCase(),
                 badgeText = badgeText,
                 badgeBgColor = badgeBg,
                 badgeTextColor = badgeFg,
                 subtitle = "${ex.muscleGroup ?: "general"} • ${ex.equipment ?: "body weight"} • ${ex.difficulty}",
                 meta = if (ex.hasPoseCheck) "Hỗ trợ AI Pose Check" else null,
+                thumbnailUrl = ex.gifUrl?.takeIf { it.isNotBlank() } ?: ex.thumbnailUrl,
+                placeholderRes = R.drawable.ic_dumbbell_solid,
                 actions = actions
             )
         }
@@ -197,7 +240,7 @@ class AdminExercisesActivity : AppCompatActivity() {
         val cards = list.map { rep ->
             AdminCardItem(
                 id = rep.id,
-                title = rep.exercise?.name ?: "Bài tập #${rep.exerciseId}",
+                title = rep.exercise?.name?.toExerciseTitleCase() ?: "Bài tập #${rep.exerciseId}",
                 badgeText = "Chờ xử lý",
                 badgeBgColor = warnBg,
                 badgeTextColor = warnColor,
@@ -233,73 +276,161 @@ class AdminExercisesActivity : AppCompatActivity() {
     }
 
     private fun showExerciseDialog(existing: AdminExerciseDto?) {
-        val (scroll, container) = wrapDialogContainer(this)
-        val edtName = EditText(this).apply {
-            hint = "Tên bài tập *"
-            setText(existing?.name.orEmpty())
-        }
-        val edtMuscle = EditText(this).apply {
-            hint = "Nhóm cơ * (vd: chest, back, legs)"
-            setText(existing?.muscleGroup ?: "chest")
-        }
-        val edtEquipment = EditText(this).apply {
-            hint = "Dụng cụ (vd: dumbbell, body weight)"
-            setText(existing?.equipment ?: "body weight")
-        }
-        val edtDifficulty = EditText(this).apply {
-            hint = "Độ khó (beginner / intermediate / advanced)"
-            setText(existing?.difficulty ?: "beginner")
-        }
-        val edtGif = EditText(this).apply {
-            hint = "Link GIF / Thumbnail URL"
-            setText(existing?.gifUrl ?: existing?.thumbnailUrl.orEmpty())
-        }
-        val edtDesc = EditText(this).apply {
-            hint = "Mô tả / hướng dẫn"
-            setText(existing?.description.orEmpty())
+        val (dialog, view) = createAdminBottomSheet(this, R.layout.bottom_sheet_admin_exercise)
+        val tvTitle = view.findViewById<TextView>(R.id.tv_sheet_title)
+        val btnClose = view.findViewById<ImageView>(R.id.btn_close_sheet)
+        val edtName = view.findViewById<EditText>(R.id.et_ex_name)
+        val pickerMuscle = view.findViewById<LinearLayout>(R.id.picker_ex_muscle)
+        val tvMuscle = view.findViewById<TextView>(R.id.tv_ex_muscle_value)
+        val pickerEquipment = view.findViewById<LinearLayout>(R.id.picker_ex_equipment)
+        val tvEquipment = view.findViewById<TextView>(R.id.tv_ex_equipment_value)
+        val pillBeginner = view.findViewById<TextView>(R.id.pill_diff_beginner)
+        val pillInter = view.findViewById<TextView>(R.id.pill_diff_intermediate)
+        val pillAdvanced = view.findViewById<TextView>(R.id.pill_diff_advanced)
+        val btnPickMedia = view.findViewById<LinearLayout>(R.id.btn_pick_ex_media)
+        val cardPreview = view.findViewById<MaterialCardView>(R.id.card_ex_preview)
+        val ivPreview = view.findViewById<ImageView>(R.id.iv_ex_preview)
+        val ivUploadIcon = view.findViewById<ImageView>(R.id.iv_ex_upload_icon)
+        val tvUploadTitle = view.findViewById<TextView>(R.id.tv_ex_upload_title)
+        val tvUploadSub = view.findViewById<TextView>(R.id.tv_ex_upload_sub)
+        val edtDesc = view.findViewById<EditText>(R.id.et_ex_desc)
+        val btnCancel = view.findViewById<TextView>(R.id.btn_cancel)
+        val btnSave = view.findViewById<TextView>(R.id.btn_save)
+
+        pendingMediaUri = null
+        tvTitle.text = if (existing == null) "Thêm bài tập" else "Cập nhật bài tập"
+        val saveIdleText = if (existing == null) "Thêm bài tập" else "Lưu thay đổi"
+        btnSave.text = saveIdleText
+
+        edtName.setText(existing?.name?.toExerciseTitleCase().orEmpty())
+        edtDesc.setText(existing?.description.orEmpty())
+
+        var selectedMuscle = existing?.muscleGroup?.takeIf { it.isNotBlank() } ?: muscleOptions.first()
+        var selectedEquipment = existing?.equipment?.takeIf { it.isNotBlank() } ?: equipmentOptions.first()
+        tvMuscle.text = selectedMuscle
+        tvEquipment.text = selectedEquipment
+
+        val diffKeys = listOf("beginner", "intermediate", "advanced")
+        val diffPills = listOf(pillBeginner, pillInter, pillAdvanced)
+        var selectedDiff = existing?.difficulty?.lowercase()?.takeIf { it in diffKeys } ?: "beginner"
+        updateAdminSegmentedPills(this, diffPills, diffKeys.indexOf(selectedDiff))
+        diffPills.forEachIndexed { idx, pill ->
+            pill.setOnClickListener {
+                selectedDiff = diffKeys[idx]
+                updateAdminSegmentedPills(this, diffPills, idx)
+            }
         }
 
-        container.addView(edtName)
-        container.addView(edtMuscle)
-        container.addView(edtEquipment)
-        container.addView(edtDifficulty)
-        container.addView(edtGif)
-        container.addView(edtDesc)
+        val existingMediaUrl = existing?.gifUrl?.takeIf { it.isNotBlank() } ?: existing?.thumbnailUrl?.takeIf { it.isNotBlank() }
+        if (!existingMediaUrl.isNullOrBlank()) {
+            cardPreview.visibility = View.VISIBLE
+            ivUploadIcon.visibility = View.GONE
+            ivPreview.loadUrl(existingMediaUrl, R.drawable.ic_dumbbell_solid)
+            tvUploadTitle.text = "Đổi ảnh / GIF minh họa"
+            tvUploadSub.text = "Chạm để tải ảnh mới thay thế"
+        }
 
-        AlertDialog.Builder(this, R.style.ThemeOverlay_FitTrack_Dialog_Alert)
-            .setTitle(if (existing == null) "Thêm bài tập" else "Cập nhật bài tập")
-            .setView(scroll)
-            .setPositiveButton("Lưu") { _, _ ->
-                val name = edtName.text.toString().trim()
-                val muscle = edtMuscle.text.toString().trim()
-                val diff = edtDifficulty.text.toString().trim().lowercase()
-                val validDiff = if (diff in listOf("beginner", "intermediate", "advanced")) diff else "beginner"
+        onMediaPicked = { uri ->
+            cardPreview.visibility = View.VISIBLE
+            ivUploadIcon.visibility = View.GONE
+            ivPreview.setImageURI(uri)
+            tvUploadTitle.text = "Đã chọn ảnh mới từ thiết bị"
+            tvUploadSub.text = "Chạm để đổi ảnh khác"
+        }
 
-                if (name.isBlank() || muscle.isBlank()) {
-                    Toast.makeText(this, "Vui lòng nhập tên bài tập và nhóm cơ.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+        pickerMuscle.setOnClickListener {
+            showAdminSelectionDialog(this, "Chọn nhóm cơ", muscleOptions, selectedMuscle) { chosen ->
+                selectedMuscle = chosen
+                tvMuscle.text = chosen
+            }
+        }
+        pickerEquipment.setOnClickListener {
+            showAdminSelectionDialog(this, "Chọn dụng cụ", equipmentOptions, selectedEquipment) { chosen ->
+                selectedEquipment = chosen
+                tvEquipment.text = chosen
+            }
+        }
+        btnPickMedia.setOnClickListener { pickMediaLauncher.launch("image/*") }
+
+        dialog.setOnDismissListener { onMediaPicked = null }
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSave.setOnClickListener {
+            val name = edtName.text.toString().trim().toExerciseTitleCase()
+            if (name.isBlank() || selectedMuscle.isBlank()) {
+                Toast.makeText(this, "Vui lòng nhập tên bài tập và chọn nhóm cơ.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            btnSave.isEnabled = false
+            btnCancel.isEnabled = false
+            val pickedUri = pendingMediaUri
+            btnSave.text = if (pickedUri != null) "Đang tải ảnh..." else "Đang lưu..."
+
+            lifecycleScope.launch {
+                var finalMediaUrl = existingMediaUrl
+                if (pickedUri != null) {
+                    val uploadRes = uploadUriToAdminMedia(this@AdminExercisesActivity, pickedUri, "exercises")
+                    if (uploadRes.isFailure) {
+                        btnSave.isEnabled = true
+                        btnCancel.isEnabled = true
+                        btnSave.text = saveIdleText
+                        Toast.makeText(
+                            this@AdminExercisesActivity,
+                            uploadRes.exceptionOrNull()?.message ?: "Không thể tải ảnh lên.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@launch
+                    }
+                    finalMediaUrl = uploadRes.getOrNull()
                 }
 
-                val mediaUrl = edtGif.text.toString().trim().ifBlank { null }
+                btnSave.text = "Đang lưu..."
                 val req = AdminUpsertExerciseRequest(
                     name = name,
-                    muscleGroup = muscle,
-                    equipment = edtEquipment.text.toString().trim().ifBlank { "body weight" },
-                    difficulty = validDiff,
+                    muscleGroup = selectedMuscle,
+                    equipment = selectedEquipment,
+                    difficulty = selectedDiff,
                     status = existing?.status ?: "active",
                     verified = existing?.verified ?: true,
-                    thumbnailUrl = mediaUrl,
-                    gifUrl = mediaUrl,
+                    thumbnailUrl = finalMediaUrl ?: existing?.thumbnailUrl,
+                    gifUrl = finalMediaUrl ?: existing?.gifUrl,
                     description = edtDesc.text.toString().trim().ifBlank { null }
                 )
 
-                runMutation {
-                    val api = ApiClient.getService(this@AdminExercisesActivity)
-                    if (existing == null) api.createAdminExercise(req) else api.updateAdminExercise(existing.id, req)
+                try {
+                    val res = withContext(Dispatchers.IO) {
+                        val api = ApiClient.getService(this@AdminExercisesActivity)
+                        if (existing == null) api.createAdminExercise(req) else api.updateAdminExercise(existing.id, req)
+                    }
+                    if (res.isSuccessful) {
+                        dialog.dismiss()
+                        loadData()
+                    } else {
+                        btnSave.isEnabled = true
+                        btnCancel.isEnabled = true
+                        btnSave.text = saveIdleText
+                        Toast.makeText(
+                            this@AdminExercisesActivity,
+                            "Thao tác thất bại (${res.code()})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (e: Exception) {
+                    btnSave.isEnabled = true
+                    btnCancel.isEnabled = true
+                    btnSave.text = saveIdleText
+                    Toast.makeText(
+                        this@AdminExercisesActivity,
+                        "Lỗi: ${e.localizedMessage}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
+
+        dialog.show()
     }
 
     private fun runMutation(call: suspend () -> retrofit2.Response<*>) {

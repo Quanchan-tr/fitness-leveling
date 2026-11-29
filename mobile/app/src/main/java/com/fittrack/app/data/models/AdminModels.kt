@@ -8,7 +8,23 @@ data class AdminStatsDto(
     @SerializedName("ai_exercise_plan") val aiExercisePlan: AdminAiExercisePlanDto = AdminAiExercisePlanDto(),
     @SerializedName("ai_pose") val aiPose: AdminAiPoseDto = AdminAiPoseDto(),
     @SerializedName("series") val series: List<AdminSeriesPointDto> = emptyList(),
-    @SerializedName("top_exercises") val topExercises: List<AdminTopExerciseDto> = emptyList()
+    @SerializedName("top_exercises") val topExercises: List<AdminTopExerciseDto> = emptyList(),
+    @SerializedName("recent_errors") val recentErrors: List<AdminRecentErrorDto> = emptyList()
+)
+
+data class AdminRecentErrorDto(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("source") val source: String = "",
+    @SerializedName("service") val service: String = "",
+    @SerializedName("status") val status: String = "",
+    @SerializedName("code") val code: String? = null,
+    @SerializedName("reason") val reason: String = "",
+    @SerializedName("occurred_at") val occurredAt: String? = null
+)
+
+data class AdminUploadResultDto(
+    @SerializedName("url") val url: String,
+    @SerializedName("path") val path: String
 )
 
 data class AdminKpisDto(
