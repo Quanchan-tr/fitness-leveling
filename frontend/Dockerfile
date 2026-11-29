@@ -11,7 +11,6 @@ FROM node:20-alpine AS dev
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY packages /packages
 COPY frontend /app
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
@@ -21,7 +20,6 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY packages /packages
 COPY frontend /app
 RUN rm -f .env.local
 
