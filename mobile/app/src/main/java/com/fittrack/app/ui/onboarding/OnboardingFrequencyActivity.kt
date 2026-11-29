@@ -19,6 +19,11 @@ class OnboardingFrequencyActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingFrequencyBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardFreq1, binding.cardFreq2, binding.cardFreq3,
+            binding.cardFreq4, binding.cardFreq5, binding.cardFreq6, binding.btnContinue
+        )
 
         session = SessionManager.getInstance(this)
         selectedFreq = session.obFrequency

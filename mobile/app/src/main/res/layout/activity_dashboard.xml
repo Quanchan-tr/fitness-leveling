@@ -94,18 +94,33 @@
                 app:srcCompat="@drawable/ic_shield_solid"
                 app:tint="@color/primary_blue" />
 
-            <ImageView
-                android:id="@+id/btn_notification"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_icon_container_white"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="8dp"
-                android:contentDescription="@string/dashboard_command_center"
-                app:srcCompat="@drawable/ic_bell_solid"
-                app:tint="@color/text_dark" />
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp">
+
+                <ImageView
+                    android:id="@+id/btn_notification"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_icon_container_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="10dp"
+                    android:contentDescription="@string/dashboard_command_center"
+                    app:srcCompat="@drawable/ic_bell_solid"
+                    app:tint="@color/text_dark" />
+
+                <View
+                    android:id="@+id/view_notification_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_notification_dot"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -168,12 +183,12 @@
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_badge_level"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
+                            android:paddingBottom="3dp"
                             android:text="@string/dashboard_user_level"
                             android:textColor="@color/white"
-                            android:textSize="10sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -187,43 +202,41 @@
                         <TextView
                             android:id="@+id/btn_rotate_avatar"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="34dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
                             android:focusable="true"
-                            android:paddingStart="10dp"
-                            android:paddingTop="5dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="5dp"
+                            android:gravity="center"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
                             android:text="@string/dashboard_rotate_avatar"
                             android:textColor="@color/primary"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btn_outfit_avatar"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="34dp"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_badge_streak"
                             android:clickable="true"
                             android:focusable="true"
-                            android:paddingStart="10dp"
-                            android:paddingTop="5dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="5dp"
+                            android:gravity="center"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
                             android:text="@string/dashboard_outfit_avatar"
                             android:textColor="@color/badge_streak_text"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <!-- Center 3D Avatar Frame with Hardware-Accelerated Canvas (Prominent Half-Screen Hero Stage) -->
+                <!-- Center 3D Avatar Frame with Hardware-Accelerated Canvas -->
                 <FrameLayout
                     android:id="@+id/fl_character_frame"
                     android:layout_width="match_parent"
-                    android:layout_height="320dp"
+                    android:layout_height="280dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_3d_stage"
                     android:clickable="true"
@@ -248,18 +261,20 @@
                     <TextView
                         android:id="@+id/btn_expand_character"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="32dp"
                         android:layout_gravity="bottom|end"
                         android:layout_margin="10dp"
                         android:background="@drawable/bg_primary_button"
+                        android:drawablePadding="5dp"
+                        android:gravity="center"
                         android:paddingStart="12dp"
-                        android:paddingTop="5dp"
                         android:paddingEnd="12dp"
-                        android:paddingBottom="5dp"
-                        android:text="⛶ Toàn màn hình"
+                        android:text="Toàn màn hình"
                         android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_expand"
+                        app:drawableTint="@color/white" />
                 </FrameLayout>
 
                 <!-- Level Progress -->
@@ -273,7 +288,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_level_progress_title"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -284,7 +299,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_level_xp_value"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent" />
@@ -296,7 +311,8 @@
                         android:layout_height="8dp"
                         android:layout_marginTop="6dp"
                         android:max="1000"
-                        android:progress="640"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
                         android:progressTint="@color/primary"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
@@ -304,23 +320,7 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
 
-            <!-- Action Button: Vào buổi tập ngay (Placing below Avatar card) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_enter_workout_now"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_gradient_workout_cta"
-                app:backgroundTint="@null"
-                android:text="Vào buổi tập ngay"
-                android:textColor="@color/white"
-                android:textAllCaps="false"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="@dimen/radius_button"
-                app:elevation="2dp" />
-
-            <!-- Card 2: Today's Workout Focus Card -->
+            <!-- Card 2: Today's Workout Focus Card (with merged CTA & dynamic exercises) -->
             <LinearLayout
                 android:id="@+id/card_today_workout"
                 android:layout_width="match_parent"
@@ -335,8 +335,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/dashboard_today_focus_title"
-                    android:textColor="@color/text_slate_light"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -350,7 +350,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_workout_name"
                         android:textColor="@color/text_dark"
-                        android:textSize="16sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toStartOf="@id/tv_status_ready"
                         app:layout_constraintStart_toStartOf="parent"
@@ -362,7 +362,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_status_ready"
                         android:textColor="@color/live_green"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -370,25 +370,28 @@
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
                 <LinearLayout
+                    android:id="@+id/ll_today_workout_meta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tv_today_exercises_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_workout_exercises_count"
                         android:textColor="@color/text_slate"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
 
                     <TextView
+                        android:id="@+id/tv_today_workout_duration"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:text="@string/dashboard_workout_duration"
                         android:textColor="@color/text_slate"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <View
@@ -398,131 +401,39 @@
                     android:layout_marginBottom="12dp"
                     android:background="@color/border_card" />
 
-                <!-- Exercises List in Routine -->
+                <!-- Dynamic Exercises List in Today's Routine -->
                 <LinearLayout
+                    android:id="@+id/ll_today_exercises_dynamic"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="vertical" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_tag_chip"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/dashboard_exercise_1_tag"
-                        android:textColor="@color/primary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_1_title"
-                            android:textColor="@color/text_dark"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_1_desc"
-                            android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
+                <!-- Clean Empty State when no routine is scheduled -->
+                <TextView
+                    android:id="@+id/tv_today_workout_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
+                    android:paddingVertical="6dp"
+                    android:text="Bạn chưa tạo lịch tập nào. Hãy tạo lịch tập đầu tiên để bắt đầu theo dõi buổi tập hôm nay."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_tag_chip"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/dashboard_exercise_2_tag"
-                        android:textColor="@color/primary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_2_title"
-                            android:textColor="@color/text_dark"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_2_desc"
-                            android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
+                <!-- Primary Action CTA inside Today's Workout Card -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_enter_workout_now"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_tag_chip"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/dashboard_exercise_3_tag"
-                        android:textColor="@color/primary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_3_title"
-                            android:textColor="@color/text_dark"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/ex_3_desc"
-                            android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </LinearLayout>
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_gradient_workout_cta"
+                    app:backgroundTint="@null"
+                    android:text="@string/dashboard_enter_workout_cta"
+                    android:textColor="@color/white"
+                    android:textAllCaps="false"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="@dimen/radius_button"
+                    app:elevation="0dp" />
             </LinearLayout>
 
             <!-- Card 3 & 4: Energy & Water Side-by-Side Row (Equal Height Matched Columns) -->
@@ -546,9 +457,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="DINH DƯỠNG ĐÃ NẠP"
+                        android:text="@string/dashboard_energy_title"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -569,6 +480,7 @@
                         android:layout_marginTop="8dp"
                         android:max="2200"
                         android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
                         android:progressTint="@color/primary" />
 
                     <TextView
@@ -577,8 +489,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="Mục tiêu: 2.200 kcal"
-                        android:textColor="@color/text_slate_light"
-                        android:textSize="10sp" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <!-- Right: Water & Activity Card -->
@@ -597,7 +509,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_water_title"
                         android:textColor="@color/primary_blue"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -617,41 +529,43 @@
                         android:layout_height="6dp"
                         android:layout_marginTop="8dp"
                         android:max="2500"
-                        android:progress="2100" />
+                        android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
+                        android:progressTint="@color/primary_blue" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/btn_add_water_250"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="38dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tag_chip"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:gravity="center"
-                            android:paddingTop="5dp"
-                            android:paddingBottom="5dp"
                             android:text="@string/dashboard_water_add_250"
                             android:textColor="@color/primary_blue"
-                            android:textSize="10sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btn_add_water_500"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="38dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tag_chip"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:gravity="center"
-                            android:paddingTop="5dp"
-                            android:paddingBottom="5dp"
                             android:text="@string/dashboard_water_add_500"
                             android:textColor="@color/primary_blue"
-                            android:textSize="10sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -669,15 +583,16 @@
                 android:focusable="true"
                 android:padding="14dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/tv_quest_target_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🎯"
-                    android:textSize="18sp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="Nhiệm vụ"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:srcCompat="@drawable/ic_target_solid"
+                    app:tint="@color/primary" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -696,15 +611,14 @@
                 <TextView
                     android:id="@+id/tv_quest_action"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="36dp"
                     android:background="@drawable/bg_primary_button"
+                    android:gravity="center"
                     android:paddingStart="14dp"
-                    android:paddingTop="6dp"
                     android:paddingEnd="14dp"
-                    android:paddingBottom="6dp"
                     android:text="Xem"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -724,9 +638,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📈 XU HƯỚNG CÂN NẶNG"
+                    android:text="Xu hướng cân nặng"
                     android:textColor="@color/text_dark"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.fittrack.app.ui.views.WeightTrendChartView
@@ -740,9 +654,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Dữ liệu cân nặng đồng bộ thời gian thực từ tab Chỉ số"
+                    android:text="Dữ liệu cân nặng đồng bộ từ tab Chỉ số"
                     android:textColor="@color/text_slate"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
         </LinearLayout>
@@ -812,13 +726,13 @@
 
         <TextView
             android:id="@+id/btn_close_floating_workout"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginEnd="6dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:gravity="center"
             android:text="✕"
-            android:textColor="#94A3B8"
+            android:textColor="@color/text_muted"
             android:textSize="14sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"

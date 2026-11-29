@@ -32,5 +32,10 @@ class MainActivity : AppCompatActivity() {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            includeIme = true
+        )
     }
 }

@@ -3,7 +3,19 @@ package com.fittrack.app.data.session
 import android.content.Context
 import android.content.SharedPreferences
 import com.fittrack.app.BuildConfig
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.UUID
+
+data class AppNotificationLocal(
+    val id: String,
+    val title: String,
+    val message: String,
+    val timeLabel: String,
+    val category: String = "system", // "workout", "water", "metrics", "system"
+    var read: Boolean = false
+)
 
 class SessionManager(context: Context) {
 
@@ -67,7 +79,7 @@ class SessionManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_USER_ID, value).apply()
 
     var userName: String
-        get() = prefs.getString(KEY_USER_NAME, "Thợ săn") ?: "Thợ săn"
+        get() = prefs.getString(KEY_USER_NAME, "Hội viên FitTrack") ?: "Hội viên FitTrack"
         set(value) = prefs.edit().putString(KEY_USER_NAME, value).apply()
 
     var userEmail: String
@@ -257,6 +269,109 @@ class SessionManager(context: Context) {
     var notificationsEnabled: Boolean
         get() = prefs.getBoolean("notifications_enabled", true)
         set(value) = prefs.edit().putBoolean("notifications_enabled", value).apply()
+
+    // ── Rest Timer Alarm & Sound Preferences ────────────────
+    var restAlarmEnabled: Boolean
+        get() = prefs.getBoolean("rest_alarm_enabled", true)
+        set(value) = prefs.edit().putBoolean("rest_alarm_enabled", value).apply()
+
+    var restVibrationEnabled: Boolean
+        get() = prefs.getBoolean("rest_vibration_enabled", true)
+        set(value) = prefs.edit().putBoolean("rest_vibration_enabled", value).apply()
+
+    var defaultRestSeconds: Int
+        get() = prefs.getInt("default_rest_seconds", 60).coerceIn(15, 300)
+        set(value) = prefs.edit().putInt("default_rest_seconds", value.coerceIn(15, 300)).apply()
+
+    /** "PRESET_BELL", "PRESET_BEEP", "PRESET_CHIME", or "SYSTEM_URI" */
+    var restRingtoneMode: String
+        get() = prefs.getString("rest_ringtone_mode", "PRESET_BELL") ?: "PRESET_BELL"
+        set(value) = prefs.edit().putString("rest_ringtone_mode", value).apply()
+
+    var restRingtoneUri: String
+        get() = prefs.getString("rest_ringtone_uri", "") ?: ""
+        set(value) = prefs.edit().putString("rest_ringtone_uri", value).apply()
+
+    var restRingtoneTitle: String
+        get() = prefs.getString("rest_ringtone_title", "Chuông phòng tập (Mặc định)")
+            ?: "Chuông phòng tập (Mặc định)"
+        set(value) = prefs.edit().putString("rest_ringtone_title", value).apply()
+
+    // ── Local Notification Center Store ──────────────────────
+    fun getNotifications(): MutableList<AppNotificationLocal> {
+        val json = prefs.getString("app_notifications_json", null)
+        val seeded = prefs.getBoolean("app_notifications_seeded", false)
+        if (json.isNullOrBlank()) {
+            if (!seeded) {
+                val initial = mutableListOf(
+                    AppNotificationLocal(
+                        id = UUID.randomUUID().toString(),
+                        title = "Sẵn sàng buổi tập hôm nay",
+                        message = "Mở mục Luyện tập để chọn lịch hoặc khởi chạy buổi tập trực tiếp.",
+                        timeLabel = "Hôm nay",
+                        category = "workout",
+                        read = false
+                    ),
+                    AppNotificationLocal(
+                        id = UUID.randomUUID().toString(),
+                        title = "Tùy chỉnh chuông báo nghỉ",
+                        message = "Bạn có thể chọn nhạc chuông báo hết giờ nghỉ ngay trong Cài đặt.",
+                        timeLabel = "Hệ thống",
+                        category = "system",
+                        read = true
+                    )
+                )
+                saveNotifications(initial)
+                prefs.edit().putBoolean("app_notifications_seeded", true).apply()
+                return initial
+            }
+            return mutableListOf()
+        }
+        return try {
+            val type = object : com.google.gson.reflect.TypeToken<MutableList<AppNotificationLocal>>() {}.type
+            gson.fromJson(json, type) ?: mutableListOf()
+        } catch (_: Exception) {
+            mutableListOf()
+        }
+    }
+
+    private fun saveNotifications(list: List<AppNotificationLocal>) {
+        prefs.edit().putString("app_notifications_json", gson.toJson(list.take(30))).apply()
+    }
+
+    fun pushNotification(title: String, message: String, category: String = "system") {
+        if (!notificationsEnabled) return
+        val current = getNotifications()
+        val timeLabel = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        current.add(
+            0,
+            AppNotificationLocal(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                message = message,
+                timeLabel = timeLabel,
+                category = category,
+                read = false
+            )
+        )
+        saveNotifications(current)
+    }
+
+    fun markAllNotificationsRead() {
+        val current = getNotifications()
+        if (current.isEmpty()) return
+        current.forEach { it.read = true }
+        saveNotifications(current)
+    }
+
+    fun clearNotifications() {
+        prefs.edit()
+            .putString("app_notifications_json", "[]")
+            .putBoolean("app_notifications_seeded", true)
+            .apply()
+    }
+
+    fun unreadNotificationsCount(): Int = getNotifications().count { !it.read }
 
     // ── Routine Exercises Local Persistence ────────
     private val gson = com.google.gson.Gson()

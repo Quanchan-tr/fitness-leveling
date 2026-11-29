@@ -83,6 +83,12 @@ class AiPoseActiveSessionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAiPoseActiveSessionBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutTopOverlay,
+            binding.layoutBottomControls
+        )
 
         cameraExecutor = Executors.newSingleThreadExecutor()
         exerciseId = intent.getStringExtra("EXERCISE_ID")

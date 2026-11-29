@@ -140,8 +140,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_weight_label"
-                        android:textColor="@color/text_slate_light"
-                        android:textSize="9sp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -155,12 +155,13 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tv_metric_weight_diff"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/metric_weight_diff"
                         android:textColor="@color/live_green"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -179,8 +180,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_bmi_label"
-                        android:textColor="@color/text_slate_light"
-                        android:textSize="9sp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -200,7 +201,7 @@
                         android:layout_marginTop="2dp"
                         android:text="@string/metric_bmi_desc"
                         android:textColor="@color/primary_blue"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -219,8 +220,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_fat_label"
-                        android:textColor="@color/text_slate_light"
-                        android:textSize="9sp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -234,12 +235,13 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tv_metric_fat_diff"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/metric_fat_diff"
                         android:textColor="@color/live_green"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -273,18 +275,20 @@
                     <TextView
                         android:id="@+id/btn_toggle_chart_view"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="34dp"
                         android:background="@drawable/bg_tag_chip"
                         android:clickable="true"
+                        android:drawablePadding="5dp"
                         android:focusable="true"
-                        android:paddingStart="10dp"
-                        android:paddingTop="4dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="4dp"
-                        android:text="🔄 Xem % Mỡ"
+                        android:gravity="center"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="Xem % Mỡ"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_swap"
+                        app:drawableTint="@color/primary" />
                 </LinearLayout>
 
                 <!-- Real Weight Trend Chart View -->
@@ -355,7 +359,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"
-                    android:background="#F1F5F9" />
+                    android:background="@color/divider" />
 
                 <!-- Row 1: Waist -->
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -389,7 +393,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"
-                    android:background="#F1F5F9" />
+                    android:background="@color/divider" />
 
                 <!-- Row 2: Arm -->
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -423,7 +427,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"
-                    android:background="#F1F5F9" />
+                    android:background="@color/divider" />
 
                 <!-- Row 3: Thigh -->
                 <androidx.constraintlayout.widget.ConstraintLayout

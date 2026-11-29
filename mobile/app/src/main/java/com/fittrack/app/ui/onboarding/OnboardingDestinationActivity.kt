@@ -16,6 +16,10 @@ class OnboardingDestinationActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingDestinationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardLargeGym, binding.cardCommercialGym, binding.cardGarageGym, binding.cardAtHome, binding.btnContinue
+        )
 
         val destinationCards = listOf(
             binding.cardLargeGym to "large_gym",

@@ -26,6 +26,21 @@
 
         <!-- CheckBox Component Style -->
         <item name="checkboxStyle">@style/Widget.FitTrack.CheckBox</item>
+
+        <!-- Native Activity Transitions -->
+        <item name="android:windowAnimationStyle">@style/Animation.FitTrack.Activity</item>
+    </style>
+
+    <style name="Animation.FitTrack.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
+    </style>
+
+    <style name="Animation.FitTrack.ModalSheet" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/sheet_slide_up</item>
+        <item name="android:windowExitAnimation">@anim/sheet_slide_down</item>
     </style>
 
     <!-- Standard Dialog Theme -->
@@ -148,13 +163,13 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <!-- Modal Activity Theme (Transparent Background with Dim Overlay) -->
+    <!-- Modal Activity Theme (Anchored Bottom Sheet Overlay) -->
     <style name="Theme.FitTrack.Modal" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="android:windowBackground">@color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
-        <item name="android:statusBarColor">#66000000</item>
-        <item name="android:navigationBarColor">#66000000</item>
+        <item name="android:windowAnimationStyle">@style/Animation.FitTrack.ModalSheet</item>
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:navigationBarColor">@color/transparent</item>
     </style>
 </resources>

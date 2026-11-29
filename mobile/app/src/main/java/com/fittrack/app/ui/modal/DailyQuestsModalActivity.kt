@@ -21,6 +21,11 @@ class DailyQuestsModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalDailyQuestsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
 
         setupListeners()
         bindEmptyOrLoadingState()

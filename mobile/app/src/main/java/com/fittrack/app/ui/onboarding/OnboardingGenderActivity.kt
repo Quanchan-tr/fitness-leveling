@@ -18,6 +18,10 @@ class OnboardingGenderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingGenderBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardMale, binding.cardFemale, binding.cardOther, binding.btnContinue
+        )
 
         session = SessionManager.getInstance(this)
         selectedGender = session.obGender

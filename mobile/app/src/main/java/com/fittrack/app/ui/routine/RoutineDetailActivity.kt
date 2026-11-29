@@ -29,6 +29,13 @@ class RoutineDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityRoutineDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            binding.layoutBottomCta
+        )
+        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnStartWorkoutNow)
 
         val routineTitle = intent.getStringExtra("ROUTINE_TITLE")
         val routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
@@ -85,8 +92,8 @@ class RoutineDetailActivity : AppCompatActivity() {
                 .setTitle("Tùy chọn lịch tập")
                 .setItems(
                     arrayOf(
-                        "✏️ Đổi tên lịch tập",
-                        "📤 Chia sẻ lịch tập"
+                        "Đổi tên lịch tập",
+                        "Chia sẻ lịch tập"
                     )
                 ) { _, which ->
                     when (which) {

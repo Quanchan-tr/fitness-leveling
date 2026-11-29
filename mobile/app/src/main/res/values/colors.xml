@@ -126,4 +126,22 @@
     <color name="admin_border">#E5E7EB</color>
     <color name="admin_emerald">#10B981</color>
     <color name="admin_emerald_bg">#ECFDF5</color>
+
+    <!-- Workout Set Rows, AI Coach Tip, Charts & Wardrobe Tier Tokens -->
+    <color name="set_row_default_bg">#F8FAFC</color>
+    <color name="set_row_completed_bg">#ECFDF5</color>
+    <color name="ai_tip_bg">#F0FDF4</color>
+    <color name="ai_tip_text">#166534</color>
+    <color name="chart_grid">#E2E8F0</color>
+    <color name="chart_label">#64748B</color>
+    <color name="chart_value">#0F172A</color>
+    <color name="tier_basic_bg">#F1F5F9</color>
+    <color name="tier_basic_text">#475569</color>
+    <color name="tier_rare_bg">#E0F2FE</color>
+    <color name="tier_rare_text">#0284C7</color>
+    <color name="tier_epic_bg">#F3E8FF</color>
+    <color name="tier_epic_text">#9333EA</color>
+    <color name="tier_legend_bg">#FEF3C7</color>
+    <color name="tier_legend_text">#D97706</color>
+    <color name="drag_handle">#CBD5E1</color>
 </resources>

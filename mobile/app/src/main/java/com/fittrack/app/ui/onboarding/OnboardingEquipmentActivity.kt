@@ -13,6 +13,8 @@ class OnboardingEquipmentActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingEquipmentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root, includeIme = true)
+        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnContinue)
 
         binding.btnBack.setOnClickListener {
             finish()

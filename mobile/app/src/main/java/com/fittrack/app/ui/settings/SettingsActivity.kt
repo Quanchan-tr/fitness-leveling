@@ -1,11 +1,16 @@
 package com.fittrack.app.ui.settings
 
+import android.app.Activity
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -15,8 +20,12 @@ import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.ChangePasswordRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivitySettingsBinding
-import com.fittrack.app.ui.BottomNavTab
-import com.fittrack.app.ui.setupBottomNav
+import com.fittrack.app.databinding.SheetRingtonePickerBinding
+import com.fittrack.app.util.MotionHelper
+import com.fittrack.app.util.RestAlarmPlayer
+import com.fittrack.app.util.WindowInsetsHelper
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,27 +34,60 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var session: SessionManager
+    private var activeRingtoneSheet: BottomSheetDialog? = null
+
+    private val systemRingtoneLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val pickedUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            if (pickedUri != null) {
+                val title = try {
+                    RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this) ?: "Nhạc chuông điện thoại"
+                } catch (_: Exception) {
+                    "Nhạc chuông điện thoại"
+                }
+                session.restRingtoneMode = RestAlarmPlayer.MODE_SYSTEM_URI
+                session.restRingtoneUri = pickedUri.toString()
+                session.restRingtoneTitle = title
+                bindRestAlarmPreferences()
+                activeRingtoneSheet?.dismiss()
+                RestAlarmPlayer.previewSound(this, RestAlarmPlayer.MODE_SYSTEM_URI, pickedUri.toString())
+                Snackbar.make(binding.root, "Đã chọn chuông: $title", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
-            this, binding.root, binding.layoutHeader, binding.bottomNavigation.root
+        WindowInsetsHelper.applySystemInsets(
+            this, binding.root, binding.layoutHeader
         )
 
         session = SessionManager.getInstance(this)
 
         bindRealUserData()
+        bindRestAlarmPreferences()
         setupListeners()
-
-        binding.bottomNavigation.setupBottomNav(this, BottomNavTab.PROFILE)
     }
 
     override fun onResume() {
         super.onResume()
         bindRealUserData()
+        bindRestAlarmPreferences()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        RestAlarmPlayer.stopAlarm()
     }
 
     private fun bindRealUserData() {
@@ -53,12 +95,27 @@ class SettingsActivity : AppCompatActivity() {
         val email = session.userEmail
         val level = session.userLevel
 
-        binding.tvUserName.text = if (!name.isNullOrBlank()) name else "Người dùng FitTrack"
+        binding.tvUserName.text = name.ifBlank { "Hội viên FitTrack" }
         binding.tvUserEmail.text = email
-        binding.tvUserLevel.text = "Level $level • Thợ săn ${if (level >= 10) "B-Rank" else "Sơ cấp"}"
+        binding.tvUserLevel.text = "Cấp $level • Hội viên FitTrack"
+    }
+
+    private fun bindRestAlarmPreferences() {
+        binding.switchRestAlarm.isChecked = session.restAlarmEnabled
+        binding.switchRestVibrate.isChecked = session.restVibrationEnabled
+        binding.tvRestRingtoneVal.text = session.restRingtoneTitle
+        binding.tvDefaultRestTimeVal.text = "${session.defaultRestSeconds} giây"
     }
 
     private fun setupListeners() {
+        MotionHelper.attachPressScale(
+            binding.btnBack,
+            binding.rowChangePassword,
+            binding.rowRestRingtone,
+            binding.rowDefaultRestTime,
+            binding.btnLogout
+        )
+
         binding.btnBack.setOnClickListener {
             finish()
         }
@@ -67,13 +124,29 @@ class SettingsActivity : AppCompatActivity() {
             showChangePasswordDialog()
         }
 
+        binding.switchRestAlarm.setOnCheckedChangeListener { _, isChecked ->
+            session.restAlarmEnabled = isChecked
+        }
+
+        binding.switchRestVibrate.setOnCheckedChangeListener { _, isChecked ->
+            session.restVibrationEnabled = isChecked
+        }
+
+        binding.rowRestRingtone.setOnClickListener {
+            showRingtonePickerSheet()
+        }
+
+        binding.rowDefaultRestTime.setOnClickListener {
+            showDefaultRestDurationPicker()
+        }
+
         binding.switchNotifications.isChecked = session.notificationsEnabled
         binding.switchNotifications.setOnCheckedChangeListener { _, isChecked ->
             session.notificationsEnabled = isChecked
-            Toast.makeText(
-                this,
-                if (isChecked) "Đã bật nhắc nhở luyện tập hàng ngày" else "Đã tắt thông báo",
-                Toast.LENGTH_SHORT
+            Snackbar.make(
+                binding.root,
+                if (isChecked) "Đã bật thông báo nhắc nhở tập luyện" else "Đã tắt thông báo",
+                Snackbar.LENGTH_SHORT
             ).show()
         }
 
@@ -85,15 +158,119 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
 
+        binding.rowLanguage.setOnClickListener {
+            Snackbar.make(binding.root, "Ứng dụng hiện đang sử dụng Tiếng Việt", Snackbar.LENGTH_SHORT).show()
+        }
+
         binding.btnLogout.setOnClickListener {
             handleLogout()
         }
     }
 
+    private fun showRingtonePickerSheet() {
+        val dialog = BottomSheetDialog(this)
+        val sheetBinding = SheetRingtonePickerBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+        activeRingtoneSheet = dialog
+
+        val hasSystemUri = session.restRingtoneUri.isNotBlank()
+        sheetBinding.rbSystemUri.text = if (hasSystemUri) {
+            "Từ điện thoại: ${session.restRingtoneTitle}"
+        } else {
+            "Nhạc chuông điện thoại (Chưa chọn)"
+        }
+        sheetBinding.rbSystemUri.isEnabled = hasSystemUri
+
+        when (session.restRingtoneMode) {
+            RestAlarmPlayer.MODE_PRESET_BEEP -> sheetBinding.rbPresetBeep.isChecked = true
+            RestAlarmPlayer.MODE_PRESET_CHIME -> sheetBinding.rbPresetChime.isChecked = true
+            RestAlarmPlayer.MODE_SYSTEM_URI -> if (hasSystemUri) sheetBinding.rbSystemUri.isChecked = true else sheetBinding.rbPresetBell.isChecked = true
+            else -> sheetBinding.rbPresetBell.isChecked = true
+        }
+
+        sheetBinding.rgRingtoneOptions.setOnCheckedChangeListener { _, checkedId ->
+            when (checkedId) {
+                sheetBinding.rbPresetBell.id -> {
+                    session.restRingtoneMode = RestAlarmPlayer.MODE_PRESET_BELL
+                    session.restRingtoneTitle = "Chuông phòng tập (Mặc định)"
+                    RestAlarmPlayer.previewSound(this, RestAlarmPlayer.MODE_PRESET_BELL)
+                }
+                sheetBinding.rbPresetBeep.id -> {
+                    session.restRingtoneMode = RestAlarmPlayer.MODE_PRESET_BEEP
+                    session.restRingtoneTitle = "Bíp thể thao dứt khoát"
+                    RestAlarmPlayer.previewSound(this, RestAlarmPlayer.MODE_PRESET_BEEP)
+                }
+                sheetBinding.rbPresetChime.id -> {
+                    session.restRingtoneMode = RestAlarmPlayer.MODE_PRESET_CHIME
+                    session.restRingtoneTitle = "Chuông thanh nhẹ"
+                    RestAlarmPlayer.previewSound(this, RestAlarmPlayer.MODE_PRESET_CHIME)
+                }
+                sheetBinding.rbSystemUri.id -> {
+                    if (hasSystemUri) {
+                        session.restRingtoneMode = RestAlarmPlayer.MODE_SYSTEM_URI
+                        RestAlarmPlayer.previewSound(this, RestAlarmPlayer.MODE_SYSTEM_URI, session.restRingtoneUri)
+                    }
+                }
+            }
+            bindRestAlarmPreferences()
+        }
+
+        sheetBinding.btnPickSystemRingtone.setOnClickListener {
+            RestAlarmPlayer.stopAlarm()
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_TYPE,
+                    RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_RINGTONE
+                )
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Chọn nhạc chuông báo nghỉ")
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                if (session.restRingtoneUri.isNotBlank()) {
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(session.restRingtoneUri))
+                }
+            }
+            try {
+                systemRingtoneLauncher.launch(intent)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Thiết bị không hỗ trợ trình chọn nhạc chuông", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        sheetBinding.btnCloseRingtoneSheet.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.setOnDismissListener {
+            RestAlarmPlayer.stopAlarm()
+            activeRingtoneSheet = null
+        }
+
+        dialog.show()
+    }
+
+    private fun showDefaultRestDurationPicker() {
+        val options = arrayOf("30 giây", "60 giây (Mặc định)", "90 giây", "120 giây (2 phút)", "180 giây (3 phút)")
+        val values = arrayOf(30, 60, 90, 120, 180)
+        val checkedIdx = values.indexOf(session.defaultRestSeconds).coerceAtLeast(1)
+
+        AlertDialog.Builder(this)
+            .setTitle("Thời gian nghỉ mặc định")
+            .setSingleChoiceItems(options, checkedIdx) { dialog, which ->
+                session.defaultRestSeconds = values[which]
+                bindRestAlarmPreferences()
+                dialog.dismiss()
+                Snackbar.make(binding.root, "Đã đặt thời gian nghỉ: ${options[which]}", Snackbar.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
     private fun showChangePasswordDialog() {
+        val padH = WindowInsetsHelper.dpToPx(this, 20f)
+        val padTop = WindowInsetsHelper.dpToPx(this, 10f)
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+            setPadding(padH, padTop, padH, 0)
         }
         val inputCurrent = EditText(this).apply {
             hint = "Mật khẩu hiện tại"
@@ -144,7 +321,7 @@ class SettingsActivity : AppCompatActivity() {
                             )
                         }
                         if (res.isSuccessful) {
-                            Toast.makeText(this@SettingsActivity, "✓ Đã cập nhật mật khẩu mới thành công!", Toast.LENGTH_LONG).show()
+                            Snackbar.make(binding.root, "Đã cập nhật mật khẩu mới thành công", Snackbar.LENGTH_LONG).show()
                         } else {
                             val errMsg = res.body()?.error?.message ?: "Không thể đổi mật khẩu. Vui lòng kiểm tra mật khẩu hiện tại."
                             Toast.makeText(this@SettingsActivity, errMsg, Toast.LENGTH_LONG).show()
@@ -169,7 +346,6 @@ class SettingsActivity : AppCompatActivity() {
                             ApiClient.getService(this@SettingsActivity).logout()
                         }
                     } catch (_: Exception) {
-                        // Best effort logout
                     } finally {
                         session.clearSession()
                         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)

@@ -16,6 +16,10 @@ class OnboardingWorkoutTimeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingWorkoutTimeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardTime40m, binding.cardTime60m, binding.cardTime80m, binding.btnContinue
+        )
 
         val timeOptions = listOf(
             binding.cardTime40m to 40,

@@ -16,6 +16,8 @@ class OnboardingBirthdayActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingBirthdayBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnContinue)
 
         session = SessionManager.getInstance(this)
 

@@ -58,6 +58,12 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAiWorkoutPlannerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            includeIme = true
+        )
 
         session = SessionManager.getInstance(this)
 

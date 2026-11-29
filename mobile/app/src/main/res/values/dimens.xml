@@ -2,7 +2,7 @@
 <resources>
     <!-- Screen Paddings -->
     <dimen name="screen_padding_horizontal">20dp</dimen>
-    <dimen name="screen_padding_top">48dp</dimen>
+    <dimen name="screen_padding_top">16dp</dimen>
     <dimen name="screen_padding_bottom">24dp</dimen>
 
     <!-- Design System Radius Tokens -->

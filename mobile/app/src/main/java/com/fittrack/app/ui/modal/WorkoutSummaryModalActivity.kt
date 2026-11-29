@@ -30,6 +30,15 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalWorkoutSummaryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.btnShareCommunity,
+            binding.btnCloseModal
+        )
 
         setupListeners()
         bindSummaryData()
@@ -40,10 +49,28 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
         val totalTime = intent.getStringExtra("TOTAL_TIME") ?: "0 phút"
         val totalVolume = intent.getStringExtra("TOTAL_VOLUME") ?: "0 kg"
         val totalSets = intent.getStringExtra("TOTAL_SETS") ?: "0 hiệp"
+        val workoutTitle = intent.getStringExtra("ROUTINE_TITLE") ?: "Buổi tập thể lực"
 
-        binding.tvSummaryTime.text = totalTime
-        binding.tvSummaryVolume.text = totalVolume
-        binding.tvSummaryForm.text = totalSets
+        val timeNum = Regex("\\d+").find(totalTime)?.value?.toIntOrNull() ?: 0
+        val volNum = totalVolume.replace(".", "").replace(",", "")
+            .let { Regex("\\d+").find(it)?.value?.toIntOrNull() } ?: 0
+        val setsNum = Regex("\\d+").find(totalSets)?.value?.toIntOrNull() ?: 0
+
+        com.fittrack.app.util.MotionHelper.animateCounter(binding.tvSummaryTime, timeNum, { "$it phút" }, 460L)
+        com.fittrack.app.util.MotionHelper.animateCounter(
+            binding.tvSummaryVolume,
+            volNum,
+            { String.format(Locale.US, "%,d kg", it).replace(",", ".") },
+            600L
+        )
+        com.fittrack.app.util.MotionHelper.animateCounter(binding.tvSummaryForm, setsNum, { "$it hiệp" }, 460L)
+        com.fittrack.app.util.MotionHelper.pop(binding.ivSummaryTrophy, 1.25f)
+
+        SessionManager.getInstance(this).pushNotification(
+            title = "Hoàn thành buổi tập",
+            message = "$workoutTitle • $totalSets, $totalVolume trong $totalTime",
+            category = "workout"
+        )
     }
 
     private fun syncWorkoutCompletion() {

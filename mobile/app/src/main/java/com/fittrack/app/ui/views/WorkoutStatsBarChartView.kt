@@ -1,9 +1,14 @@
 package com.fittrack.app.ui.views
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.DecelerateInterpolator
+import androidx.core.content.ContextCompat
+import com.fittrack.app.R
+import com.fittrack.app.util.MotionHelper
 import java.util.Locale
 
 class WorkoutStatsBarChartView @JvmOverloads constructor(
@@ -14,27 +19,37 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
 
     private val barData = mutableListOf<Pair<String, Float>>()
     private var metricUnit = "phút"
+    private var animProgress = 1f
+    private var chartAnimator: ValueAnimator? = null
+
+    private fun dp(v: Float): Float = v * resources.displayMetrics.density
+    private fun sp(v: Float): Float = v * resources.displayMetrics.scaledDensity
+
+    private val primaryColor = ContextCompat.getColor(context, R.color.primary)
+    private val primaryDark = ContextCompat.getColor(context, R.color.primary_variant)
+    private val blueColor = ContextCompat.getColor(context, R.color.primary_blue)
+    private val blueDark = ContextCompat.getColor(context, R.color.primary_blue_dark)
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
 
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#64748B")
-        textSize = 24f
+        color = ContextCompat.getColor(context, R.color.chart_label)
+        textSize = sp(10.5f)
         textAlign = Paint.Align.CENTER
     }
 
     private val valTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0F172A")
-        textSize = 22f
+        color = ContextCompat.getColor(context, R.color.chart_value)
+        textSize = sp(10f)
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
     private val emptyStatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#94A3B8")
-        textSize = 30f
+        color = ContextCompat.getColor(context, R.color.text_muted)
+        textSize = sp(12f)
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
@@ -43,7 +58,27 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
         barData.clear()
         barData.addAll(bars)
         metricUnit = unit
-        invalidate()
+        chartAnimator?.cancel()
+        if (bars.any { it.second > 0f } && MotionHelper.isMotionEnabled()) {
+            animProgress = 0f
+            chartAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 440L
+                interpolator = DecelerateInterpolator()
+                addUpdateListener {
+                    animProgress = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            animProgress = 1f
+            invalidate()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        chartAnimator?.cancel()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -57,16 +92,16 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
             canvas.drawText(
                 "Chưa có dữ liệu buổi tập trong 12 tuần qua",
                 w / 2f,
-                h / 2f + 10f,
+                h / 2f + dp(4f),
                 emptyStatePaint
             )
             return
         }
 
-        val paddingLeft = 30f
-        val paddingRight = 30f
-        val paddingTop = 40f
-        val paddingBottom = 45f
+        val paddingLeft = dp(12f)
+        val paddingRight = dp(12f)
+        val paddingTop = dp(18f)
+        val paddingBottom = dp(20f)
 
         val plotW = w - paddingLeft - paddingRight
         val plotH = h - paddingTop - paddingBottom
@@ -74,21 +109,22 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
         val maxVal = maxOf(1f, barData.maxOf { it.second })
         val count = barData.size
         val slotW = plotW / count
-        val barW = maxOf(8f, slotW * 0.45f)
+        val barW = maxOf(dp(5f), slotW * 0.45f)
+        val corner = dp(3f)
 
         for (i in barData.indices) {
             val (label, value) = barData[i]
             val centerX = paddingLeft + i * slotW + slotW / 2f
 
-            val normalizedH = (value / maxVal) * plotH
-            val barTop = paddingTop + (plotH - normalizedH)
+            val normalizedH = (value / maxVal) * plotH * animProgress
             val barBottom = paddingTop + plotH
+            val barTop = barBottom - normalizedH
 
-            // Bar Shader: Cyan to Primary Blue
+            val isPeak = value == maxVal
             barPaint.shader = LinearGradient(
                 centerX, barTop, centerX, barBottom,
-                if (value == maxVal) Color.parseColor("#38BDF8") else Color.parseColor("#2563EB"),
-                Color.parseColor("#1D4ED8"),
+                if (isPeak) primaryColor else blueColor,
+                if (isPeak) primaryDark else blueDark,
                 Shader.TileMode.CLAMP
             )
 
@@ -98,10 +134,9 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
                 centerX + barW / 2f,
                 barBottom
             )
-            canvas.drawRoundRect(rect, 6f, 6f, barPaint)
+            canvas.drawRoundRect(rect, corner, corner, barPaint)
 
-            // Value text above bar if value > 0
-            if (value > 0f) {
+            if (value > 0f && animProgress > 0.75f) {
                 val formattedVal = if (value >= 1000f) {
                     String.format(Locale.US, "%.1fk", value / 1000f)
                 } else if (value >= 100f) {
@@ -109,12 +144,10 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
                 } else {
                     String.format(Locale.US, "%.0f", value)
                 }
-                canvas.drawText(formattedVal, centerX, barTop - 10f, valTextPaint)
+                canvas.drawText(formattedVal, centerX, barTop - dp(4f), valTextPaint)
             }
 
-            // Week label below bar
-            canvas.drawText(label, centerX, h - 10f, labelPaint)
+            canvas.drawText(label, centerX, h - dp(4f), labelPaint)
         }
     }
 }
-

@@ -24,6 +24,12 @@ class LogMetricsModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalLogMetricsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
+        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnSaveMetrics)
 
         binding.btnCloseMetrics.setOnClickListener { finish() }
         binding.rootContainer.setOnClickListener { finish() }
@@ -88,6 +94,11 @@ class LogMetricsModalActivity : AppCompatActivity() {
                     )
                 }
                 if (res.isSuccessful) {
+                    session.pushNotification(
+                        title = "Đã cập nhật chỉ số cơ thể",
+                        message = "Cân nặng hiện tại: $weightStr kg",
+                        category = "metrics"
+                    )
                     val resultIntent = Intent().apply {
                         putExtra("SAVED_WEIGHT", weightStr)
                         if (heightStr.isNotEmpty()) putExtra("SAVED_HEIGHT", heightStr)

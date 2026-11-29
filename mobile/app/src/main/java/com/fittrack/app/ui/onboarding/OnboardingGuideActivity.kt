@@ -16,6 +16,10 @@ class OnboardingGuideActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingGuideBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardGuided, binding.cardBuildOwn, binding.btnContinue
+        )
 
         updateSelectionUI()
 
