@@ -18,6 +18,10 @@ class OnboardingGoalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingGoalBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardBuildMuscle, binding.cardGainStrength, binding.cardFatLoss, binding.btnContinue
+        )
 
         session = SessionManager.getInstance(this)
         selectedGoal = session.obGoal

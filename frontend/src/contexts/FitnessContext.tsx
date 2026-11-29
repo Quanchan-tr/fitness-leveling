@@ -284,7 +284,6 @@ interface FitnessContextType {
   schedule: DaySchedule[];
   assignRoutineToDay: (dayOfWeek: WeekDayVi, routineId: string) => void;
   removeRoutineFromDay: (dayOfWeek: WeekDayVi, routineId?: string) => void;
-  updateDayStatus: (dayOfWeek: WeekDayVi, status: ScheduleStatus) => void;
   applyWeeklySchedule: (newSchedule: DaySchedule[], createdRoutines?: RoutineItem[]) => void;
   todaySchedule: DaySchedule;
 
@@ -293,6 +292,7 @@ interface FitnessContextType {
   startWorkout: (routine: RoutineItem) => void;
   pauseWorkout: () => void;
   resumeWorkoutTimer: () => void;
+  setCurrentExerciseIndex: (index: number) => void;
   completeSet: (
     exerciseIndex: number,
     setIndex: number,
@@ -326,6 +326,7 @@ interface FitnessContextType {
   }) => void;
   toggleLikePost: (postId: string) => void;
   addComment: (postId: string, text: string) => void;
+  fetchPostComments: (postId: string) => Promise<void>;
   athletes: SuggestedAthlete[];
   toggleFollowAthlete: (athleteId: string) => void;
 
@@ -857,6 +858,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
               createdAt: new Date(p.created_at).toLocaleDateString('vi-VN'),
               likesCount: p.likes_count || 0,
               isLiked: Boolean(p.is_liked),
+              commentsCount: Number(p.comments_count || 0),
               comments: [],
               tags: ['FITTRACK'],
             }));
@@ -968,9 +970,10 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Exercise Handlers
   // ----------------------------------------------------
   const addCustomExercise = useCallback((newEx: Omit<Exercise, 'id'>): Exercise => {
+    const localId = `custom-ex-${Date.now()}`;
     const created: Exercise = {
       ...newEx,
-      id: `custom-ex-${Date.now()}`,
+      id: localId,
       targetMuscles: Array.isArray(newEx.targetMuscles) && newEx.targetMuscles.length > 0
         ? newEx.targetMuscles
         : ['chest'],
@@ -988,6 +991,60 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       return next;
     });
+
+    // Map muscle group & difficulty to StoreExerciseRequest enum values
+    const rawMuscle = (created.targetMuscles[0] || 'chest').toLowerCase();
+    const muscleGroup =
+      rawMuscle.includes('chest')
+        ? 'chest'
+        : rawMuscle.includes('back') || rawMuscle.includes('lat') || rawMuscle.includes('trap')
+        ? 'back'
+        : rawMuscle.includes('leg') || rawMuscle.includes('quad') || rawMuscle.includes('ham') || rawMuscle.includes('glute') || rawMuscle.includes('calf')
+        ? 'legs'
+        : rawMuscle.includes('abs') || rawMuscle.includes('core') || rawMuscle.includes('oblique')
+        ? 'core'
+        : 'full_body';
+    const rawDifficulty = (created as Exercise & { difficulty?: string }).difficulty;
+    const difficulty =
+      rawDifficulty === 'beginner' || rawDifficulty === 'advanced'
+        ? rawDifficulty
+        : 'intermediate';
+
+    apiRequest<{ data?: { id?: string } }>('/exercises', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: created.name,
+        description: created.description || created.instructions?.[0] || created.name,
+        muscle_group: muscleGroup,
+        equipment: String(created.equipment || 'bodyweight').slice(0, 50),
+        difficulty,
+      }),
+    })
+      .then((res) => {
+        const serverId = res?.data?.id;
+        if (!serverId) return;
+        setExercises((prev) =>
+          prev.map((ex) => (ex.id === localId ? { ...ex, id: serverId } : ex))
+        );
+        if (typeof window !== 'undefined') {
+          try {
+            const saved = localStorage.getItem('fittrack_custom_exercises');
+            if (saved) {
+              const parsed = JSON.parse(saved);
+              if (Array.isArray(parsed)) {
+                localStorage.setItem(
+                  'fittrack_custom_exercises',
+                  JSON.stringify(
+                    parsed.map((ex: any) => (ex.id === localId ? { ...ex, id: serverId } : ex))
+                  )
+                );
+              }
+            }
+          } catch (e) {}
+        }
+      })
+      .catch(() => {});
+
     return created;
   }, []);
 
@@ -1234,12 +1291,6 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   }, []);
 
-  const updateDayStatus = useCallback((dayOfWeek: WeekDayVi, status: ScheduleStatus) => {
-    setSchedule((prev) =>
-      prev.map((day) => (day.dayOfWeek === dayOfWeek ? { ...day, status } : day))
-    );
-  }, []);
-
   const applyWeeklySchedule = useCallback(
     (newSchedule: DaySchedule[], createdRoutines?: RoutineItem[]) => {
       if (createdRoutines && createdRoutines.length > 0) {
@@ -1301,9 +1352,10 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveWorkout(session);
 
     // Update today's schedule status to 'in_progress'
+    const todayLabel = getTodayDayOfWeekVi();
     setSchedule((prev) =>
       prev.map((day) =>
-        day.dayOfWeek === 'Chủ nhật' ? { ...day, status: 'in_progress', assignedRoutine: routine } : day
+        day.dayOfWeek === todayLabel ? { ...day, status: 'in_progress', assignedRoutine: routine } : day
       )
     );
   }, []);
@@ -1314,6 +1366,14 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const resumeWorkoutTimer = useCallback(() => {
     setActiveWorkout((prev) => (prev ? { ...prev, isPaused: false } : null));
+  }, []);
+
+  const setCurrentExerciseIndex = useCallback((index: number) => {
+    setActiveWorkout((prev) => {
+      if (!prev || prev.exercises.length === 0) return prev;
+      const clamped = Math.max(0, Math.min(index, prev.exercises.length - 1));
+      return { ...prev, currentExerciseIndex: clamped };
+    });
   }, []);
 
   const completeSet = useCallback(
@@ -1768,7 +1828,15 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         createdAt: 'Vừa xong',
       };
       setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p))
+        prev.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                comments: [...p.comments, newComment],
+                commentsCount: Math.max(p.comments.length, p.commentsCount ?? 0) + 1,
+              }
+            : p
+        )
       );
 
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId)) {
@@ -1780,6 +1848,33 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     [profile]
   );
+
+  const fetchPostComments = useCallback(async (postId: string) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId)) {
+      return;
+    }
+    try {
+      const res = await apiRequest<{ data: any[] }>(`/community/posts/${postId}/comments`);
+      if (res?.data && Array.isArray(res.data)) {
+        const mapped: CommunityComment[] = res.data.map((c: any) => ({
+          id: String(c.id),
+          authorName: c.user?.name || 'Vận động viên',
+          authorAvatar: c.user?.avatar_url || DEFAULT_AVATAR,
+          text: c.content || '',
+          createdAt: c.created_at ? new Date(c.created_at).toLocaleDateString('vi-VN') : 'Vừa xong',
+        }));
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId
+              ? { ...p, comments: mapped, commentsCount: mapped.length }
+              : p
+          )
+        );
+      }
+    } catch {
+      // keep existing local comments on error
+    }
+  }, []);
 
   const toggleFollowAthlete = useCallback((athleteId: string) => {
     let delta = 0;
@@ -1829,13 +1924,16 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateProfile = useCallback((updated: Partial<UserFitnessProfile>) => {
     setProfile((prev) => {
       const next = { ...prev, ...updated };
-      if (updated.avatar && typeof window !== 'undefined') {
+      if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem('fittrack_profile_avatar', updated.avatar);
+          if (updated.avatar) {
+            localStorage.setItem('fittrack_profile_avatar', updated.avatar);
+          }
           const savedUser = localStorage.getItem('fittrack_auth_user');
           if (savedUser) {
             const parsed = JSON.parse(savedUser);
-            parsed.avatarUrl = updated.avatar;
+            if (updated.name) parsed.name = updated.name;
+            if (updated.avatar) parsed.avatarUrl = updated.avatar;
             localStorage.setItem('fittrack_auth_user', JSON.stringify(parsed));
           }
         } catch (e) {
@@ -1844,6 +1942,31 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       return next;
     });
+
+    const payload: Record<string, unknown> = {};
+    if (updated.name?.trim()) {
+      payload.name = updated.name.trim().slice(0, 100);
+    }
+    if (updated.avatar && updated.avatar.length <= 500) {
+      payload.avatar_url = updated.avatar;
+    }
+    if (updated.goal) {
+      const g = updated.goal.toLowerCase();
+      if (g === 'lose_weight' || g.includes('giảm') || g.includes('fat') || g.includes('cut')) {
+        payload.goal = 'lose_weight';
+      } else if (g === 'gain_muscle' || g.includes('tăng') || g.includes('muscle') || g.includes('bulk')) {
+        payload.goal = 'gain_muscle';
+      } else if (g === 'maintain' || g.includes('duy trì') || g.includes('giữ')) {
+        payload.goal = 'maintain';
+      }
+    }
+
+    if (Object.keys(payload).length > 0) {
+      apiRequest('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
   }, []);
 
   return (
@@ -1865,13 +1988,13 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         schedule,
         assignRoutineToDay,
         removeRoutineFromDay,
-        updateDayStatus,
         applyWeeklySchedule,
         todaySchedule,
         activeWorkout,
         startWorkout,
         pauseWorkout,
         resumeWorkoutTimer,
+        setCurrentExerciseIndex,
         completeSet,
         updateSet,
         adjustRestTimer,
@@ -1889,6 +2012,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         createPost,
         toggleLikePost,
         addComment,
+        fetchPostComments,
         athletes,
         toggleFollowAthlete,
         profile,

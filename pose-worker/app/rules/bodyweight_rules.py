@@ -767,6 +767,3 @@ BODYWEIGHT_RULES: Dict[str, BasePoseRule] = {
     "jumping_jack": JumpingJackRule(),
     "mountain_climber": MountainClimberRule(),
 }
-
-# Alias for backwards compatibility
-REP_RULES: Dict[str, BasePoseRule] = dict(BODYWEIGHT_RULES)

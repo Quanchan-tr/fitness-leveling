@@ -16,7 +16,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/red_beanie.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#B91C1C', secondary: '#F59E0B' },
     coversCrown: true,
   },
@@ -32,7 +31,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/straw_hat.glb',
     unlockType: 'LEVEL',
     unlockValue: 5,
-    fitcoinPrice: 150,
     colors: { primary: '#FDE047', secondary: '#DC2626' },
     coversCrown: true,
   },
@@ -48,7 +46,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/witch_hat.glb',
     unlockType: 'LEVEL',
     unlockValue: 15,
-    fitcoinPrice: 400,
     colors: { primary: '#1E1B4B', secondary: '#F59E0B' },
     coversCrown: true,
   },
@@ -64,7 +61,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/fur_cap.glb',
     unlockType: 'STREAK',
     unlockValue: 7,
-    fitcoinPrice: 250,
     colors: { primary: '#78350F', secondary: '#FEF3C7' },
     coversCrown: true,
   },
@@ -80,7 +76,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/athletic_cap.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#0F172A', secondary: '#FF5722' },
     coversCrown: true,
   },
@@ -97,7 +92,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/retro_headband.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#EC4899', secondary: '#06B6D4' },
     coversCrown: false,
   },
@@ -113,7 +107,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/cyber_headphones.glb',
     unlockType: 'LEVEL',
     unlockValue: 9,
-    fitcoinPrice: 280,
     colors: { primary: '#09090B', secondary: '#06B6D4' },
     coversCrown: false,
   },
@@ -129,7 +122,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/solar_crown.glb',
     unlockType: 'LEVEL',
     unlockValue: 24,
-    fitcoinPrice: 1200,
     colors: { primary: '#F59E0B', secondary: '#FEF08A' },
     coversCrown: false,
   },
@@ -147,7 +139,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/bucket_hat.glb',
     unlockType: 'LEVEL',
     unlockValue: 8,
-    fitcoinPrice: 200,
     colors: { primary: '#166534', secondary: '#FDE047' },
     coversCrown: true,
   },
@@ -163,7 +154,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/ninja_headband.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 550,
     colors: { primary: '#312E81', secondary: '#C7D2FE' },
     coversCrown: false,
   },
@@ -179,7 +169,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/headwear/valkyrie_helm.glb',
     unlockType: 'LEVEL',
     unlockValue: 35,
-    fitcoinPrice: 1600,
     colors: { primary: '#06B6D4', secondary: '#A855F7' },
     coversCrown: true,
   },
@@ -198,7 +187,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/male_spiky.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#78350F', secondary: '#5A2E12' },
   },
   {
@@ -213,7 +201,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/male_undercut.glb',
     unlockType: 'LEVEL',
     unlockValue: 10,
-    fitcoinPrice: 200,
     colors: { primary: '#18181B', secondary: '#27272A' },
   },
   {
@@ -228,7 +215,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/male_messy_curls.glb',
     unlockType: 'LEVEL',
     unlockValue: 14,
-    fitcoinPrice: 320,
     colors: { primary: '#451A03', secondary: '#78350F' },
   },
   {
@@ -243,7 +229,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/male_samurai_bun.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 450,
     colors: { primary: '#18181B', secondary: '#F59E0B' },
   },
   {
@@ -258,7 +243,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/male_buzz_cut.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#27272A', secondary: '#3F3F46' },
   },
   // Nữ
@@ -274,7 +258,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/female_braids.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#592D14', secondary: '#FBBF24' },
   },
   {
@@ -289,7 +272,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/female_ponytail.glb',
     unlockType: 'LEVEL',
     unlockValue: 8,
-    fitcoinPrice: 180,
     colors: { primary: '#1C1917', secondary: '#FF5722' },
   },
   {
@@ -304,7 +286,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/female_bob_cut.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#3B0764', secondary: '#581C87' },
   },
   {
@@ -319,7 +300,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/female_wavy_long.glb',
     unlockType: 'LEVEL',
     unlockValue: 16,
-    fitcoinPrice: 380,
     colors: { primary: '#7C2D12', secondary: '#9A3412' },
   },
   {
@@ -334,7 +314,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/female_twin_buns.glb',
     unlockType: 'LEVEL',
     unlockValue: 12,
-    fitcoinPrice: 260,
     colors: { primary: '#BE185D', secondary: '#F472B6' },
   },
 
@@ -351,7 +330,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/saiyan_flame.glb',
     unlockType: 'LEVEL',
     unlockValue: 30,
-    fitcoinPrice: 1500,
     colors: { primary: '#FDE047', secondary: '#EA580C' },
   },
   {
@@ -366,7 +344,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/frost_hair.glb',
     unlockType: 'LEVEL',
     unlockValue: 20,
-    fitcoinPrice: 650,
     colors: { primary: '#38BDF8', secondary: '#E0F2FE' },
   },
   {
@@ -381,7 +358,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/hair/layer_drift.glb',
     unlockType: 'LEVEL',
     unlockValue: 10,
-    fitcoinPrice: 280,
     colors: { primary: '#9333EA', secondary: '#3B82F6' },
   },
   // =========================================================================
@@ -399,7 +375,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/orange_plaid.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#EA580C', secondary: '#06B6D4' },
   },
   {
@@ -414,7 +389,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/teal_shirt.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#0D9488', secondary: '#115E59' },
   },
   {
@@ -429,7 +403,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/leather_coat.glb',
     unlockType: 'LEVEL',
     unlockValue: 20,
-    fitcoinPrice: 800,
     colors: { primary: '#451A03', secondary: '#78350F' },
   },
   {
@@ -444,7 +417,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/female_tunic.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#1E3A5F', secondary: '#DC2626' },
   },
   {
@@ -459,7 +431,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/gothic_top.glb',
     unlockType: 'LEVEL',
     unlockValue: 12,
-    fitcoinPrice: 300,
     colors: { primary: '#18181B', secondary: '#DC2626' },
   },
   {
@@ -474,7 +445,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/mage_robe.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 650,
     colors: { primary: '#1E3A8A', secondary: '#E2E8F0', accent: '#38BDF8' },
   },
   // --- New Concept Tops ---
@@ -490,7 +460,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/calisthenics_top.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#27272A', secondary: '#F4F4F5' },
   },
   {
@@ -505,7 +474,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/techwear_jacket.glb',
     unlockType: 'LEVEL',
     unlockValue: 11,
-    fitcoinPrice: 350,
     colors: { primary: '#18181B', secondary: '#3F3F46' },
   },
   {
@@ -520,7 +488,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/cyber_grid_hoodie.glb',
     unlockType: 'LEVEL',
     unlockValue: 14,
-    fitcoinPrice: 420,
     colors: { primary: '#09090B', secondary: '#06B6D4' },
   },
   {
@@ -535,7 +502,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/shinobi_tunic.glb',
     unlockType: 'LEVEL',
     unlockValue: 17,
-    fitcoinPrice: 650,
     colors: { primary: '#18022B', secondary: '#7C3AED' },
   },
   {
@@ -550,7 +516,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/mecha_exorig.glb',
     unlockType: 'LEVEL',
     unlockValue: 19,
-    fitcoinPrice: 750,
     colors: { primary: '#18181B', secondary: '#EAB308' },
   },
   {
@@ -565,7 +530,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/glitch_void_suit.glb',
     unlockType: 'LEVEL',
     unlockValue: 22,
-    fitcoinPrice: 1100,
     colors: { primary: '#020617', secondary: '#06B6D4', accent: '#A855F7' },
   },
   {
@@ -580,7 +544,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/tops/solar_armor.glb',
     unlockType: 'LEVEL',
     unlockValue: 25,
-    fitcoinPrice: 1500,
     colors: { primary: '#F59E0B', secondary: '#FFFFFF', accent: '#FEF08A' },
   },
 
@@ -597,7 +560,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/top/oversize_hoodie.glb',
     unlockType: 'LEVEL',
     unlockValue: 10,
-    fitcoinPrice: 320,
     colors: { primary: '#18181B', secondary: '#FF5722' },
   },
   {
@@ -612,7 +574,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/top/polo_navy.glb',
     unlockType: 'LEVEL',
     unlockValue: 20,
-    fitcoinPrice: 600,
     colors: { primary: '#1E3A8A', secondary: '#FFFFFF' },
   },
   {
@@ -627,7 +588,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/top/plasma_armor.glb',
     unlockType: 'LEVEL',
     unlockValue: 38,
-    fitcoinPrice: 1750,
     colors: { primary: '#0284C7', secondary: '#F43F5E' },
   },
   // =========================================================================
@@ -645,7 +605,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/blue_jeans.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#1E293B', secondary: '#334155' },
   },
   {
@@ -660,7 +619,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/brown_cargo.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#3E2723', secondary: '#292524' },
   },
   {
@@ -675,7 +633,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/blue_skirt.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#1E3A5F', secondary: '#F8FAFC' },
   },
   {
@@ -690,7 +647,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/female_leggings.glb',
     unlockType: 'STREAK',
     unlockValue: 5,
-    fitcoinPrice: 190,
     colors: { primary: '#09090B', secondary: '#FF5722' },
   },
   {
@@ -705,7 +661,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/calisthenics_shorts.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#18181B', secondary: '#E4E4E7' },
   },
   {
@@ -720,7 +675,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/techwear_pants.glb',
     unlockType: 'LEVEL',
     unlockValue: 12,
-    fitcoinPrice: 320,
     colors: { primary: '#18181B', secondary: '#52525B' },
   },
   // --- New Additional Bottoms ---
@@ -736,7 +690,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/cargo_tactical.glb',
     unlockType: 'LEVEL',
     unlockValue: 15,
-    fitcoinPrice: 360,
     colors: { primary: '#365314', secondary: '#1A2E05' },
   },
   {
@@ -751,7 +704,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/track_pants.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#1E293B', secondary: '#FFFFFF' },
   },
   {
@@ -766,7 +718,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/denim_shorts.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#0284C7', secondary: '#E0F2FE' },
   },
   {
@@ -781,7 +732,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottoms/cyber_glitch_pants.glb',
     unlockType: 'LEVEL',
     unlockValue: 24,
-    fitcoinPrice: 1200,
     colors: { primary: '#020617', secondary: '#06B6D4' },
   },
 
@@ -798,7 +748,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottom/runner_shorts.glb',
     unlockType: 'LEVEL',
     unlockValue: 7,
-    fitcoinPrice: 220,
     colors: { primary: '#0D9488', secondary: '#CCFBF1' },
   },
   {
@@ -813,7 +762,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottom/plasma_tights.glb',
     unlockType: 'LEVEL',
     unlockValue: 38,
-    fitcoinPrice: 1400,
     colors: { primary: '#EC4899', secondary: '#06B6D4' },
   },
   {
@@ -828,7 +776,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/bottom/ninja_pants.glb',
     unlockType: 'LEVEL',
     unlockValue: 16,
-    fitcoinPrice: 500,
     colors: { primary: '#1E1B4B', secondary: '#6366F1' },
   },
   // =========================================================================
@@ -846,7 +793,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/combat_boots.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#09090B', secondary: '#713F12' },
   },
   {
@@ -861,7 +807,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/red_sneakers.glb',
     unlockType: 'LEVEL',
     unlockValue: 6,
-    fitcoinPrice: 280,
     colors: { primary: '#DC2626', secondary: '#FFFFFF' },
   },
   {
@@ -876,7 +821,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/leather_boots.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#451A03', secondary: '#EAB308' },
   },
   {
@@ -891,7 +835,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/winter_boots.glb',
     unlockType: 'LEVEL',
     unlockValue: 9,
-    fitcoinPrice: 320,
     colors: { primary: '#D4A373', secondary: '#FEF3C7' },
   },
   {
@@ -906,7 +849,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/retro_runners.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#F43F5E', secondary: '#06B6D4' },
   },
   {
@@ -921,7 +863,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/mecha_boots.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 550,
     colors: { primary: '#18181B', secondary: '#EAB308' },
   },
   // --- New Additional Shoes ---
@@ -937,7 +878,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/pro_powerlifters.glb',
     unlockType: 'LEVEL',
     unlockValue: 13,
-    fitcoinPrice: 380,
     colors: { primary: '#18181B', secondary: '#DC2626' },
   },
   {
@@ -952,7 +892,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/cyber_high_tops.glb',
     unlockType: 'LEVEL',
     unlockValue: 16,
-    fitcoinPrice: 480,
     colors: { primary: '#09090B', secondary: '#06B6D4' },
   },
   {
@@ -967,7 +906,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/sandals_gladiator.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#78350F', secondary: '#EAB308' },
   },
   {
@@ -982,7 +920,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/golden_titan_boots.glb',
     unlockType: 'LEVEL',
     unlockValue: 26,
-    fitcoinPrice: 1400,
     colors: { primary: '#F59E0B', secondary: '#FFFFFF' },
   },
 
@@ -999,7 +936,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/canvas_white.glb',
     unlockType: 'LEVEL',
     unlockValue: 5,
-    fitcoinPrice: 180,
     colors: { primary: '#F8FAFC', secondary: '#94A3B8' },
   },
   {
@@ -1014,7 +950,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/trekking_boots.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 580,
     colors: { primary: '#78350F', secondary: '#B45309' },
   },
   {
@@ -1029,7 +964,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/shoes/maglev_boots.glb',
     unlockType: 'LEVEL',
     unlockValue: 36,
-    fitcoinPrice: 1650,
     colors: { primary: '#06B6D4', secondary: '#7C3AED' },
   },
   // =========================================================================
@@ -1047,7 +981,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/retro_glasses.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#1E293B', secondary: '#93C5FD' },
   },
   {
@@ -1062,7 +995,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/wrist_wraps.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#FF5722', secondary: '#0F172A' },
   },
   {
@@ -1077,7 +1009,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/red_scarf.glb',
     unlockType: 'LEVEL',
     unlockValue: 8,
-    fitcoinPrice: 160,
     colors: { primary: '#DC2626', secondary: '#991B1B' },
   },
   {
@@ -1092,7 +1023,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/oni_mask.glb',
     unlockType: 'LEVEL',
     unlockValue: 16,
-    fitcoinPrice: 500,
     colors: { primary: '#991B1B', secondary: '#F8FAFC' },
   },
   // --- New Additional Accessories ---
@@ -1108,7 +1038,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/cyber_visor.glb',
     unlockType: 'LEVEL',
     unlockValue: 10,
-    fitcoinPrice: 280,
     colors: { primary: '#06B6D4', secondary: '#0891B2' },
   },
   {
@@ -1123,7 +1052,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/lifting_belt.glb',
     unlockType: 'LEVEL',
     unlockValue: 11,
-    fitcoinPrice: 320,
     colors: { primary: '#18181B', secondary: '#E2E8F0' },
   },
   {
@@ -1138,7 +1066,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/smart_watch.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#09090B', secondary: '#10B981' },
   },
   {
@@ -1153,7 +1080,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/tactical_backpack.glb',
     unlockType: 'LEVEL',
     unlockValue: 17,
-    fitcoinPrice: 480,
     colors: { primary: '#27272A', secondary: '#84CC16' },
   },
   {
@@ -1168,7 +1094,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/gold_necklace.glb',
     unlockType: 'LEVEL',
     unlockValue: 22,
-    fitcoinPrice: 900,
     colors: { primary: '#F59E0B', secondary: '#FEF08A' },
   },
 
@@ -1185,7 +1110,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/ninja_mask.glb',
     unlockType: 'LEVEL',
     unlockValue: 9,
-    fitcoinPrice: 210,
     colors: { primary: '#18181B', secondary: '#E11D48' },
   },
   {
@@ -1200,7 +1124,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/holo_shield.glb',
     unlockType: 'LEVEL',
     unlockValue: 24,
-    fitcoinPrice: 720,
     colors: { primary: '#06B6D4', secondary: '#EC4899' },
   },
   {
@@ -1215,7 +1138,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/accessories/gold_headphones.glb',
     unlockType: 'LEVEL',
     unlockValue: 34,
-    fitcoinPrice: 1550,
     colors: { primary: '#F59E0B', secondary: '#18181B' },
   },
   // =========================================================================
@@ -1233,7 +1155,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/angel_wings.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#FFFFFF', secondary: '#FDE047' },
   },
   {
@@ -1248,7 +1169,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/shadow_wings.glb',
     unlockType: 'LEVEL',
     unlockValue: 15,
-    fitcoinPrice: 600,
     colors: { primary: '#4C1D95', secondary: '#A855F7' },
   },
   {
@@ -1263,7 +1183,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/sparkles_aura.glb',
     unlockType: 'DEFAULT',
     unlockValue: 0,
-    fitcoinPrice: 0,
     colors: { primary: '#38BDF8', secondary: '#FBBF24' },
   },
   {
@@ -1278,7 +1197,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/shinobi_smoke.glb',
     unlockType: 'LEVEL',
     unlockValue: 18,
-    fitcoinPrice: 700,
     colors: { primary: '#6B21A8', secondary: '#18022B' },
   },
   {
@@ -1293,7 +1211,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/glitch_singularity.glb',
     unlockType: 'LEVEL',
     unlockValue: 23,
-    fitcoinPrice: 1300,
     colors: { primary: '#06B6D4', secondary: '#A855F7' },
   },
   {
@@ -1308,7 +1225,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/solar_flame_aura.glb',
     unlockType: 'LEVEL',
     unlockValue: 26,
-    fitcoinPrice: 1800,
     colors: { primary: '#F59E0B', secondary: '#EF4444' },
   },
   {
@@ -1323,7 +1239,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/purple_lightning.glb',
     unlockType: 'LEVEL',
     unlockValue: 12,
-    fitcoinPrice: 400,
     colors: { primary: '#A855F7', secondary: '#67E8F9' },
   },
   {
@@ -1338,7 +1253,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/fairy_wings.glb',
     unlockType: 'LEVEL',
     unlockValue: 25,
-    fitcoinPrice: 850,
     colors: { primary: '#F43F5E', secondary: '#FDE047' },
   },
   {
@@ -1353,7 +1267,6 @@ export const STARTER_AVATAR_CATALOG: AvatarItem[] = [
     meshUrl: '/assets/avatar/special/cosmic_supernova.glb',
     unlockType: 'LEVEL',
     unlockValue: 48,
-    fitcoinPrice: 2500,
     colors: { primary: '#8B5CF6', secondary: '#F97316' },
   },
 ];

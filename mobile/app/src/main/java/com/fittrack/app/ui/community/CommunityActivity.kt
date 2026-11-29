@@ -32,7 +32,9 @@ import com.fittrack.app.databinding.ActivityCommunityBinding
 import com.fittrack.app.databinding.ItemCommunityPostBinding
 import com.fittrack.app.ui.BottomNavTab
 import com.fittrack.app.ui.setupBottomNav
+import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,7 +67,7 @@ class CommunityActivity : AppCompatActivity() {
             binding.layoutPreviewImage.visibility = View.VISIBLE
             binding.layoutPreviewVideo.visibility = View.GONE
             binding.ivPreviewImage.setImageURI(it)
-            Toast.makeText(this, "✓ Đã chọn ảnh từ thiết bị!", Toast.LENGTH_SHORT).show()
+            Snackbar.make(binding.root, "Đã chọn ảnh từ thiết bị", Snackbar.LENGTH_SHORT).show()
         }
     }
 
@@ -77,8 +79,8 @@ class CommunityActivity : AppCompatActivity() {
             binding.layoutPreviewVideo.visibility = View.VISIBLE
             binding.layoutPreviewImage.visibility = View.GONE
             val fileName = it.lastPathSegment ?: "video.mp4"
-            binding.tvVideoFilename.text = "🎥 $fileName"
-            Toast.makeText(this, "✓ Đã chọn video từ thiết bị!", Toast.LENGTH_SHORT).show()
+            binding.tvVideoFilename.text = fileName
+            Snackbar.make(binding.root, "Đã chọn video từ thiết bị", Snackbar.LENGTH_SHORT).show()
         }
     }
 
@@ -539,7 +541,7 @@ class CommunityActivity : AppCompatActivity() {
                                     )
                                 }
                                 if (res.isSuccessful) {
-                                    Toast.makeText(this@CommunityActivity, "✓ Đã gửi bình luận!", Toast.LENGTH_SHORT).show()
+                                    Snackbar.make(binding.root, "Đã gửi bình luận", Snackbar.LENGTH_SHORT).show()
                                     fetchCommunityFeed()
                                 }
                             } catch (_: Exception) {
@@ -600,7 +602,10 @@ class CommunityActivity : AppCompatActivity() {
                     )
                 )
 
-                itemBinding.btnLike.setOnClickListener { onLikeClick(post) }
+                itemBinding.btnLike.setOnClickListener {
+                    MotionHelper.pop(itemBinding.ivLike, 1.25f)
+                    onLikeClick(post)
+                }
                 itemBinding.btnComment.setOnClickListener { onCommentClick(post) }
                 itemBinding.btnShare.setOnClickListener { onShareClick(post) }
             }

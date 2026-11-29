@@ -18,6 +18,10 @@ class OnboardingExperienceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingExperienceBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardBeginner, binding.cardIntermediate, binding.cardAdvanced, binding.btnContinue
+        )
 
         session = SessionManager.getInstance(this)
         selectedExperience = session.obExperience

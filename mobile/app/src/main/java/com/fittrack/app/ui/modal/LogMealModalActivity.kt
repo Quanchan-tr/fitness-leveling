@@ -41,6 +41,11 @@ class LogMealModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalLogMealBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
 
         foodRepository = FoodRepository.getInstance(this)
 

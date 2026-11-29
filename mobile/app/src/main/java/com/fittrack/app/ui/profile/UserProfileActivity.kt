@@ -68,7 +68,7 @@ class UserProfileActivity : AppCompatActivity() {
     private fun bindUserData() {
         binding.tvProfileName.text = session.userName
         binding.btnBadgesLinkLv.text = "Cấp ${session.userLevel}"
-        binding.btnBadgesLinkStreak.text = "🔥 ${session.userStreak} ngày streak"
+        binding.btnBadgesLinkStreak.text = "Chuỗi ${session.userStreak} ngày"
         binding.tvPostsCounter.text = "${userPosts.size} bài viết"
         binding.tvWorkoutsCount.text = session.userTotalWorkouts.toString()
         binding.tvFollowersCount.text = session.userFollowersCount.toString()

@@ -22,10 +22,5 @@ class OtpVerification extends Model
     protected $casts = [
         'expires_at' => 'datetime',
     ];
-
-    public function isExpired(): bool
-    {
-        return $this->expires_at->isPast();
-    }
 }
 

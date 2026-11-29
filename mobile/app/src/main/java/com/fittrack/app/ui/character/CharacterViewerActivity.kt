@@ -23,6 +23,31 @@ class CharacterViewerActivity : AppCompatActivity() {
         binding = ActivityCharacterViewerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        val topBase = com.fittrack.app.util.WindowInsetsHelper.dpToPx(this, 16f)
+        val bottomBase = com.fittrack.app.util.WindowInsetsHelper.dpToPx(this, 20f)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val topInset = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.statusBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            ).top
+            val navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            (binding.btnBack.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let {
+                it.topMargin = topBase + topInset
+                binding.btnBack.layoutParams = it
+            }
+            (binding.layoutViewerControls.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let {
+                it.bottomMargin = bottomBase + navBottom
+                binding.layoutViewerControls.layoutParams = it
+            }
+            insets
+        }
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.btnBack,
+            binding.btnToggleRotate,
+            binding.btnZoomToggle
+        )
+
         setupWebView()
         setupListeners()
     }

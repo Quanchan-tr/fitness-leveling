@@ -329,13 +329,23 @@ export default function MetricsPage() {
   const totalWeightDelta = parseFloat((data.body.weight - initialWeight).toFixed(1));
   const totalFatDelta = parseFloat((currentBodyFat - initialFat).toFixed(1));
 
-  // Gauge Positions for symmetric cards
+  // Ideal weight range computed from user's real height (BMI 18.5 – 24.9)
+  const idealWeightRange = useMemo(() => {
+    const heightM = Math.max(1.0, userHeight / 100);
+    const minIdeal = parseFloat((18.5 * heightM * heightM).toFixed(1));
+    const maxIdeal = parseFloat((24.9 * heightM * heightM).toFixed(1));
+    return { minIdeal, maxIdeal };
+  }, [userHeight]);
+
+  // Gauge Positions for symmetric cards (maps [minIdeal..maxIdeal] onto [25%..75%] to align with the 4-col bar)
   const weightGaugePercent = useMemo(() => {
-    const minW = 50;
-    const maxW = 85;
+    const { minIdeal, maxIdeal } = idealWeightRange;
+    const span = Math.max(1, maxIdeal - minIdeal);
+    const minW = minIdeal - span * 0.5;
+    const maxW = maxIdeal + span * 0.5;
     const clamped = Math.max(minW, Math.min(maxW, data.body.weight));
     return Math.round(((clamped - minW) / (maxW - minW)) * 100);
-  }, [data.body.weight]);
+  }, [data.body.weight, idealWeightRange]);
 
   const fatGaugePercent = useMemo(() => {
     const minF = 6;
@@ -511,9 +521,9 @@ export default function MetricsPage() {
               <div className="mt-3.5 space-y-1.5">
                 <div className="relative pt-1.5 pb-1">
                   <div className="grid grid-cols-4 gap-1 h-2 rounded-full overflow-hidden bg-slate-100">
-                    <div className="bg-amber-300 rounded-l" title="Dưới chuẩn (< 56.7kg)" />
-                    <div className="col-span-2 bg-emerald-500" title="Cân đối chuẩn (56.7 – 76.3kg)" />
-                    <div className="bg-orange-400 rounded-r" title="Thừa cân (> 76.3kg)" />
+                    <div className="bg-amber-300 rounded-l" title={`Dưới chuẩn (< ${idealWeightRange.minIdeal}kg)`} />
+                    <div className="col-span-2 bg-emerald-500" title={`Cân đối chuẩn (${idealWeightRange.minIdeal} – ${idealWeightRange.maxIdeal}kg)`} />
+                    <div className="bg-orange-400 rounded-r" title={`Thừa cân (> ${idealWeightRange.maxIdeal}kg)`} />
                   </div>
 
                   <div

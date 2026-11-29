@@ -26,6 +26,9 @@
 
         <!-- CheckBox Component Style -->
         <item name="checkboxStyle">@style/Widget.FitTrack.CheckBox</item>
+
+        <!-- Native Activity Transitions -->
+        <item name="android:windowAnimationStyle">@style/Animation.FitTrack.Activity</item>
     </style>
 
     <!-- Standard Dialog Theme (Dark Mode) -->
@@ -37,13 +40,13 @@
         <item name="android:textColorPrimary">@color/text_primary</item>
     </style>
 
-    <!-- Modal Activity Theme (Dark Mode) -->
+    <!-- Modal Activity Theme (Dark Mode Bottom Sheet) -->
     <style name="Theme.FitTrack.Modal" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
-        <item name="android:statusBarColor">#99000000</item>
-        <item name="android:navigationBarColor">#99000000</item>
+        <item name="android:windowAnimationStyle">@style/Animation.FitTrack.ModalSheet</item>
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:navigationBarColor">@color/transparent</item>
     </style>
 </resources>

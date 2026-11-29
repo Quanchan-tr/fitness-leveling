@@ -18,7 +18,6 @@ export type ItemRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
 export type UnlockType =
   | 'DEFAULT'
   | 'LEVEL'
-  | 'FITCOIN'
   | 'STREAK'
   | 'TOTAL_REPS'
   | 'CALORIES';
@@ -36,7 +35,6 @@ export interface AvatarItem {
   iconUrl?: string;
   unlockType: UnlockType;
   unlockValue: number;
-  fitcoinPrice?: number | null;
   /** Primary / secondary display colors for preview thumbnail */
   colors?: {
     primary: string;

@@ -22,6 +22,12 @@ class BadgesAchievementsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityBadgesAchievementsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            binding.bottomNavigation.root
+        )
 
         session = SessionManager.getInstance(this)
 

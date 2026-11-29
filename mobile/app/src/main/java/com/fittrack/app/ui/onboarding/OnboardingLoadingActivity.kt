@@ -23,6 +23,7 @@ class OnboardingLoadingActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingLoadingBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
 
         val session = SessionManager.getInstance(this)
 

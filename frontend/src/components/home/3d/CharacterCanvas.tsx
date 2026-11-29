@@ -3,7 +3,6 @@
 import React, { Suspense, useState, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CharacterOutfit } from './Character';
 import { ModularVoxelCharacter } from '@/components/character/ModularVoxelCharacter';
 import { CharacterGender, EquippedMap } from '@/types/avatar.types';
 
@@ -11,7 +10,6 @@ interface CharacterCanvasProps {
   level?: number;
   gender?: CharacterGender;
   equipped?: EquippedMap;
-  outfit?: CharacterOutfit;
   autoRotate?: boolean;
   onClickCharacter?: () => void;
 }

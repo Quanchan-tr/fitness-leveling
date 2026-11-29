@@ -28,6 +28,12 @@ class AiPoseCoachActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAiPoseCoachBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            binding.bottomNavigation.root
+        )
 
         setupInteractions()
         setupBottomNav()

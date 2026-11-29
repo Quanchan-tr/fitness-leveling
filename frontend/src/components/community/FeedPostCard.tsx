@@ -31,11 +31,13 @@ interface FeedPostCardProps {
 }
 
 export const FeedPostCard: React.FC<FeedPostCardProps> = ({ post }) => {
-  const { toggleLikePost, addComment, cloneRoutine, folders, createFolder } = useFitness();
+  const { toggleLikePost, addComment, fetchPostComments, cloneRoutine, folders, createFolder } = useFitness();
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [hasLoadedComments, setHasLoadedComments] = useState(false);
   const [commentInput, setCommentInput] = useState('');
   const [clonedSuccess, setClonedSuccess] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -91,8 +93,22 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({ post }) => {
     }
   };
 
+  const handleToggleComments = async () => {
+    const nextOpen = !isCommentsOpen;
+    setIsCommentsOpen(nextOpen);
+    if (nextOpen && !hasLoadedComments) {
+      setIsLoadingComments(true);
+      try {
+        await fetchPostComments(post.id);
+      } finally {
+        setHasLoadedComments(true);
+        setIsLoadingComments(false);
+      }
+    }
+  };
+
   return (
-    <article className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden select-none space-y-4 p-5">
+    <article id={post.id} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden select-none space-y-4 p-5">
       {/* 1. Header (Author Avatar, Name, Level Badge, Post Time) */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -367,11 +383,11 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({ post }) => {
           {/* Comments Button */}
           <button
             type="button"
-            onClick={() => setIsCommentsOpen(!isCommentsOpen)}
+            onClick={handleToggleComments}
             className="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold transition-colors cursor-pointer"
           >
             <MessageCircle className="w-4 h-4 text-slate-500" />
-            <span className="tabular-nums">{post.comments.length}</span>
+            <span className="tabular-nums">{Math.max(post.comments.length, post.commentsCount ?? 0)}</span>
             <span className="hidden sm:inline">bình luận</span>
           </button>
         </div>
@@ -415,7 +431,13 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({ post }) => {
               </div>
             ))}
 
-            {post.comments.length === 0 && (
+            {isLoadingComments && post.comments.length === 0 && (
+              <div className="text-center py-4 text-xs text-slate-400">
+                Đang tải bình luận...
+              </div>
+            )}
+
+            {!isLoadingComments && post.comments.length === 0 && (
               <div className="text-center py-4 text-xs text-slate-400">
                 Chưa có bình luận nào. Hãy là người đầu tiên để lại ý kiến!
               </div>

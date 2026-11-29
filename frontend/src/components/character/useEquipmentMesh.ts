@@ -14,6 +14,10 @@ interface UseEquipmentMeshResult {
 const glbCache = new Map<string, THREE.Object3D>();
 const failedUrls = new Set<string>();
 
+// ponytail: local /assets/avatar/*.glb files are not bundled in frontend/public yet;
+// flip to true once real .glb assets are deployed to avoid 404 network spam.
+const ENABLE_LOCAL_AVATAR_GLB = false;
+
 /**
  * Safely loads external GLB modular mesh if available;
  * Falls back immediately if missing so procedural voxel geometry renders seamlessly.
@@ -24,7 +28,11 @@ export function useEquipmentMesh(url?: string): UseEquipmentMeshResult {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!url || failedUrls.has(url)) {
+    if (
+      !url ||
+      (!ENABLE_LOCAL_AVATAR_GLB && url.startsWith('/assets/avatar/')) ||
+      failedUrls.has(url)
+    ) {
       setScene(null);
       setHasGlb(false);
       setIsLoading(false);

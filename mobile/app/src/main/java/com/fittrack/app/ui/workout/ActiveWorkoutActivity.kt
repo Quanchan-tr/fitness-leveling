@@ -1,17 +1,17 @@
 package com.fittrack.app.ui.workout
 
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
+import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -20,7 +20,11 @@ import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityActiveWorkoutBinding
 import com.fittrack.app.ui.modal.AiCalibrationModalActivity
 import com.fittrack.app.ui.modal.WorkoutSummaryModalActivity
+import com.fittrack.app.util.MotionHelper
+import com.fittrack.app.util.RestAlarmPlayer
+import com.fittrack.app.util.WindowInsetsHelper
 import com.fittrack.app.util.loadUrl
+import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 
 data class ActiveWorkoutSet(
@@ -138,8 +142,24 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityActiveWorkoutBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            binding.layoutBottomActions
+        )
 
         session = SessionManager.getInstance(this)
+        restTimeSeconds = session.defaultRestSeconds
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    confirmExit()
+                }
+            }
+        )
 
         // Mark active workout session
         session.isWorkoutActive = true
@@ -259,7 +279,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         if (index < workoutExercises.size - 1) {
             binding.btnNextExercise.text = "Chuyển sang bài tiếp theo"
         } else {
-            binding.btnNextExercise.text = "✓ Hoàn thành buổi tập"
+            binding.btnNextExercise.text = "Hoàn thành buổi tập"
         }
     }
 
@@ -299,17 +319,55 @@ class ActiveWorkoutActivity : AppCompatActivity() {
 
     private fun setupTimer() {
         updateTimerDisplay(restTimeSeconds)
+        binding.pbRestCountdown.progress = 0
+
+        MotionHelper.attachPressScale(
+            binding.btnRestMinus15,
+            binding.btnRestPlus15,
+            binding.btnTriggerRest,
+            binding.btnStopRestAlarm,
+            binding.btnExtendRest30,
+            binding.btnNextExercise
+        )
 
         binding.tvRestTimer.setOnClickListener {
             showRestDurationPicker()
         }
 
+        binding.btnRestMinus15.setOnClickListener {
+            adjustRestSeconds(-15)
+        }
+
+        binding.btnRestPlus15.setOnClickListener {
+            adjustRestSeconds(15)
+        }
+
         binding.btnTriggerRest.setOnClickListener {
+            dismissRestAlarmBanner()
             if (isTimerRunning) {
                 stopRestTimer()
             } else {
                 startRestTimer(restTimeSeconds)
             }
+        }
+
+        binding.btnStopRestAlarm.setOnClickListener {
+            dismissRestAlarmBanner()
+        }
+
+        binding.btnExtendRest30.setOnClickListener {
+            dismissRestAlarmBanner()
+            startRestTimer(30)
+        }
+    }
+
+    private fun adjustRestSeconds(delta: Int) {
+        dismissRestAlarmBanner()
+        restTimeSeconds = (restTimeSeconds + delta).coerceIn(15, 300)
+        if (isTimerRunning) {
+            startRestTimer(restTimeSeconds)
+        } else {
+            updateTimerDisplay(restTimeSeconds)
         }
     }
 
@@ -318,12 +376,12 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         val seconds = arrayOf(30, 60, 90, 120, 180)
 
         AlertDialog.Builder(this)
-            .setTitle("⏱️ Chọn thời gian nghỉ giữa hiệp")
+            .setTitle("Chọn thời gian nghỉ giữa hiệp")
             .setItems(options) { _, which ->
                 restTimeSeconds = seconds[which]
                 stopRestTimer()
                 updateTimerDisplay(restTimeSeconds)
-                Toast.makeText(this, "Đã chỉnh thời gian nghỉ: ${options[which]}", Toast.LENGTH_SHORT).show()
+                Snackbar.make(binding.root, "Đã chỉnh thời gian nghỉ: ${options[which]}", Snackbar.LENGTH_SHORT).show()
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -332,64 +390,89 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     private fun updateTimerDisplay(totalSeconds: Int) {
         val m = totalSeconds / 60
         val s = totalSeconds % 60
-        binding.tvRestTimer.text = String.format("%02d:%02d", m, s)
+        binding.tvRestTimer.text = String.format(java.util.Locale.US, "%02d:%02d", m, s)
     }
 
     private fun startRestTimer(seconds: Int) {
         stopRestTimer()
+        dismissRestAlarmBanner()
         isTimerRunning = true
         binding.btnTriggerRest.text = "Dừng nghỉ"
+        val totalMs = (seconds * 1000L).coerceAtLeast(1000L)
+        binding.pbRestCountdown.progress = 1000
 
-        restTimer = object : CountDownTimer((seconds * 1000).toLong(), 1000) {
+        restTimer = object : CountDownTimer(totalMs, 250) {
             override fun onTick(millisUntilFinished: Long) {
-                val secLeft = (millisUntilFinished / 1000).toInt()
+                val secLeft = ((millisUntilFinished + 999) / 1000).toInt()
                 updateTimerDisplay(secLeft)
+                val progress = ((millisUntilFinished.toFloat() / totalMs) * 1000f).toInt().coerceIn(0, 1000)
+                binding.pbRestCountdown.progress = progress
             }
 
             override fun onFinish() {
                 isTimerRunning = false
+                binding.pbRestCountdown.progress = 0
                 updateTimerDisplay(restTimeSeconds)
                 binding.btnTriggerRest.text = "Bắt đầu nghỉ"
-
-                // Play notification tone
-                try {
-                    val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
-                    toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 700)
-                } catch (_: Exception) {}
-
-                Toast.makeText(this@ActiveWorkoutActivity, "🔔 Hết thời gian nghỉ! Sẵn sàng hiệp tiếp theo!", Toast.LENGTH_LONG).show()
+                showRestAlarmBanner()
+                RestAlarmPlayer.startAlarm(this@ActiveWorkoutActivity) {
+                    runOnUiThread { dismissRestAlarmBanner() }
+                }
             }
         }.start()
+    }
+
+    private fun showRestAlarmBanner() {
+        binding.cardRestAlarmBanner.visibility = View.VISIBLE
+        if (MotionHelper.isMotionEnabled()) {
+            binding.cardRestAlarmBanner.alpha = 0f
+            binding.cardRestAlarmBanner.animate().alpha(1f).setDuration(180L).start()
+            MotionHelper.pop(binding.ivAlarmRinging, 1.25f)
+        }
+    }
+
+    private fun dismissRestAlarmBanner() {
+        RestAlarmPlayer.stopAlarm()
+        binding.cardRestAlarmBanner.visibility = View.GONE
     }
 
     private fun stopRestTimer() {
         restTimer?.cancel()
         restTimer = null
         isTimerRunning = false
+        dismissRestAlarmBanner()
+        binding.pbRestCountdown.progress = 0
         binding.btnTriggerRest.text = "Bắt đầu nghỉ"
         updateTimerDisplay(restTimeSeconds)
     }
 
     private fun renderSets() {
         binding.llSetsContainer.removeAllViews()
-        val inflater = layoutInflater
+        val padV = WindowInsetsHelper.dpToPx(this, 10f)
+        val padH = WindowInsetsHelper.dpToPx(this, 8f)
+        val rowMarginTop = WindowInsetsHelper.dpToPx(this, 8f)
+        val setColWidth = WindowInsetsHelper.dpToPx(this, 44f)
+        val checkSize = WindowInsetsHelper.dpToPx(this, 42f)
 
-        setsList.forEachIndexed { index, setItem ->
+        setsList.forEach { setItem ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 12, 0, 12)
-                setBackgroundColor(if (setItem.isCompleted) Color.parseColor("#ECFDF5") else Color.parseColor("#F8FAFC"))
+                setPadding(padH, padV, padH, padV)
+                background = ContextCompat.getDrawable(
+                    this@ActiveWorkoutActivity,
+                    if (setItem.isCompleted) R.drawable.bg_set_row_completed else R.drawable.bg_set_row_default
+                )
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    topMargin = 8
+                    topMargin = rowMarginTop
                 }
             }
 
             val tvSetNum = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(setColWidth, LinearLayout.LayoutParams.WRAP_CONTENT)
                 gravity = Gravity.CENTER
                 text = "${setItem.setNum}"
                 textSize = 14f
@@ -400,6 +483,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             val tvWeight = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 gravity = Gravity.CENTER
+                minHeight = checkSize
                 text = "${setItem.weightKg} kg"
                 textSize = 14f
                 setTextColor(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_dark))
@@ -411,6 +495,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             val tvReps = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 gravity = Gravity.CENTER
+                minHeight = checkSize
                 text = "${setItem.reps} reps"
                 textSize = 14f
                 setTextColor(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_dark))
@@ -419,27 +504,33 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                 }
             }
 
-            val btnDone = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(140, LinearLayout.LayoutParams.WRAP_CONTENT)
-                gravity = Gravity.CENTER
-                textSize = 18f
-                typeface = Typeface.DEFAULT_BOLD
+            val btnDone = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(checkSize, checkSize)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                val p = WindowInsetsHelper.dpToPx(this@ActiveWorkoutActivity, 9f)
+                setPadding(p, p, p, p)
+                contentDescription = "Hoàn thành hiệp ${setItem.setNum}"
 
                 if (setItem.isCompleted) {
-                    text = "✓"
-                    setTextColor(Color.parseColor("#10B981"))
+                    setImageResource(R.drawable.ic_check_solid)
+                    setColorFilter(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.success))
                 } else {
-                    text = "○"
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setImageResource(R.drawable.ic_check)
+                    setColorFilter(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_muted))
                 }
 
-                setOnClickListener {
+                setOnClickListener { view ->
                     setItem.isCompleted = !setItem.isCompleted
                     if (setItem.isCompleted) {
                         startRestTimer(restTimeSeconds)
-                        Toast.makeText(this@ActiveWorkoutActivity, "✓ Đã hoàn thành Hiệp ${setItem.setNum}! Bắt đầu đếm ngược ${restTimeSeconds}s", Toast.LENGTH_SHORT).show()
+                        Snackbar.make(
+                            binding.root,
+                            "Hoàn thành Hiệp ${setItem.setNum} • Nghỉ ${restTimeSeconds}s",
+                            Snackbar.LENGTH_SHORT
+                        ).show()
                     }
                     renderSets()
+                    MotionHelper.pop(view)
                 }
             }
 
@@ -487,6 +578,9 @@ class ActiveWorkoutActivity : AppCompatActivity() {
 
     private fun renderSteps(steps: List<String>) {
         binding.llActiveInstructionsContainer.removeAllViews()
+        val marginTopPx = WindowInsetsHelper.dpToPx(this, 10f)
+        val badgeSizePx = WindowInsetsHelper.dpToPx(this, 24f)
+        val badgeRightPx = WindowInsetsHelper.dpToPx(this, 10f)
         steps.forEachIndexed { index, stepText ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -494,19 +588,19 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    topMargin = 12
+                    topMargin = marginTopPx
                 }
             }
 
             val numBadge = TextView(this).apply {
                 text = "${index + 1}"
-                setTextColor(Color.WHITE)
-                textSize = 11f
+                setTextColor(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.white))
+                textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
-                background = ContextCompat.getDrawable(this@ActiveWorkoutActivity, R.drawable.bg_primary_button)
-                layoutParams = LinearLayout.LayoutParams(54, 54).apply {
-                    rightMargin = 16
+                background = ContextCompat.getDrawable(this@ActiveWorkoutActivity, R.drawable.bg_badge_level)
+                layoutParams = LinearLayout.LayoutParams(badgeSizePx, badgeSizePx).apply {
+                    rightMargin = badgeRightPx
                 }
             }
 
@@ -567,10 +661,5 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopRestTimer()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        confirmExit()
     }
 }

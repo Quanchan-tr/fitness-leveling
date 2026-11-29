@@ -43,11 +43,7 @@
         android:id="@+id/verifyEmailFragment"
         android:name="com.fittrack.app.ui.auth.VerifyEmailFragment"
         android:label="VerifyEmail"
-        tools:layout="@layout/activity_verify_email">
-        <action
-            android:id="@+id/action_verifyEmailFragment_to_signUpFragment"
-            app:destination="@id/signUpFragment" />
-    </fragment>
+        tools:layout="@layout/activity_verify_email" />
 
     <!-- Forgot Password Destination -->
     <fragment

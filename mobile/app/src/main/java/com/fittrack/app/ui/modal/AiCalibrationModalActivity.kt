@@ -14,6 +14,12 @@ class AiCalibrationModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalAiCalibrationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
+        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnStartAi)
 
         setupListeners()
     }

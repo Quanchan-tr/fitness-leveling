@@ -56,6 +56,7 @@ export default function LiveWorkoutPlayerPage() {
     activeWorkout,
     completeSet,
     updateSet,
+    setCurrentExerciseIndex,
     adjustRestTimer,
     pauseRestTimer,
     resumeRestTimer,
@@ -424,10 +425,11 @@ export default function LiveWorkoutPlayerPage() {
         {/* Exercise Switcher Navigation Tabs */}
         <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-2 shadow-2xs">
           <button
+            type="button"
             disabled={currentExerciseIdx === 0}
             onClick={() => {
               if (currentExerciseIdx > 0) {
-                // manual switch
+                setCurrentExerciseIndex(currentExerciseIdx - 1);
               }
             }}
             className="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
@@ -441,14 +443,16 @@ export default function LiveWorkoutPlayerPage() {
               const allDone = item.sets.every((s) => s.isCompleted);
 
               return (
-                <div
+                <button
+                  type="button"
                   key={`pill-${idx}`}
-                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center gap-1.5 ${
+                  onClick={() => setCurrentExerciseIndex(idx)}
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
                     isCurrent
                       ? 'bg-slate-900 text-white shadow-xs'
                       : allDone
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
                   {allDone && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -456,16 +460,17 @@ export default function LiveWorkoutPlayerPage() {
                   <span className="opacity-70 font-normal">
                     ({item.sets.filter((s) => s.isCompleted).length}/{item.sets.length})
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
 
           <button
+            type="button"
             disabled={currentExerciseIdx >= totalExercises - 1}
             onClick={() => {
               if (currentExerciseIdx < totalExercises - 1) {
-                // manual switch
+                setCurrentExerciseIndex(currentExerciseIdx + 1);
               }
             }}
             className="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"

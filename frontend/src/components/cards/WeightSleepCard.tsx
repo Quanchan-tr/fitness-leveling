@@ -9,7 +9,6 @@ interface WeightSleepCardProps {
   sleepLastNight?: { hours: number; minutes: number };
   onUpdateWeight?: (weightKg: number) => void;
   onUpdateSleep?: (hours: number, minutes: number) => void;
-  onOpenBodyMetrics?: () => void;
 }
 
 export const WeightSleepCard: React.FC<WeightSleepCardProps> = ({
@@ -17,7 +16,6 @@ export const WeightSleepCard: React.FC<WeightSleepCardProps> = ({
   sleepLastNight = { hours: 0, minutes: 0 },
   onUpdateWeight,
   onUpdateSleep,
-  onOpenBodyMetrics,
 }) => {
   const [isEditingWeight, setIsEditingWeight] = useState(false);
   const [weightInput, setWeightInput] = useState('');

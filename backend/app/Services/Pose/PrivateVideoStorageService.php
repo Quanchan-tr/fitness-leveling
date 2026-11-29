@@ -47,16 +47,6 @@ class PrivateVideoStorageService
     }
 
     /**
-     * Delete a video file from the private disk.
-     */
-    public function delete(string $relativePath): void
-    {
-        if (Storage::disk(self::DISK)->exists($relativePath)) {
-            Storage::disk(self::DISK)->delete($relativePath);
-        }
-    }
-
-    /**
      * Resolve the absolute filesystem path for use by the Python CV Worker.
      *
      * The Python worker reads files directly from the shared Docker volume,
@@ -77,13 +67,5 @@ class PrivateVideoStorageService
         $absolutePath = $this->absolutePath($relativePath);
 
         return hash_file('sha256', $absolutePath) ?: '';
-    }
-
-    /**
-     * Check whether a video file exists on the private disk.
-     */
-    public function exists(string $relativePath): bool
-    {
-        return Storage::disk(self::DISK)->exists($relativePath);
     }
 }

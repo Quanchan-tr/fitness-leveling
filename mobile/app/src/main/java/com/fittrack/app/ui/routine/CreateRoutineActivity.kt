@@ -23,7 +23,6 @@ import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.RoutineExerciseLocal
-import com.fittrack.app.data.models.RoutineFolderLocal
 import com.fittrack.app.data.models.RoutineSetLocal
 import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager

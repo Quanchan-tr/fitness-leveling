@@ -172,24 +172,24 @@
 
     <!-- 001. Dashboard -->
     <string name="dashboard_app_title">FitTrack</string>
-    <string name="dashboard_command_center">NÂNG CẤP BẢN THÂN MỖI NGÀY</string>
-    <string name="dashboard_streak">1 ngày</string>
-    <string name="dashboard_enter_workout_cta">Vào buổi tập ngay</string>
-    <string name="dashboard_user_name">Quan Tran</string>
-    <string name="dashboard_user_level">Lv. 12</string>
+    <string name="dashboard_command_center">Luyện tập mỗi ngày</string>
+    <string name="dashboard_streak">0 ngày</string>
+    <string name="dashboard_enter_workout_cta">Bắt đầu buổi tập</string>
+    <string name="dashboard_user_name">Hội viên FitTrack</string>
+    <string name="dashboard_user_level">Cấp 1</string>
     <string name="dashboard_rotate_avatar">Xoay</string>
     <string name="dashboard_outfit_avatar">Trang phục</string>
-    <string name="dashboard_avatar_subtitle">Hero 3D Avatar • Mục tiêu Tăng cơ</string>
+    <string name="dashboard_avatar_subtitle">Mô hình 3D cơ thể</string>
     <string name="dashboard_level_progress_title">Tiến trình cấp độ</string>
-    <string name="dashboard_level_xp_value">640 / 1.000 XP (64%)</string>
-    <string name="dashboard_today_focus_title">TIÊU ĐIỂM BUỔI TẬP HÔM NAY</string>
-    <string name="dashboard_workout_name">Ngực &amp; Tay Sau Cắt Nét</string>
+    <string name="dashboard_level_xp_value">0 / 200 XP</string>
+    <string name="dashboard_today_focus_title">Buổi tập hôm nay</string>
+    <string name="dashboard_workout_name">Chưa có lịch tập</string>
     <string name="dashboard_status_ready">Sẵn sàng</string>
-    <string name="dashboard_workout_exercises_count">3 bài tập</string>
+    <string name="dashboard_workout_exercises_count">0 bài tập</string>
     <string name="dashboard_workout_duration">~45 phút</string>
-    <string name="dashboard_exercise_1_tag">BÀI 1</string>
-    <string name="dashboard_exercise_2_tag">BÀI 2</string>
-    <string name="dashboard_exercise_3_tag">BÀI 3</string>
+    <string name="dashboard_exercise_1_tag">Bài 1</string>
+    <string name="dashboard_exercise_2_tag">Bài 2</string>
+    <string name="dashboard_exercise_3_tag">Bài 3</string>
     <string name="ex_1_title">Barbell Bench Press</string>
     <string name="ex_1_desc">4 sets • 8 reps (80kg)</string>
     <string name="ex_2_title">Incline Dumbbell Press</string>
@@ -203,7 +203,7 @@
     <string name="btn_create_routine">+ Tạo Routine</string>
     <string name="workouts_weekly_schedule_title">Lịch biểu luyện tập tuần này</string>
     <string name="workouts_status_legend">Đã tập  •  Hôm nay  •  Nghỉ</string>
-    <string name="workouts_drag_hint">⠿ Kéo thả Routine từ thư viện vào ngày tập để xếp lịch</string>
+    <string name="workouts_drag_hint">Nhấn giữ để sắp xếp lịch tập trong tuần</string>
     <string name="day_mon">T2</string>
     <string name="day_tue">T3</string>
     <string name="day_wed">T4</string>
@@ -237,15 +237,15 @@
     <string name="btn_log_metrics">＋ Ghi số đo</string>
     <string name="tab_body_metrics">Chỉ số cơ thể</string>
     <string name="tab_nutrition_shortcut">Dinh dưỡng</string>
-    <string name="metric_weight_label">CÂN NẶNG</string>
-    <string name="metric_weight_val">68.4 kg</string>
-    <string name="metric_weight_diff">↓ -1.2 kg</string>
-    <string name="metric_bmi_label">CHỈ SỐ BMI</string>
-    <string name="metric_bmi_val">22.3</string>
-    <string name="metric_bmi_desc">Chuẩn vóc dáng</string>
-    <string name="metric_fat_label">TỶ LỆ MỠ</string>
-    <string name="metric_fat_val">15.2%</string>
-    <string name="metric_fat_diff">↓ -0.8%</string>
+    <string name="metric_weight_label">Cân nặng</string>
+    <string name="metric_weight_val">-- kg</string>
+    <string name="metric_weight_diff">Chưa có đối chiếu</string>
+    <string name="metric_bmi_label">Chỉ số BMI</string>
+    <string name="metric_bmi_val">--</string>
+    <string name="metric_bmi_desc">Chưa đo</string>
+    <string name="metric_fat_label">Tỷ lệ mỡ</string>
+    <string name="metric_fat_val">--%</string>
+    <string name="metric_fat_diff">Chưa có đối chiếu</string>
     <string name="metric_trend_chart_title">Biểu đồ xu hướng cân nặng &amp; mỡ (12 tuần)</string>
     <string name="metric_trend_chart_desc">Giảm đều từ 69.8kg xuống 68.4kg • Tỷ lệ mỡ giảm 1.8%</string>
     <string name="metric_chart_placeholder">BIỂU ĐỒ TIẾN TRÌNH 12 TUẦN</string>
@@ -285,20 +285,20 @@
     <!-- 007. User Profile -->
     <string name="profile_title">Hồ sơ cá nhân</string>
     <string name="profile_subtitle">Thống kê cấp độ &amp; Lịch sử tập luyện</string>
-    <string name="profile_level_title">Lv. 12 Chiến binh</string>
-    <string name="profile_stats">42 BUỔI TẬP    154 NGƯỜI THEO DÕI    88 ĐANG THEO DÕI</string>
-    <string name="btn_edit_profile">Chỉnh sửa hồ sơ cá nhân</string>
-    <string name="profile_progress_title">Thống kê tiến trình tập (12 tuần gần nhất)</string>
-    <string name="profile_progress_desc">Hoàn thành 42/48 buổi tập dự kiến • Đạt 87.5% mục tiêu</string>
+    <string name="profile_level_title">Cấp 1 • Hội viên</string>
+    <string name="profile_stats">0 buổi tập    0 người theo dõi    0 đang theo dõi</string>
+    <string name="btn_edit_profile">Chỉnh sửa hồ sơ</string>
+    <string name="profile_progress_title">Thống kê tiến trình tập (12 tuần)</string>
+    <string name="profile_progress_desc">Chưa có buổi tập được ghi nhận</string>
 
     <!-- 008. Routine Detail -->
-    <string name="routine_detail_title">Chi tiết giáo án</string>
-    <string name="routine_today_tag">GIÁO ÁN HÔM NAY</string>
-    <string name="routine_push_day_title">Push Day - Ngực &amp; Tay Sau Cắt Nét</string>
-    <string name="routine_push_day_stats">60 Phút • 5 Bài tập • Khối lượng ~2.800 kg</string>
-    <string name="btn_start_workout_now">Bắt đầu buổi tập ngay</string>
-    <string name="routine_ai_coach_tip">Gợi ý từ AI Coach: Hôm nay hãy tập trung vào bài Barbell Bench Press đầu tiên để tối ưu sức mạnh bộc phát. Nghỉ đủ 90 giây giữa các hiệp nặng.</string>
-    <string name="routine_exercise_list_header">DANH SÁCH BÀI TẬP (5 BÀI)</string>
+    <string name="routine_detail_title">Chi tiết lịch tập</string>
+    <string name="routine_today_tag">Lịch hôm nay</string>
+    <string name="routine_push_day_title">Push Day - Ngực &amp; Tay Sau</string>
+    <string name="routine_push_day_stats">60 Phút • 5 Bài tập</string>
+    <string name="btn_start_workout_now">Bắt đầu buổi tập</string>
+    <string name="routine_ai_coach_tip">Gợi ý: Tập trung vào bài chính đầu buổi để tối ưu sức mạnh. Nghỉ 60–90 giây giữa các hiệp.</string>
+    <string name="routine_exercise_list_header">Danh sách bài tập</string>
     <string name="routine_ex1_name">Barbell Bench Press</string>
     <string name="routine_ex1_desc">4 sets • 8-10 reps • Rest 90s</string>
     <string name="routine_ex2_name">Incline Dumbbell Press</string>
@@ -501,41 +501,41 @@
 
     <!-- Figma Mobile Redesign Additional Strings -->
     <!-- Dashboard -->
-    <string name="dashboard_enter_workout_banner">Vào buổi tập ngay  ➔</string>
-    <string name="dashboard_hint_rest">💡 Gợi ý: Nghỉ 90s giữa các hiệp nặng</string>
-    <string name="dashboard_energy_title">🔥 Năng lượng &amp; Calo</string>
+    <string name="dashboard_enter_workout_banner">Bắt đầu buổi tập</string>
+    <string name="dashboard_hint_rest">Gợi ý: Nghỉ 90s giữa các hiệp nặng</string>
+    <string name="dashboard_energy_title">Dinh dưỡng đã nạp</string>
     <string name="dashboard_energy_val">0 kcal</string>
-    <string name="dashboard_energy_target">Mục tiêu 2,400 (Còn 600)</string>
-    <string name="dashboard_water_title">💧 Nước uống &amp; Vận động</string>
-    <string name="dashboard_water_val">0.0L / 2.0L (0%)</string>
-    <string name="dashboard_water_add_250">+250ml</string>
-    <string name="dashboard_water_add_500">+500ml</string>
-    <string name="dashboard_daily_quest_banner">Nhiệm vụ hôm nay: 2/3 hoàn thành (+150 XP)</string>
-    <string name="dashboard_daily_quest_action">Xem ➔</string>
+    <string name="dashboard_energy_target">Mục tiêu: 2.200 kcal</string>
+    <string name="dashboard_water_title">Nước uống hôm nay</string>
+    <string name="dashboard_water_val">0.0L / 2.5L</string>
+    <string name="dashboard_water_add_250">+250 ml</string>
+    <string name="dashboard_water_add_500">+500 ml</string>
+    <string name="dashboard_daily_quest_banner">Nhiệm vụ hàng ngày</string>
+    <string name="dashboard_daily_quest_action">Xem</string>
 
     <!-- Workouts -->
-    <string name="workouts_ai_planner_title">✨ AI Workout Planner</string>
+    <string name="workouts_ai_planner_title">AI Workout Planner</string>
     <string name="workouts_ai_planner_desc">Tự động sinh lịch tập thông minh dựa trên mục tiêu, thể lực &amp; thời gian của bạn</string>
-    <string name="workouts_ai_planner_cta">Tạo lịch AI ➔</string>
+    <string name="workouts_ai_planner_cta">Tạo lịch AI</string>
     <string name="workouts_action_add_calendar">Thêm vào lịch</string>
     <string name="workouts_action_edit">Chỉnh sửa</string>
     <string name="workouts_action_delete">Xóa lịch tập</string>
-    <string name="workouts_drag_routine_hint">⠿ Kéo thả Lịch tập từ thư viện vào ngày tập để xếp lịch</string>
-    <string name="workouts_today_scheduled_routine">Lịch hôm nay: Ngực &amp; Tay Sau Cắt Nét (3 bài)</string>
-    <string name="workouts_today_scheduled_ex">• Barbell Bench Press  • Incline DB  • Dips Triceps</string>
+    <string name="workouts_drag_routine_hint">Chọn ngày trong tuần để gắn lịch tập</string>
+    <string name="workouts_today_scheduled_routine">Lịch hôm nay</string>
+    <string name="workouts_today_scheduled_ex">Chưa có bài tập được chọn</string>
     <string name="workouts_btn_detail">Chi tiết</string>
     <string name="workouts_collection_title">Thư mục bài tập</string>
-    <string name="workouts_collection_sub">4 lịch tập • 3 thư mục</string>
-    <string name="workouts_drag_to_cal">⠿ Kéo vào lịch</string>
-    <string name="workouts_view_routine_detail_action">Xem chi tiết lịch tập &amp; kỹ thuật tập ➔</string>
+    <string name="workouts_collection_sub">Lịch tập của bạn</string>
+    <string name="workouts_drag_to_cal">Xếp lịch</string>
+    <string name="workouts_view_routine_detail_action">Xem chi tiết lịch tập</string>
     <string name="workouts_routine_pull_title">Lưng Xô &amp; Bắp Tay Trước</string>
     <string name="workouts_routine_pull_stats">3 bài tập  •  8 hiệp  •  40 phút</string>
     <string name="workouts_routine_pull_ex1">Conventional Deadlift (Kéo đòn)\n3 sets × 6 reps</string>
     <string name="workouts_routine_pull_ex2">Lat Pulldown (Kéo xô máy cáp)\n3 sets × 10 reps</string>
     <string name="workouts_routine_pull_ex3">Barbell Biceps Curl (Cuốn tay trước)\n2 sets × 12 reps</string>
-    <string name="workouts_ai_pose_banner_title">AI Pose Coach • Sửa form &amp; Đếm rep Camera</string>
-    <string name="workouts_ai_pose_banner_desc">Kiểm tra kỹ thuật tự động 99% chuẩn trước buổi tập</string>
-    <string name="workouts_ai_pose_banner_cta">Mở ➔</string>
+    <string name="workouts_ai_pose_banner_title">AI Pose Coach • Sửa form &amp; Đếm rep</string>
+    <string name="workouts_ai_pose_banner_desc">Kiểm tra tư thế bằng camera theo thời gian thực</string>
+    <string name="workouts_ai_pose_banner_cta">Mở</string>
 
     <!-- Body Metrics -->
     <string name="metrics_circumference_title">Số đo vòng cơ thể chi tiết:</string>
@@ -569,23 +569,23 @@
     <string name="nutrition_combo_3">Combo Giảm Mỡ Tối Đa: Cá hồi nướng 160g + Salad mè</string>
 
     <!-- Community -->
-    <string name="community_post_2_user">Minh Anh  [Lv. 8] • 1 giờ trước</string>
-    <string name="community_post_2_content" formatted="false">Duy trì chuỗi ngày streak liên tục rồi mọi người ơi! Cảm giác cơ thể nhẹ và săn chắc hơn hẳn.</string>
-    <string name="community_post_2_tag">🔥 Chuỗi ngày streak</string>
-    <string name="community_post_reactions_figma">❤️ 42 Thích   💬 8 Bình luận   🔗 Chia sẻ</string>
+    <string name="community_post_2_user">Minh Anh  [Cấp 8] • 1 giờ trước</string>
+    <string name="community_post_2_content" formatted="false">Duy trì chuỗi ngày luyện tập đều đặn cảm giác cơ thể khỏe và săn chắc hơn hẳn.</string>
+    <string name="community_post_2_tag">Chuỗi luyện tập</string>
+    <string name="community_post_reactions_figma">42 Thích   8 Bình luận   Chia sẻ</string>
 
     <!-- User Profile -->
-    <string name="profile_streak_badge">🔥 1</string>
-    <string name="profile_recent_logs_title">Nhật ký hoạt động (4 buổi gần nhất):</string>
-    <string name="profile_log_1_title">Thứ Sáu, 02/10 - Ngực &amp; Tay Sau Cắt Nét</string>
-    <string name="profile_log_1_stats">⏱ 45p • 🏋️ 2.680 kg • ⚡ 10 sets</string>
-    <string name="profile_log_2_title">Thứ Bảy, 03/10 - Cardio &amp; Chạy Bộ Đốt Mỡ</string>
-    <string name="profile_log_2_stats">⏱ 32p • 🏋️ 0 kg • ⚡ 4 sets</string>
-    <string name="profile_log_3_title">Thứ Tư, 30/09 - Lưng Xô &amp; Bắp Tay Trước</string>
-    <string name="profile_log_3_stats">⏱ 52p • 🏋️ 3.450 kg • ⚡ 8 sets</string>
+    <string name="profile_streak_badge">0 ngày</string>
+    <string name="profile_recent_logs_title">Nhật ký hoạt động gần đây</string>
+    <string name="profile_log_1_title">Buổi tập gần nhất</string>
+    <string name="profile_log_1_stats">0 phút • 0 kg • 0 hiệp</string>
+    <string name="profile_log_2_title">Cardio</string>
+    <string name="profile_log_2_stats">0 phút</string>
+    <string name="profile_log_3_title">Lịch tập</string>
+    <string name="profile_log_3_stats">0 phút</string>
 
     <!-- Badges & Achievements -->
-    <string name="badge_figma_title">Huy hiệu đã đạt (6/12):</string>
+    <string name="badge_figma_title">Huy hiệu thành tích</string>
     <string name="badge_f1_title">Kỷ lục gia</string>
     <string name="badge_f1_desc">PR Bench 90kg</string>
     <string name="badge_f2_title">Chuỗi 15 ngày</string>
@@ -600,15 +600,15 @@
     <string name="badge_f6_desc">Hoàn thành 30p</string>
 
     <!-- Edit Profile -->
-    <string name="label_profile_gender">GIỚI TÍNH</string>
+    <string name="label_profile_gender">Giới tính</string>
     <string name="hint_profile_gender">Nam</string>
     <string name="profile_cancel_edit">Hủy</string>
-    <string name="btn_save_profile_figma">💾 Lưu thay đổi hồ sơ</string>
+    <string name="btn_save_profile_figma">Lưu thay đổi hồ sơ</string>
 
     <!-- Routine Detail Figma Extras -->
-    <string name="btn_back_to_workouts">‹ Luyện tập</string>
-    <string name="btn_start_workout_figma">Bắt đầu buổi tập ngay ➔</string>
-    <string name="routine_ex_list_figma">Danh sách bài tập (5 bài):</string>
+    <string name="btn_back_to_workouts">Luyện tập</string>
+    <string name="btn_start_workout_figma">Bắt đầu buổi tập</string>
+    <string name="routine_ex_list_figma">Danh sách bài tập</string>
     <string name="routine_ex1_f_title">Nằm đẩy tạ đòn</string>
     <string name="routine_ex1_f_desc">4 sets x 8-10 reps • 70-80 kg</string>
     <string name="routine_ex2_f_title">Đẩy ngực trên với tạ đơn</string>
@@ -621,13 +621,13 @@
     <string name="routine_ex5_f_desc">3 sets x max reps • Trọng lượng cơ thể</string>
 
     <!-- AI Pose Active Session Extras -->
-    <string name="btn_back_to_workouts_session">‹ Trở về</string>
-    <string name="btn_finish_ai_session_figma">Hoàn thành phiên AI Pose ➔</string>
+    <string name="btn_back_to_workouts_session">Trở về</string>
+    <string name="btn_finish_ai_session_figma">Hoàn thành phiên AI Pose</string>
 
     <!-- Settings Extras -->
-    <string name="btn_back_to_profile">‹ Hồ sơ</string>
-    <string name="settings_btn_back">← Quay lại</string>
-    <string name="settings_voice_status">BẬT [✓]</string>
+    <string name="btn_back_to_profile">Hồ sơ</string>
+    <string name="settings_btn_back">Quay lại</string>
+    <string name="settings_voice_status">Đang bật</string>
     <string name="settings_watch_sync">Garmin / Galaxy Watch</string>
     <string name="settings_country_vn">Việt Nam</string>
 </resources>

@@ -19,6 +19,11 @@ class OnboardingFocusMuscleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOnboardingFocusMuscleBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(this, binding.root)
+        com.fittrack.app.util.MotionHelper.attachPressScale(
+            binding.cardMuscleBalanced, binding.cardMuscleCore, binding.cardMuscleChest,
+            binding.cardMuscleArms, binding.cardMuscleLegs, binding.cardMuscleShoulders, binding.btnContinue
+        )
 
         session = SessionManager.getInstance(this)
         selectedMuscle = session.obFocusMuscle

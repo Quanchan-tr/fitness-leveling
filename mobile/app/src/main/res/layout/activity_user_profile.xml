@@ -180,12 +180,12 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:paddingStart="6dp"
-                            android:paddingTop="1dp"
+                            android:paddingTop="2dp"
                             android:paddingEnd="6dp"
-                            android:paddingBottom="1dp"
-                            android:text="Lv. 12"
+                            android:paddingBottom="2dp"
+                            android:text="Cấp 1"
                             android:textColor="@color/white"
-                            android:textSize="9.5sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </FrameLayout>
 
@@ -217,40 +217,44 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:background="@drawable/bg_badge_streak"
-                                android:paddingStart="7dp"
+                                android:paddingStart="8dp"
                                 android:paddingTop="2dp"
-                                android:paddingEnd="7dp"
+                                android:paddingEnd="8dp"
                                 android:paddingBottom="2dp"
                                 tools:text="Tăng cơ"
                                 android:textColor="@color/badge_streak_text"
-                                android:textSize="10sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/tv_profile_bio"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Tập luyện để trở thành phiên bản tốt hơn mỗi ngày 🔥"
+                            android:text="Kiên trì rèn luyện để tốt hơn mỗi ngày"
                             android:textColor="@color/text_slate"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/btn_badges_link_streak"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="6dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
+                            android:drawablePadding="4dp"
                             android:focusable="true"
                             android:paddingStart="8dp"
-                            android:paddingTop="2dp"
+                            android:paddingTop="3dp"
                             android:paddingEnd="8dp"
-                            android:paddingBottom="2dp"
-                            android:text="🔥 Chuỗi ngày streak"
+                            android:paddingBottom="3dp"
+                            android:text="Chuỗi 0 ngày"
                             android:textColor="@color/primary"
-                            android:textSize="10.5sp"
-                            android:textStyle="bold" />
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            app:drawableStartCompat="@drawable/ic_flame_solid"
+                            app:drawableTint="@color/primary" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -274,9 +278,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TỔNG BUỔI TẬP"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="9sp"
+                            android:text="Tổng buổi tập"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -304,9 +308,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="NGƯỜI THEO DÕI"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="9sp"
+                            android:text="Người theo dõi"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -334,9 +338,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="ĐANG THEO DÕI"
-                            android:textColor="@color/text_slate_light"
-                            android:textSize="9sp"
+                            android:text="Đang theo dõi"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -358,9 +362,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
                     android:layout_marginTop="14dp"
-                    android:text="✏️ Chỉnh sửa thông tin hồ sơ"
+                    android:text="Chỉnh sửa thông tin hồ sơ"
                     android:textColor="@color/text_dark"
-                    android:textSize="12.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:strokeColor="@color/border_card" />
@@ -577,7 +581,7 @@
                         android:id="@+id/tv_chart_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📈 Thống kê tiến trình tập luyện"
+                        android:text="Thống kê tiến trình tập luyện"
                         android:textColor="@color/text_dark"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -1148,9 +1152,9 @@
                             android:paddingTop="1dp"
                             android:paddingEnd="6dp"
                             android:paddingBottom="1dp"
-                            android:text="🥗 Dinh dưỡng"
+                            android:text="Dinh dưỡng"
                             android:textColor="@color/badge_streak_text"
-                            android:textSize="9sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1221,9 +1225,9 @@
                             android:paddingTop="1dp"
                             android:paddingEnd="6dp"
                             android:paddingBottom="1dp"
-                            android:text="🎥 Video Form Check"
+                            android:text="Video Form Check"
                             android:textColor="@color/white"
-                            android:textSize="9sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 

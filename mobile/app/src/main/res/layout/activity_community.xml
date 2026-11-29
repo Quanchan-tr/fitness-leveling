@@ -295,9 +295,9 @@
                             android:paddingTop="3dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="3dp"
-                            android:text="📷 Ảnh thành tích buổi tập (Đã chọn)"
+                            android:text="Ảnh thành tích buổi tập (Đã chọn)"
                             android:textColor="@color/badge_streak_text"
-                            android:textSize="10sp"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -349,9 +349,9 @@
                             android:paddingTop="3dp"
                             android:paddingEnd="8dp"
                             android:paddingBottom="3dp"
-                            android:text="🎥 Video Form Check: Squat_Set4.mp4 (0:45s)"
-                            android:textColor="@color/white"
-                            android:textSize="10sp"
+                            android:text="Video Form Check (Đã chọn)"
+                            android:textColor="@color/text_dark"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
@@ -390,13 +390,13 @@
                         <LinearLayout
                             android:id="@+id/btn_attach_photo"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp">
 
                             <ImageView
                                 android:layout_width="16dp"
@@ -408,10 +408,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:text="Ảnh"
                                 android:textColor="@color/text_dark"
-                                android:textSize="11.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -419,14 +419,14 @@
                         <LinearLayout
                             android:id="@+id/btn_attach_video"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="36dp"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp">
 
                             <ImageView
                                 android:layout_width="16dp"
@@ -438,10 +438,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:text="Video"
                                 android:textColor="@color/text_dark"
-                                android:textSize="11.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -449,14 +449,14 @@
                         <LinearLayout
                             android:id="@+id/btn_attach_workout"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="36dp"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp">
 
                             <ImageView
                                 android:layout_width="16dp"
@@ -468,10 +468,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:text="Buổi tập"
                                 android:textColor="@color/text_dark"
-                                android:textSize="11.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -479,28 +479,29 @@
                         <LinearLayout
                             android:id="@+id/btn_attach_meal"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="36dp"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_tag_chip"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp">
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:contentDescription="Bữa ăn"
+                                app:srcCompat="@drawable/ic_utensils_solid"
+                                app:tint="@color/success" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🥗"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="5dp"
+                                android:layout_marginStart="6dp"
                                 android:text="Bữa ăn"
                                 android:textColor="@color/text_dark"
-                                android:textSize="11.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -527,26 +528,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Dynamic Community Posts Feed -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rv_community_posts"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:nestedScrollingEnabled="false" />
-
-            <TextView
-                android:id="@+id/tv_empty_feed"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="24dp"
-                android:text="Không tìm thấy bài viết nào phù hợp."
-                android:textColor="@color/text_slate"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
+<!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
             <LinearLayout
                 android:id="@+id/card_suggested_users"
                 android:layout_width="match_parent"
@@ -636,14 +618,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                tools:text="Lv. 1"
+                                tools:text="Cấp 1"
                                 android:textColor="@color/text_slate"
-                                android:textSize="9.5sp" />
+                                android:textSize="11sp" />
 
                             <TextView
                                 android:id="@+id/btn_follow_user_1"
                                 android:layout_width="match_parent"
-                                android:layout_height="28dp"
+                                android:layout_height="36dp"
                                 android:layout_marginTop="10dp"
                                 android:background="@drawable/bg_primary_button"
                                 android:clickable="true"
@@ -651,7 +633,7 @@
                                 android:gravity="center"
                                 android:text="Theo dõi"
                                 android:textColor="@color/white"
-                                android:textSize="11sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -691,14 +673,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                tools:text="Lv. 1"
+                                tools:text="Cấp 1"
                                 android:textColor="@color/text_slate"
-                                android:textSize="9.5sp" />
+                                android:textSize="11sp" />
 
                             <TextView
                                 android:id="@+id/btn_follow_user_2"
                                 android:layout_width="match_parent"
-                                android:layout_height="28dp"
+                                android:layout_height="36dp"
                                 android:layout_marginTop="10dp"
                                 android:background="@drawable/bg_primary_button"
                                 android:clickable="true"
@@ -706,7 +688,7 @@
                                 android:gravity="center"
                                 android:text="Theo dõi"
                                 android:textColor="@color/white"
-                                android:textSize="11sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -746,14 +728,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                tools:text="Lv. 1"
+                                tools:text="Cấp 1"
                                 android:textColor="@color/text_slate"
-                                android:textSize="9.5sp" />
+                                android:textSize="11sp" />
 
                             <TextView
                                 android:id="@+id/btn_follow_user_3"
                                 android:layout_width="match_parent"
-                                android:layout_height="28dp"
+                                android:layout_height="36dp"
                                 android:layout_marginTop="10dp"
                                 android:background="@drawable/bg_primary_button"
                                 android:clickable="true"
@@ -761,12 +743,32 @@
                                 android:gravity="center"
                                 android:text="Theo dõi"
                                 android:textColor="@color/white"
-                                android:textSize="11sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
                 </HorizontalScrollView>
             </LinearLayout>
+
+            
+            <!-- Dynamic Community Posts Feed -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_community_posts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                android:id="@+id/tv_empty_feed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="Không tìm thấy bài viết nào phù hợp."
+                android:textColor="@color/text_slate"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

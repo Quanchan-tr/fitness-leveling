@@ -117,4 +117,22 @@
     <!-- Subtab Pill Tokens (Dark) -->
     <color name="subtab_pill_inactive_bg">#242424</color>
     <color name="subtab_pill_inactive_text">#F8FAFC</color>
+
+    <!-- Workout Set Rows, AI Coach Tip, Charts & Wardrobe Tier Tokens (Dark) -->
+    <color name="set_row_default_bg">#242426</color>
+    <color name="set_row_completed_bg">#14291D</color>
+    <color name="ai_tip_bg">#14291D</color>
+    <color name="ai_tip_text">#4ADE80</color>
+    <color name="chart_grid">#2C2C2E</color>
+    <color name="chart_label">#94A3B8</color>
+    <color name="chart_value">#F8FAFC</color>
+    <color name="tier_basic_bg">#242426</color>
+    <color name="tier_basic_text">#94A3B8</color>
+    <color name="tier_rare_bg">#0C2538</color>
+    <color name="tier_rare_text">#38BDF8</color>
+    <color name="tier_epic_bg">#241433</color>
+    <color name="tier_epic_text">#C084FC</color>
+    <color name="tier_legend_bg">#2E2310</color>
+    <color name="tier_legend_text">#FBBF24</color>
+    <color name="drag_handle">#475569</color>
 </resources>

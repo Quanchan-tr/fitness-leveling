@@ -4,13 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { LogIn, Lock, X } from 'lucide-react';
 
-export const SESSION_EXPIRED_EVENT = 'fittrack:session-expired';
-
-export function triggerSessionExpired() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
-  }
-}
+const SESSION_EXPIRED_EVENT = 'fittrack:session-expired';
 
 export const SessionExpiredModal: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);

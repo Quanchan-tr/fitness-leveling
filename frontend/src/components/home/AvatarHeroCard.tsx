@@ -3,7 +3,6 @@
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { CharacterOutfit } from './3d/Character';
 import { UserProfile } from '@/types/dashboard.types';
 import { useAvatarStore } from '@/stores/useAvatarStore';
 import {
@@ -33,25 +32,17 @@ const CharacterCanvas = dynamic(
 
 interface AvatarHeroCardProps {
   user: UserProfile;
-  outfit?: CharacterOutfit;
-  photoCount?: number;
   isAutoRotating: boolean;
   onToggleAutoRotate: () => void;
   onOpenOutfit: () => void;
-  onOpenBodyMetrics: () => void;
-  onOpenProgressPhotos: () => void;
   onUpdateName?: (newName: string) => void;
 }
 
 export const AvatarHeroCard: React.FC<AvatarHeroCardProps> = ({
   user,
-  outfit,
-  photoCount = 0,
   isAutoRotating,
   onToggleAutoRotate,
   onOpenOutfit,
-  onOpenBodyMetrics,
-  onOpenProgressPhotos,
   onUpdateName,
 }) => {
   const [isEditingName, setIsEditingName] = useState(false);
@@ -159,7 +150,6 @@ export const AvatarHeroCard: React.FC<AvatarHeroCardProps> = ({
           level={user.level}
           gender={characterGender}
           equipped={equipped}
-          outfit={outfit}
           autoRotate={isAutoRotating}
         />
 

@@ -396,15 +396,6 @@ export const authService = {
   async signOut(): Promise<void> {
     return this.logout();
   },
-
-  getToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return (
-      localStorage.getItem(STORAGE_KEYS.token) ||
-      localStorage.getItem('fittrack_token') ||
-      null
-    );
-  },
 };
 
 /** Mifflin-St Jeor BMR calculation */

@@ -26,8 +26,10 @@ import com.fittrack.app.ui.modal.ExerciseDetailBottomSheet
 import com.fittrack.app.ui.routine.CreateRoutineActivity
 import com.fittrack.app.ui.routine.RoutineDetailActivity
 import com.fittrack.app.ui.setupBottomNav
+import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
 import com.fittrack.app.util.loadUrl
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,9 +67,9 @@ class WorkoutsActivity : AppCompatActivity() {
     }
 
     private fun setupSubTabs() {
+        MotionHelper.attachPressScale(binding.tabMyRoutines, binding.tabExerciseCatalog, binding.btnCreateRoutine)
         binding.tabMyRoutines.setOnClickListener {
-            binding.scrollRoutines.visibility = View.VISIBLE
-            binding.scrollExerciseCatalog.visibility = View.GONE
+            MotionHelper.crossfade(binding.scrollRoutines, binding.scrollExerciseCatalog)
 
             binding.tabMyRoutines.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
             binding.tabMyRoutines.setTextColor(ContextCompat.getColor(this, R.color.white))
@@ -77,8 +79,7 @@ class WorkoutsActivity : AppCompatActivity() {
         }
 
         binding.tabExerciseCatalog.setOnClickListener {
-            binding.scrollRoutines.visibility = View.GONE
-            binding.scrollExerciseCatalog.visibility = View.VISIBLE
+            MotionHelper.crossfade(binding.scrollExerciseCatalog, binding.scrollRoutines)
 
             binding.tabExerciseCatalog.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
             binding.tabExerciseCatalog.setTextColor(ContextCompat.getColor(this, R.color.white))
@@ -167,10 +168,10 @@ class WorkoutsActivity : AppCompatActivity() {
                     val list = response.body()!!.data!!
                     if (list.isNotEmpty()) {
                         renderExerciseCatalog(list)
-                        Toast.makeText(
-                            this@WorkoutsActivity,
-                            "🔍 Tìm thấy ${list.size} bài tập phù hợp",
-                            Toast.LENGTH_SHORT
+                        Snackbar.make(
+                            binding.root,
+                            "Tìm thấy ${list.size} bài tập phù hợp",
+                            Snackbar.LENGTH_SHORT
                         ).show()
                     } else {
                         val localFiltered = fallbackExercises.filter {
@@ -409,43 +410,6 @@ class WorkoutsActivity : AppCompatActivity() {
         tvStart.setOnClickListener { openDetail() }
 
         return card
-    }
-
-    private fun showRenameFolderDialog(folderId: String, currentName: String) {
-        val input = android.widget.EditText(this).apply {
-            setText(currentName)
-            setPadding(40, 24, 40, 24)
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Đổi tên thư mục")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val newName = input.text.toString().trim()
-                if (newName.isNotBlank()) {
-                    val updated = session.getFolders().map {
-                        if (it.id == folderId) it.copy(name = newName) else it
-                    }
-                    session.saveFolders(updated)
-                    renderFoldersAndRoutines()
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-
-    private fun showDeleteFolderDialog(folderId: String, folderName: String) {
-        AlertDialog.Builder(this)
-            .setTitle("Xóa thư mục")
-            .setMessage("Xóa thư mục \"$folderName\"? Các giáo án bên trong sẽ được chuyển về mục Chưa phân loại.")
-            .setPositiveButton("Xóa") { _, _ ->
-                val updated = session.getFolders().filter { it.id != folderId }
-                session.saveFolders(updated)
-                loadedRoutines.filter { session.getRoutineFolderId(it.id) == folderId }
-                    .forEach { session.setRoutineFolderId(it.id, null) }
-                renderFoldersAndRoutines()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
     }
 
     private fun setupInteractions() {

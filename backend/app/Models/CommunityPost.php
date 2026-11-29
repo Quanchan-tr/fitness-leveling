@@ -53,10 +53,5 @@ class CommunityPost extends Model
     {
         return $this->hasMany(PostComment::class, 'post_id');
     }
-
-    public function isLikedBy(string $userId): bool
-    {
-        return $this->likes()->where('user_id', $userId)->exists();
-    }
 }
 

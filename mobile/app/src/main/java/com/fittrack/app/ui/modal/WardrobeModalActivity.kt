@@ -63,9 +63,14 @@ class WardrobeModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalWardrobeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
+            this,
+            binding.rootContainer,
+            binding.cardModal
+        )
 
         userLevel = SessionManager.getInstance(this).userLevel.coerceAtLeast(1)
-        binding.tvModalLevelBadge.text = "Lv. $userLevel"
+        binding.tvModalLevelBadge.text = "Cấp $userLevel"
 
         setup3DPreview()
         setupSlotCategories()
@@ -373,22 +378,23 @@ class WardrobeModalActivity : AppCompatActivity() {
             holder.tvTier.text = item.tier
 
             // Rarity colors
+            val ctx = this@WardrobeModalActivity
             when (item.tier) {
                 "COMMON" -> {
-                    holder.tvTier.setTextColor(Color.parseColor("#475569"))
-                    holder.tvTier.setBackgroundColor(Color.parseColor("#F1F5F9"))
+                    holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_basic_text))
+                    holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_basic_bg))
                 }
                 "RARE" -> {
-                    holder.tvTier.setTextColor(Color.parseColor("#0284C7"))
-                    holder.tvTier.setBackgroundColor(Color.parseColor("#E0F2FE"))
+                    holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_rare_text))
+                    holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_rare_bg))
                 }
                 "EPIC" -> {
-                    holder.tvTier.setTextColor(Color.parseColor("#9333EA"))
-                    holder.tvTier.setBackgroundColor(Color.parseColor("#F3E8FF"))
+                    holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_epic_text))
+                    holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_epic_bg))
                 }
                 "LEGENDARY" -> {
-                    holder.tvTier.setTextColor(Color.parseColor("#D97706"))
-                    holder.tvTier.setBackgroundColor(Color.parseColor("#FEF3C7"))
+                    holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_legend_text))
+                    holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_legend_bg))
                 }
             }
 

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -20,7 +21,10 @@ import com.fittrack.app.ui.BottomNavTab
 import com.fittrack.app.ui.modal.LogMealModalActivity
 import com.fittrack.app.ui.modal.LogMetricsModalActivity
 import com.fittrack.app.ui.setupBottomNav
+import com.fittrack.app.util.MetricFormatHelper
+import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +102,29 @@ class BodyMetricsActivity : AppCompatActivity() {
 
                         val displayFat = latest.bodyFatPct ?: estimateBodyFat(bmi)
                         binding.tvMetricFatVal.text = String.format(Locale.US, "%.1f%%", displayFat)
+
+                        val previous = rawList.getOrNull(1)
+                        val prevWeight = previous?.weightKg
+                        val prevFat = previous?.let {
+                            val ph = (it.heightCm?.takeIf { h -> h > 50.0 } ?: 175.0) / 100.0
+                            it.bodyFatPct ?: estimateBodyFat(it.weightKg / (ph * ph))
+                        }
+
+                        binding.tvMetricWeightDiff.text = MetricFormatHelper.formatMetricDelta(latest.weightKg, prevWeight, "kg")
+                        binding.tvMetricWeightDiff.setTextColor(
+                            ContextCompat.getColor(
+                                this@BodyMetricsActivity,
+                                if (MetricFormatHelper.isDeltaPositiveOrNeutral(latest.weightKg, prevWeight)) R.color.live_green else R.color.warning
+                            )
+                        )
+                        binding.tvMetricFatDiff.text = MetricFormatHelper.formatMetricDelta(displayFat, prevFat, "%")
+                        binding.tvMetricFatDiff.setTextColor(
+                            ContextCompat.getColor(
+                                this@BodyMetricsActivity,
+                                if (MetricFormatHelper.isDeltaPositiveOrNeutral(displayFat, prevFat)) R.color.live_green else R.color.warning
+                            )
+                        )
+
                         updateMetricsChart()
                         renderMetricHistory()
                     }
@@ -128,6 +155,7 @@ class BodyMetricsActivity : AppCompatActivity() {
     }
 
     private fun setupMetricsActions() {
+        MotionHelper.attachPressScale(binding.btnLogMetrics, binding.btnToggleChartView)
         binding.btnLogMetrics.setOnClickListener {
             startActivity(Intent(this, LogMetricsModalActivity::class.java))
         }
@@ -136,10 +164,10 @@ class BodyMetricsActivity : AppCompatActivity() {
             isBodyFatChart = !isBodyFatChart
             if (isBodyFatChart) {
                 binding.tvChartTitle.text = "Xu hướng % Mỡ cơ thể"
-                binding.btnToggleChartView.text = "🔄 Xem Cân nặng"
+                binding.btnToggleChartView.text = "Xem Cân nặng"
             } else {
                 binding.tvChartTitle.text = getString(R.string.metric_trend_chart_title)
-                binding.btnToggleChartView.text = "🔄 Xem % Mỡ"
+                binding.btnToggleChartView.text = "Xem % Mỡ"
             }
             updateMetricsChart()
         }
@@ -158,7 +186,7 @@ class BodyMetricsActivity : AppCompatActivity() {
             }
             Pair(dateLabel, value)
         }
-        binding.chartWeightTrend.setData(chartPoints)
+        binding.chartWeightTrend.setData(chartPoints, unit = if (isBodyFatChart) "%" else "kg")
     }
 
     private fun renderMetricHistory() {
@@ -170,12 +198,19 @@ class BodyMetricsActivity : AppCompatActivity() {
             val tvEmpty = TextView(this).apply {
                 text = "Chưa có lịch sử chỉ số cơ thể. Nhấn \"+ Ghi chỉ số\" để thêm bản ghi đầu tiên."
                 setTextColor(ContextCompat.getColor(this@BodyMetricsActivity, R.color.text_slate))
-                textSize = 12f
-                setPadding(8, 20, 8, 8)
+                textSize = 12.5f
+                val pV = WindowInsetsHelper.dpToPx(this@BodyMetricsActivity, 10f)
+                setPadding(0, pV, 0, pV)
             }
             container.addView(tvEmpty)
             return
         }
+
+        val padH = WindowInsetsHelper.dpToPx(this, 12f)
+        val padV = WindowInsetsHelper.dpToPx(this, 10f)
+        val marginTopPx = WindowInsetsHelper.dpToPx(this, 8f)
+        val delSizePx = WindowInsetsHelper.dpToPx(this, 40f)
+        val delPadPx = WindowInsetsHelper.dpToPx(this, 10f)
 
         loadedMetricsList.forEach { item ->
             val hM = (item.heightCm?.takeIf { it > 50.0 } ?: 175.0) / 100.0
@@ -187,11 +222,11 @@ class BodyMetricsActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 12 }
+                ).apply { topMargin = marginTopPx }
                 background = ContextCompat.getDrawable(this@BodyMetricsActivity, R.drawable.bg_tag_chip)
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(24, 18, 24, 18)
+                setPadding(padH, padV, padH / 2, padV)
             }
 
             val infoCol = LinearLayout(this).apply {
@@ -200,25 +235,30 @@ class BodyMetricsActivity : AppCompatActivity() {
             }
 
             val tvDate = TextView(this).apply {
-                text = "📅 $dateText"
+                text = dateText
                 setTextColor(ContextCompat.getColor(this@BodyMetricsActivity, R.color.text_dark))
-                textSize = 12f
+                textSize = 12.5f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
 
             val tvVal = TextView(this).apply {
                 text = String.format(Locale.US, "%.1f kg  •  BMI %.1f  •  %.1f%% mỡ", item.weightKg, bmi, fat)
                 setTextColor(ContextCompat.getColor(this@BodyMetricsActivity, R.color.text_slate))
-                textSize = 11.5f
+                textSize = 12f
             }
 
             infoCol.addView(tvDate)
             infoCol.addView(tvVal)
 
-            val btnDel = TextView(this).apply {
-                text = "🗑️"
-                textSize = 15f
-                setPadding(16, 8, 8, 8)
+            val btnDel = ImageButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(delSizePx, delSizePx)
+                setImageResource(R.drawable.ic_trash_solid)
+                setColorFilter(ContextCompat.getColor(this@BodyMetricsActivity, R.color.text_secondary))
+                val outValue = android.util.TypedValue()
+                context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
+                setBackgroundResource(outValue.resourceId)
+                setPadding(delPadPx, delPadPx, delPadPx, delPadPx)
+                contentDescription = "Xóa bản ghi $dateText"
                 setOnClickListener {
                     AlertDialog.Builder(this@BodyMetricsActivity)
                         .setTitle("Ẩn bản ghi $dateText?")
@@ -302,17 +342,24 @@ class BodyMetricsActivity : AppCompatActivity() {
             infoCol.addView(tvName)
             infoCol.addView(tvMacro)
 
-            val btnDelete = TextView(this).apply {
-                text = "🗑️"
-                textSize = 15f
-                setPadding(16, 8, 8, 8)
+            val btnDelete = ImageButton(this).apply {
+                val delSizePx = WindowInsetsHelper.dpToPx(this@BodyMetricsActivity, 40f)
+                val delPadPx = WindowInsetsHelper.dpToPx(this@BodyMetricsActivity, 10f)
+                layoutParams = LinearLayout.LayoutParams(delSizePx, delSizePx)
+                setImageResource(R.drawable.ic_trash_solid)
+                setColorFilter(ContextCompat.getColor(this@BodyMetricsActivity, R.color.text_secondary))
+                val outValue = android.util.TypedValue()
+                context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
+                setBackgroundResource(outValue.resourceId)
+                setPadding(delPadPx, delPadPx, delPadPx, delPadPx)
+                contentDescription = "Xóa ${log.foodName}"
                 setOnClickListener {
                     lifecycleScope.launch {
                         try {
                             withContext(Dispatchers.IO) {
                                 ApiClient.getService(this@BodyMetricsActivity).deleteNutritionLog(log.id)
                             }
-                            Toast.makeText(this@BodyMetricsActivity, "✓ Đã xóa ${log.foodName}", Toast.LENGTH_SHORT).show()
+                            Snackbar.make(binding.root, "Đã xóa ${log.foodName}", Snackbar.LENGTH_SHORT).show()
                             fetchMetricsFromBackend()
                         } catch (_: Exception) {
                             Toast.makeText(this@BodyMetricsActivity, "Không thể xóa lúc này", Toast.LENGTH_SHORT).show()
@@ -342,8 +389,7 @@ class BodyMetricsActivity : AppCompatActivity() {
         if (isNutrition) {
             binding.tvTitle.text = "Dinh dưỡng"
             binding.btnLogMetrics.visibility = View.GONE
-            binding.scrollBodyMetrics.visibility = View.GONE
-            binding.scrollNutrition.visibility = View.VISIBLE
+            MotionHelper.crossfade(binding.scrollNutrition, binding.scrollBodyMetrics)
 
             binding.btnToNutrition.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
             binding.btnToNutrition.setTextColor(ContextCompat.getColor(this, R.color.white))
@@ -353,8 +399,7 @@ class BodyMetricsActivity : AppCompatActivity() {
         } else {
             binding.tvTitle.text = getString(R.string.metrics_title)
             binding.btnLogMetrics.visibility = View.VISIBLE
-            binding.scrollBodyMetrics.visibility = View.VISIBLE
-            binding.scrollNutrition.visibility = View.GONE
+            MotionHelper.crossfade(binding.scrollBodyMetrics, binding.scrollNutrition)
 
             binding.tabBodyMetrics.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
             binding.tabBodyMetrics.setTextColor(ContextCompat.getColor(this, R.color.white))
@@ -367,7 +412,7 @@ class BodyMetricsActivity : AppCompatActivity() {
     private fun setupCombos() {
         binding.btnCombo1.setOnClickListener {
             showComboDetailDialog(
-                name = "🍗 Combo Tăng Cơ Chuẩn",
+                name = "Combo Tăng Cơ Chuẩn",
                 baseCalories = 520,
                 baseProtein = 48,
                 baseCarb = 55,
@@ -382,7 +427,7 @@ class BodyMetricsActivity : AppCompatActivity() {
 
         binding.btnCombo2.setOnClickListener {
             showComboDetailDialog(
-                name = "🥩 Combo Tinh Gọn Nạc",
+                name = "Combo Tinh Gọn Nạc",
                 baseCalories = 450,
                 baseProtein = 42,
                 baseCarb = 40,
@@ -397,7 +442,7 @@ class BodyMetricsActivity : AppCompatActivity() {
 
         binding.btnCombo3.setOnClickListener {
             showComboDetailDialog(
-                name = "🐟 Combo Giảm Mỡ Tối Đa",
+                name = "Combo Giảm Mỡ Tối Đa",
                 baseCalories = 380,
                 baseProtein = 36,
                 baseCarb = 18,
@@ -413,119 +458,6 @@ class BodyMetricsActivity : AppCompatActivity() {
         binding.itemMealBreakfast1.visibility = View.GONE
         binding.itemMealLunch1.visibility = View.GONE
         binding.itemMealDinner1.visibility = View.GONE
-    }
-
-    private fun setupLoggedMealEditListeners() {
-        binding.itemMealBreakfast1.setOnClickListener {
-            showMealPortionEditDialog(
-                name = "Trứng luộc 2 quả + Bánh mì đen",
-                mealTypeLabel = "Bữa sáng",
-                baseCalories = 310,
-                baseProtein = 18,
-                baseCarb = 35,
-                baseFat = 10,
-                nameTextView = binding.tvBreakfastName,
-                macroTextView = binding.tvBreakfastMacro
-            )
-        }
-
-        binding.itemMealLunch1.setOnClickListener {
-            showMealPortionEditDialog(
-                name = "Ức gà 200g + Cơm gạo lứt 150g",
-                mealTypeLabel = "Bữa trưa",
-                baseCalories = 520,
-                baseProtein = 48,
-                baseCarb = 55,
-                baseFat = 12,
-                nameTextView = binding.tvLunchName,
-                macroTextView = binding.tvLunchMacro
-            )
-        }
-
-        binding.itemMealDinner1.setOnClickListener {
-            showMealPortionEditDialog(
-                name = "Cá hồi áp chảo 150g + Khoai lang luộc",
-                mealTypeLabel = "Bữa tối",
-                baseCalories = 460,
-                baseProtein = 38,
-                baseCarb = 35,
-                baseFat = 16,
-                nameTextView = binding.tvDinnerName,
-                macroTextView = binding.tvDinnerMacro
-            )
-        }
-    }
-
-    private fun showMealPortionEditDialog(
-        name: String,
-        mealTypeLabel: String,
-        baseCalories: Int,
-        baseProtein: Int,
-        baseCarb: Int,
-        baseFat: Int,
-        nameTextView: TextView,
-        macroTextView: TextView
-    ) {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_meal_portion_edit, null, false)
-        val tvName = dialogView.findViewById<TextView>(R.id.tv_edit_food_name)
-        val tvMeal = dialogView.findViewById<TextView>(R.id.tv_edit_meal_label)
-        val tvMacros = dialogView.findViewById<TextView>(R.id.tv_edit_macros)
-        val tvPortionPercent = dialogView.findViewById<TextView>(R.id.tv_edit_portion_percent)
-        val slider = dialogView.findViewById<SeekBar>(R.id.slider_edit_portion)
-        val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_edit_cancel)
-        val btnSave = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_edit_save)
-
-        tvName.text = name
-        tvMeal.text = "Bữa ăn: $mealTypeLabel"
-
-        var currentRatio = 1.0f
-
-        fun updateDisplay(ratio: Float) {
-            currentRatio = ratio
-            val cal = (baseCalories * ratio).toInt()
-            val p = (baseProtein * ratio).toInt()
-            val c = (baseCarb * ratio).toInt()
-            val f = (baseFat * ratio).toInt()
-            val percent = (ratio * 100).toInt()
-
-            tvPortionPercent.text = "$percent% (${if (percent < 100) "Ít hơn" else if (percent == 100) "Tiêu chuẩn" else "Nhiều hơn"})"
-            tvMacros.text = "⚡ $cal kcal  •  🍗 ${p}g Đạm  •  🍚 ${c}g Carb  •  🥑 ${f}g Béo"
-        }
-
-        slider.max = 200
-        slider.progress = 100
-        updateDisplay(1.0f)
-
-        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val ratio = progress.coerceAtLeast(50) / 100f
-                updateDisplay(ratio)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        val dialog = AlertDialog.Builder(this)
-            .setView(dialogView)
-            .create()
-
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        btnCancel.setOnClickListener { dialog.dismiss() }
-        btnSave.setOnClickListener {
-            val updatedCal = (baseCalories * currentRatio).toInt()
-            val updatedP = (baseProtein * currentRatio).toInt()
-            val updatedC = (baseCarb * currentRatio).toInt()
-            val percent = (currentRatio * 100).toInt()
-
-            nameTextView.text = "$name ($percent%)"
-            macroTextView.text = "$updatedCal kcal • ${updatedP}g Protein • ${updatedC}g Carb"
-
-            Toast.makeText(this, "✓ Đã cập nhật khẩu phần $percent% cho $name", Toast.LENGTH_SHORT).show()
-            dialog.dismiss()
-        }
-
-        dialog.show()
     }
 
     private fun showComboDetailDialog(

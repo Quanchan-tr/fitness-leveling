@@ -27,7 +27,8 @@ fun LayoutAdminBottomNavBinding.setupAdminBottomNav(
     activity: AppCompatActivity,
     activeTab: AdminNavTab
 ) {
-    val initialBottomPadding = root.paddingBottom
+    val initialBottomPadding = (root.getTag(R.id.tag_initial_padding_bottom) as? Int)
+        ?: root.paddingBottom.also { root.setTag(R.id.tag_initial_padding_bottom, it) }
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
         val navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
         view.updatePadding(bottom = initialBottomPadding + navInsets.bottom)
@@ -58,11 +59,11 @@ fun LayoutAdminBottomNavBinding.setupAdminBottomNav(
         }
         activity.startActivity(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.fade_through_in, R.anim.fade_through_out)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.fade_through_in, R.anim.fade_through_out)
         } else {
             @Suppress("DEPRECATION")
-            activity.overridePendingTransition(0, 0)
+            activity.overridePendingTransition(R.anim.fade_through_in, R.anim.fade_through_out)
         }
         activity.finish()
     }

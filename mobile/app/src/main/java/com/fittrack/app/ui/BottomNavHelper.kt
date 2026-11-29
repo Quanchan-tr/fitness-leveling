@@ -5,6 +5,9 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.os.Build
 import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -17,6 +20,8 @@ import com.fittrack.app.ui.dashboard.DashboardActivity
 import com.fittrack.app.ui.metrics.BodyMetricsActivity
 import com.fittrack.app.ui.profile.UserProfileActivity
 import com.fittrack.app.ui.workout.WorkoutsActivity
+import com.fittrack.app.util.MotionHelper
+import com.fittrack.app.util.WindowInsetsHelper
 
 enum class BottomNavTab {
     DASHBOARD,
@@ -30,8 +35,10 @@ fun LayoutBottomNavBinding.setupBottomNav(
     activity: AppCompatActivity,
     activeTab: BottomNavTab
 ) {
-    // Dynamic Inset Protection: Automatically pad bottom navigation above Android gesture / 3-button bar
-    val initialBottomPadding = root.paddingBottom
+    // Tag-safe inset protection (prevents double-padding when WindowInsetsHelper is also attached)
+    val initialBottomPadding = (root.getTag(R.id.tag_initial_padding_bottom) as? Int)
+        ?: root.paddingBottom.also { root.setTag(R.id.tag_initial_padding_bottom, it) }
+
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
         val navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
         view.updatePadding(bottom = initialBottomPadding + navInsets.bottom)
@@ -40,11 +47,12 @@ fun LayoutBottomNavBinding.setupBottomNav(
 
     val activeColor = ContextCompat.getColor(activity, R.color.nav_active)
     val inactiveColor = ContextCompat.getColor(activity, R.color.nav_inactive)
+    val activeLift = -WindowInsetsHelper.dpToPx(activity, 1.5f).toFloat()
 
     fun applyTabStyle(
         dotIndicator: View,
-        icon: android.widget.ImageView,
-        label: android.widget.TextView,
+        icon: ImageView,
+        label: TextView,
         isActive: Boolean
     ) {
         val color = if (isActive) activeColor else inactiveColor
@@ -52,6 +60,14 @@ fun LayoutBottomNavBinding.setupBottomNav(
         icon.setColorFilter(color)
         label.setTextColor(color)
         label.typeface = if (isActive) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+
+        if (isActive && MotionHelper.isMotionEnabled()) {
+            icon.animate().translationY(activeLift).scaleX(1.06f).scaleY(1.06f).setDuration(180L).start()
+        } else {
+            icon.translationY = if (isActive) activeLift else 0f
+            icon.scaleX = if (isActive) 1.06f else 1f
+            icon.scaleY = if (isActive) 1.06f else 1f
+        }
     }
 
     applyTabStyle(dotIndicatorDashboard, ivNavIconDashboard, tvNavLabelDashboard, activeTab == BottomNavTab.DASHBOARD)
@@ -60,6 +76,15 @@ fun LayoutBottomNavBinding.setupBottomNav(
     applyTabStyle(dotIndicatorCommunity, ivNavIconCommunity, tvNavLabelCommunity, activeTab == BottomNavTab.COMMUNITY)
     applyTabStyle(dotIndicatorProfile, ivNavIconProfile, tvNavLabelProfile, activeTab == BottomNavTab.PROFILE)
 
+    MotionHelper.attachPressScale(
+        navItemDashboard,
+        navItemWorkouts,
+        navItemMetrics,
+        navItemCommunity,
+        navItemProfile,
+        scale = 0.94f
+    )
+
     fun navigateTo(targetClass: Class<*>, targetTab: BottomNavTab) {
         if (activeTab == targetTab) return
         val intent = Intent(activity, targetClass).apply {
@@ -67,13 +92,15 @@ fun LayoutBottomNavBinding.setupBottomNav(
         }
         activity.startActivity(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
+            activity.overrideActivityTransition(
+                Activity.OVERRIDE_TRANSITION_OPEN,
+                R.anim.fade_through_in,
+                R.anim.fade_through_out
+            )
         } else {
             @Suppress("DEPRECATION")
-            activity.overridePendingTransition(0, 0)
+            activity.overridePendingTransition(R.anim.fade_through_in, R.anim.fade_through_out)
         }
-        activity.finish()
     }
 
     navItemDashboard.setOnClickListener {
@@ -91,4 +118,27 @@ fun LayoutBottomNavBinding.setupBottomNav(
     navItemProfile.setOnClickListener {
         navigateTo(UserProfileActivity::class.java, BottomNavTab.PROFILE)
     }
+
+    // Standard Android pattern: Back on secondary tabs returns smoothly to Dashboard
+    if (activeTab != BottomNavTab.DASHBOARD &&
+        activity.getTagRegisteredBackCallback() != true
+    ) {
+        activity.markBackCallbackRegistered()
+        activity.onBackPressedDispatcher.addCallback(
+            activity,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    navigateTo(DashboardActivity::class.java, BottomNavTab.DASHBOARD)
+                }
+            }
+        )
+    }
+}
+
+private fun AppCompatActivity.getTagRegisteredBackCallback(): Boolean {
+    return window?.decorView?.getTag(R.id.tag_initial_padding_top) == "back_cb_ok"
+}
+
+private fun AppCompatActivity.markBackCallbackRegistered() {
+    window?.decorView?.setTag(R.id.tag_initial_padding_top, "back_cb_ok")
 }
