@@ -69,11 +69,6 @@ interface ApiService {
         @Query("search") search: String? = null
     ): Response<ApiResponse<List<ExerciseDto>>>
 
-    @GET("exercises/{id}")
-    suspend fun getExerciseDetail(
-        @Path("id") id: String
-    ): Response<ApiResponse<ExerciseDto>>
-
     // ── Workout Routines & Logs ─────────────────────────────────
     @GET("routines")
     suspend fun getRoutines(): Response<ApiResponse<List<WorkoutRoutineDto>>>
@@ -215,14 +210,6 @@ interface ApiService {
     @POST("pose-check/realtime/result")
     suspend fun submitPoseRealtimeResult(
         @Body request: PoseRealtimeResultRequest
-    ): Response<ApiResponse<PoseSessionDto>>
-
-    @Multipart
-    @POST("pose-check/upload")
-    suspend fun uploadPoseVideo(
-        @Header("Idempotency-Key") idempotencyKey: String,
-        @Part video: okhttp3.MultipartBody.Part,
-        @Part("exercise_id") exerciseId: okhttp3.RequestBody
     ): Response<ApiResponse<PoseSessionDto>>
 
     // ── Admin Console ──────────────────────────────────────────

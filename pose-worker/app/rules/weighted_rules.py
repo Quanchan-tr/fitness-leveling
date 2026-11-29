@@ -12,7 +12,6 @@ import numpy as np
 
 from app.cv.angle_math import calculate_angle_2d, calculate_vertical_angle
 from app.rules.base_rule import BasePoseRule, RepBasedRule
-from app.rules.bodyweight_rules import REP_RULES
 from app.schemas.response import PoseIssue
 
 
@@ -591,6 +590,3 @@ WEIGHTED_RULES: Dict[str, BasePoseRule] = {
     "situp": SitUpRule(),
     "lateral_raise": LateralRaiseRule(),
 }
-
-# Update REP_RULES for backward compatibility
-REP_RULES.update(WEIGHTED_RULES)

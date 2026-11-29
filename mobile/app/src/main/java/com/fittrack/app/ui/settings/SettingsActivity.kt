@@ -63,10 +63,6 @@ class SettingsActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnMore.setOnClickListener {
-            Toast.makeText(this, "FitTrack AI - Phiên bản 1.0 (Bảo mật & Cập nhật mới nhất)", Toast.LENGTH_SHORT).show()
-        }
-
         binding.rowChangePassword.setOnClickListener {
             showChangePasswordDialog()
         }
@@ -87,10 +83,6 @@ class SettingsActivity : AppCompatActivity() {
             AppCompatDelegate.setDefaultNightMode(
                 if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
             )
-        }
-
-        binding.rowLanguage.setOnClickListener {
-            Toast.makeText(this, "Ngôn ngữ hiển thị: Tiếng Việt (Mặc định)", Toast.LENGTH_SHORT).show()
         }
 
         binding.btnLogout.setOnClickListener {

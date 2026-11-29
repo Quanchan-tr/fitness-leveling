@@ -67,48 +67,6 @@ class BasePoseRule(ABC):
     """Base class for all exercise-specific pose rules."""
 
     # ---------------------------------------------------------------
-    # Visibility helpers
-    # ---------------------------------------------------------------
-
-    @staticmethod
-    def check_required_landmarks(
-        lm: Dict[str, Any],
-        required_indices: List[str],
-        frame_idx: int,
-        fps: float,
-    ) -> Tuple[bool, Optional[VisibilityWarning]]:
-        """Verify that all required landmark indices are present in the frame data."""
-        if not lm:
-            return False, VisibilityWarning(
-                warning_code="POSE_NOT_DETECTED",
-                message="Không phát hiện được tư thế. Hãy đảm bảo toàn bộ cơ thể nằm trong khung hình camera.",
-                affected_landmarks=required_indices,
-                frame_index=frame_idx,
-                timestamp_sec=round(frame_idx / max(fps, 1.0), 2),
-            )
-
-        missing = [idx for idx in required_indices if idx not in lm]
-        if missing:
-            landmark_names = {
-                "0": "mũi", "11": "vai trái", "12": "vai phải",
-                "13": "khuỷu tay trái", "14": "khuỷu tay phải",
-                "15": "cổ tay trái", "16": "cổ tay phải",
-                "23": "hông trái", "24": "hông phải",
-                "25": "đầu gối trái", "26": "đầu gối phải",
-                "27": "mắt cá trái", "28": "mắt cá phải",
-            }
-            names = [landmark_names.get(idx, f"điểm {idx}") for idx in missing]
-            return False, VisibilityWarning(
-                warning_code="LANDMARKS_OCCLUDED",
-                message=f"Không thấy rõ: {', '.join(names)}. Hãy điều chỉnh góc camera.",
-                affected_landmarks=missing,
-                frame_index=frame_idx,
-                timestamp_sec=round(frame_idx / max(fps, 1.0), 2),
-            )
-
-        return True, None
-
-    # ---------------------------------------------------------------
     # Landmark point helpers
     # ---------------------------------------------------------------
 

@@ -81,5 +81,3 @@ class WorkerTaskResult(BaseModel):
     score: float = 0.0
     feedback_json: PoseFeedbackResponse
     worker_version: str = "2.0.0"
-    error_code: Optional[str] = None
-    error_message: Optional[str] = None

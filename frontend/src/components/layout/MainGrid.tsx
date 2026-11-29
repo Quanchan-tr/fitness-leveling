@@ -7,7 +7,6 @@ import { CalorieCard } from '@/components/cards/CalorieCard';
 import { HydrationStepsCard } from '@/components/cards/HydrationStepsCard';
 import { WeightSleepCard } from '@/components/cards/WeightSleepCard';
 import { AvatarHeroCard } from '@/components/home/AvatarHeroCard';
-import { CharacterOutfit } from '@/components/home/3d/Character';
 import { useFitness } from '@/contexts/FitnessContext';
 import {
   LayoutDashboard,
@@ -19,23 +18,15 @@ import {
 } from 'lucide-react';
 
 interface MainGridProps {
-  outfit: CharacterOutfit;
-  photoCount?: number;
   isAutoRotating?: boolean;
   onToggleAutoRotate?: () => void;
-  onOpenBodyMetrics: () => void;
-  onOpenProgressPhotos: () => void;
   onOpenOutfit: () => void;
   onUpdateName?: (newName: string) => void;
 }
 
 export const MainGrid: React.FC<MainGridProps> = ({
-  outfit,
-  photoCount = 0,
   isAutoRotating = false,
   onToggleAutoRotate = () => {},
-  onOpenBodyMetrics,
-  onOpenProgressPhotos,
   onOpenOutfit,
   onUpdateName,
 }) => {
@@ -125,13 +116,9 @@ export const MainGrid: React.FC<MainGridProps> = ({
                 AGI: Math.min(99, 10 + profile.level * 2),
               },
             }}
-            outfit={outfit}
-            photoCount={photoCount}
             isAutoRotating={isAutoRotating}
             onToggleAutoRotate={onToggleAutoRotate}
             onOpenOutfit={onOpenOutfit}
-            onOpenBodyMetrics={onOpenBodyMetrics}
-            onOpenProgressPhotos={onOpenProgressPhotos}
             onUpdateName={handleUpdateHeroName}
           />
 
@@ -141,7 +128,6 @@ export const MainGrid: React.FC<MainGridProps> = ({
             sleepLastNight={vitals.sleep}
             onUpdateWeight={updateWeight}
             onUpdateSleep={updateSleep}
-            onOpenBodyMetrics={onOpenBodyMetrics}
           />
         </div>
 

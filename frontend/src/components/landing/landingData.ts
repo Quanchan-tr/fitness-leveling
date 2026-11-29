@@ -22,37 +22,6 @@ export const NAV_LINKS: NavItem[] = [
   { id: 'testimonials', label: 'Cộng đồng', href: '#testimonials' },
 ];
 
-export interface SocialProofData {
-  rating: number;
-  totalReviews: string;
-  activeUsers: string;
-  accuracyRate: string;
-  workoutsLogged: string;
-  avatarNames: string[];
-}
-
-export const SOCIAL_PROOF: SocialProofData = {
-  rating: 4.9,
-  totalReviews: '17M+',
-  activeUsers: '17.000.000+',
-  accuracyRate: '98.4%',
-  workoutsLogged: '28M+',
-  avatarNames: ['Alex Rivera', 'Minh Tran', 'Sarah Chen', 'Marcus Vance'],
-};
-
-export interface PartnerLogo {
-  name: string;
-  subtitle: string;
-}
-
-export const PARTNER_LOGOS: PartnerLogo[] = [
-  { name: 'TechCrunch', subtitle: 'Leading Web Fitness Tech' },
-  { name: 'Forbes', subtitle: 'Top AI Gamified Platform' },
-  { name: 'WIRED', subtitle: 'Next-Gen 3D Web Graphics' },
-  { name: "Men's Health", subtitle: 'Best Workout System 2026' },
-  { name: 'Product Hunt', subtitle: '#1 Fitness Product' },
-];
-
 export interface FeatureItem {
   id: string;
   category: string;

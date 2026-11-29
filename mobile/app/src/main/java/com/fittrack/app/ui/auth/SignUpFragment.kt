@@ -81,6 +81,11 @@ class SignUpFragment : Fragment() {
             return
         }
 
+        if (!binding.cbTerms.isChecked) {
+            Toast.makeText(requireContext(), "Vui lòng đồng ý với điều khoản sử dụng để tiếp tục", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val session = SessionManager.getInstance(requireContext())
         val apiService = ApiClient.getService(requireContext())
 

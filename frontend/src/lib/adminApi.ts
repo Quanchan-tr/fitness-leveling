@@ -218,9 +218,6 @@ export const adminApi = {
       timeoutMs: 8000,
     });
   },
-  getUser(id: string) {
-    return apiRequest<{ data: AdminUser }>(`/admin/users/${id}`, { timeoutMs: 8000 });
-  },
   createUser(payload: Record<string, unknown>) {
     return apiRequest<{ data: AdminUser }>('/admin/users', {
       method: 'POST',

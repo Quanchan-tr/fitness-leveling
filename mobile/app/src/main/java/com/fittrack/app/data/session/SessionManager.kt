@@ -258,35 +258,8 @@ class SessionManager(context: Context) {
         get() = prefs.getBoolean("notifications_enabled", true)
         set(value) = prefs.edit().putBoolean("notifications_enabled", value).apply()
 
-    // ── Routine Folders & Exercises Local Persistence ────────
+    // ── Routine Exercises Local Persistence ────────
     private val gson = com.google.gson.Gson()
-
-    fun getFolders(): MutableList<com.fittrack.app.data.models.RoutineFolderLocal> {
-        val json = prefs.getString("routine_folders_json", null) ?: return mutableListOf()
-        return try {
-            val type = object : com.google.gson.reflect.TypeToken<MutableList<com.fittrack.app.data.models.RoutineFolderLocal>>() {}.type
-            gson.fromJson(json, type) ?: mutableListOf()
-        } catch (_: Exception) {
-            mutableListOf()
-        }
-    }
-
-    fun saveFolders(folders: List<com.fittrack.app.data.models.RoutineFolderLocal>) {
-        prefs.edit().putString("routine_folders_json", gson.toJson(folders)).apply()
-    }
-
-    fun getRoutineFolderId(routineId: String): String? {
-        if (routineId.isBlank()) return null
-        return prefs.getString("routine_folder_$routineId", null)
-    }
-
-    fun setRoutineFolderId(routineId: String, folderId: String?) {
-        if (routineId.isBlank()) return
-        val editor = prefs.edit()
-        if (folderId.isNullOrBlank()) editor.remove("routine_folder_$routineId")
-        else editor.putString("routine_folder_$routineId", folderId)
-        editor.apply()
-    }
 
     fun getRoutineExercises(routineId: String): MutableList<com.fittrack.app.data.models.RoutineExerciseLocal> {
         if (routineId.isBlank()) return mutableListOf()

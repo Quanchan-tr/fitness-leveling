@@ -9,7 +9,6 @@ import { WeeklyCalendar } from '@/components/workout/WeeklyCalendar';
 import { RoutineCard } from '@/components/workout/RoutineCard';
 import { RoutineEditor } from '@/components/workout/RoutineEditor';
 import { RoutineDetailView } from '@/components/workout/RoutineDetailView';
-import { ExerciseDrawer } from '@/components/workout/ExerciseDrawer';
 import { ExerciseCatalogView } from '@/components/workout/ExerciseCatalogView';
 import { Exercise } from '@/types/workout.types';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -67,7 +66,6 @@ export default function WorkoutPage() {
   const [renameError, setRenameError] = useState<string | null>(null);
 
   // Exercise drawer & collection tab state
-  const [isExerciseDrawerOpen, setIsExerciseDrawerOpen] = useState(false);
   const [collectionTab, setCollectionTab] = useState<'routines' | 'exercises'>('routines');
 
   const handleStartLive = (routine: RoutineItem) => {
@@ -631,46 +629,6 @@ export default function WorkoutPage() {
           </div>
         </div>
       )}
-      {/* Exercise Drawer */}
-      <ExerciseDrawer
-        isOpen={isExerciseDrawerOpen}
-        onClose={() => setIsExerciseDrawerOpen(false)}
-        onAddExercise={(ex) => {
-          setIsExerciseDrawerOpen(false);
-          handleOpenEditor({
-            id: '',
-            title: `Lịch tập với ${ex.name}`,
-            restTimerSeconds: 60,
-            createdBy: {
-              userId: profile.id,
-              username: profile.name,
-              avatarUrl: profile.avatar,
-            },
-            exercises: [
-              {
-                exercise: {
-                  id: ex.id,
-                  name: ex.name,
-                  nameVi: ex.nameVi,
-                  targetMuscles: [ex.target_muscle || ex.body_part || ex.category || 'chest'],
-                  equipment: (ex.equipment || 'bodyweight').toLowerCase() as any,
-                  type: 'weight_reps',
-                  gifPlaceholderUrl: ex.gif_url || ex.thumbnail_url,
-                  description:
-                    typeof ex.instructions === 'string'
-                      ? ex.instructions
-                      : ex.description || ex.name,
-                },
-                sets: [
-                  { setNumber: 1, weightKg: 20, reps: 10, isCompleted: false },
-                  { setNumber: 2, weightKg: 20, reps: 10, isCompleted: false },
-                  { setNumber: 3, weightKg: 20, reps: 10, isCompleted: false },
-                ],
-              },
-            ],
-          });
-        }}
-      />
     </main>
   );
 }

@@ -63,7 +63,6 @@ export default function AiCoachPage() {
   const [activeTab, setActiveTab] = useState<TabType>('pose');
   const [poseExercise, setPoseExercise] = useState<ExerciseType>('squat');
   const [poseExerciseIds, setPoseExerciseIds] = useState<Partial<Record<ExerciseType, string>>>({});
-  const [sessionActive, setSessionActive] = useState(false);
   const [repLogs, setRepLogs] = useState<RepLog[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -133,7 +132,6 @@ export default function AiCoachPage() {
     exercise: poseExercise,
     onRepCompleted: handleRepCompleted,
     onVideoEnded: (finalState) => {
-      setSessionActive(false);
       if (finalState?.repCount > 0) {
         saveSessionRef.current?.(finalState);
       }
@@ -194,7 +192,6 @@ export default function AiCoachPage() {
     if (isRunning) {
       // Stop and save session
       const finalState = stop();
-      setSessionActive(false);
 
       if (metrics.repCount > 0) {
         await saveSession(finalState);
@@ -204,7 +201,6 @@ export default function AiCoachPage() {
       setRepLogs([]);
       setSaveSuccess(false);
       reset();
-      setSessionActive(true);
       await start();
     }
   };
@@ -258,7 +254,6 @@ export default function AiCoachPage() {
       setRepLogs([]);
       setSaveSuccess(false);
       reset();
-      setSessionActive(true);
       await start(file);
       setUploadResult({
         session_id: sessionId,

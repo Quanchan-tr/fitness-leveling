@@ -411,43 +411,6 @@ class WorkoutsActivity : AppCompatActivity() {
         return card
     }
 
-    private fun showRenameFolderDialog(folderId: String, currentName: String) {
-        val input = android.widget.EditText(this).apply {
-            setText(currentName)
-            setPadding(40, 24, 40, 24)
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Đổi tên thư mục")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val newName = input.text.toString().trim()
-                if (newName.isNotBlank()) {
-                    val updated = session.getFolders().map {
-                        if (it.id == folderId) it.copy(name = newName) else it
-                    }
-                    session.saveFolders(updated)
-                    renderFoldersAndRoutines()
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-
-    private fun showDeleteFolderDialog(folderId: String, folderName: String) {
-        AlertDialog.Builder(this)
-            .setTitle("Xóa thư mục")
-            .setMessage("Xóa thư mục \"$folderName\"? Các giáo án bên trong sẽ được chuyển về mục Chưa phân loại.")
-            .setPositiveButton("Xóa") { _, _ ->
-                val updated = session.getFolders().filter { it.id != folderId }
-                session.saveFolders(updated)
-                loadedRoutines.filter { session.getRoutineFolderId(it.id) == folderId }
-                    .forEach { session.setRoutineFolderId(it.id, null) }
-                renderFoldersAndRoutines()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-
     private fun setupInteractions() {
         binding.btnCreateRoutine.setOnClickListener {
             startActivity(Intent(this, CreateRoutineActivity::class.java))

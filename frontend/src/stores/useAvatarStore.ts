@@ -32,12 +32,39 @@ export interface AvatarState {
   setSelectedItem: (item: AvatarItem | null) => void;
   previewItem: (slot: EquipmentSlot, item: AvatarItem | null) => void;
   revertPreview: () => void;
-  equipPreview: (slot: EquipmentSlot, item: AvatarItem) => void;
   unequipPreview: (slot: EquipmentSlot) => void;
   saveOutfit: () => Promise<boolean>;
   loadAvatarData: () => Promise<void>;
-  resetToDefaults: () => void;
   isItemUnlocked: (item: AvatarItem, userLevel?: number, streak?: number) => boolean;
+}
+
+// Map backend snake_case AvatarItem payload to local catalog item (preserving voxel colors/flags)
+function mapServerAvatarItem(raw: any): AvatarItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawId = raw.id;
+  const rawCode = raw.item_code ?? raw.itemCode;
+
+  const localMatch = STARTER_AVATAR_CATALOG.find(
+    (it) => (rawId && it.id === rawId) || (rawCode && it.itemCode === rawCode)
+  );
+  if (localMatch) return localMatch;
+
+  if (!rawId || !rawCode || !raw.slot) return null;
+  return {
+    id: String(rawId),
+    itemCode: String(rawCode),
+    name: String(raw.name ?? rawCode),
+    slot: raw.slot as EquipmentSlot,
+    gender: raw.gender === 'female' || raw.gender === 'male' ? raw.gender : 'unisex',
+    rarity: raw.rarity ?? 'COMMON',
+    theme: String(raw.theme ?? 'basic'),
+    meshUrl: String(raw.mesh_url ?? raw.meshUrl ?? ''),
+    iconUrl: raw.icon_url ?? raw.iconUrl ?? undefined,
+    unlockType: (raw.unlock_type ?? raw.unlockType ?? 'DEFAULT') as AvatarItem['unlockType'],
+    unlockValue: Number(raw.unlock_value ?? raw.unlockValue ?? 0),
+    colors: raw.colors ?? undefined,
+    hidesHair: Boolean(raw.hides_hair ?? raw.hidesHair ?? false),
+  };
 }
 
 // Generate default equipped outfit based on gender
@@ -202,23 +229,6 @@ export const useAvatarStore = create<AvatarState>((set, get) => ({
     });
   },
 
-  equipPreview: (slot, item) => {
-    set((state) => {
-      const nextEquipped = {
-        ...state.equipped,
-        [slot]: item,
-      };
-      return {
-        equipped: nextEquipped,
-        preview: { ...nextEquipped },
-        selectedItem: item,
-        isDirty: false,
-      };
-    });
-    const { characterGender, customHairColor, equipped } = get();
-    saveLocalConfig(characterGender, customHairColor, equipped);
-  },
-
   unequipPreview: (slot) => {
     set((state) => ({
       preview: {
@@ -283,41 +293,38 @@ export const useAvatarStore = create<AvatarState>((set, get) => ({
         const serverEquipped: EquippedMap = {};
 
         if (res.data.equipped) {
-          Object.entries(res.data.equipped).forEach(([slot, item]: [string, any]) => {
-            if (item) serverEquipped[slot as EquipmentSlot] = item;
+          Object.entries(res.data.equipped).forEach(([slot, rawItem]: [string, any]) => {
+            const mapped = mapServerAvatarItem(rawItem);
+            if (mapped) serverEquipped[slot as EquipmentSlot] = mapped;
           });
         }
 
         const serverInventory: AvatarItem[] = Array.isArray(res.data.inventory)
           ? res.data.inventory
+              .map((rawItem: any) => mapServerAvatarItem(rawItem))
+              .filter((item: AvatarItem | null): item is AvatarItem => item !== null)
           : initialUnlocked;
+
+        const finalEquipped =
+          Object.keys(serverEquipped).length > 0
+            ? serverEquipped
+            : getDefaultEquipped(serverGender);
 
         set({
           characterGender: serverGender,
-          equipped: serverEquipped,
-          preview: { ...serverEquipped },
-          inventory: serverInventory,
+          equipped: finalEquipped,
+          preview: { ...finalEquipped },
+          selectedItem: finalEquipped[get().selectedSlot] || null,
+          inventory: serverInventory.length > 0 ? serverInventory : initialUnlocked,
           isLoading: false,
         });
-        saveLocalConfig(serverGender, get().customHairColor, serverEquipped);
+        saveLocalConfig(serverGender, get().customHairColor, finalEquipped);
         return;
       }
     } catch {
       // Backend not available, keep existing/local state
     }
     set({ isLoading: false });
-  },
-
-  resetToDefaults: () => {
-    const { characterGender, customHairColor } = get();
-    const defaults = getDefaultEquipped(characterGender);
-    set({
-      equipped: defaults,
-      preview: { ...defaults },
-      customHairColor: null,
-      isDirty: false,
-    });
-    saveLocalConfig(characterGender, null, defaults);
   },
 
   isItemUnlocked: (item, userLevel = 1, streak = 0) => {

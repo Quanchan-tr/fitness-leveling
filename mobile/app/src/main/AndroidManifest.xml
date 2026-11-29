@@ -44,7 +44,6 @@
         <activity android:name=".ui.workout.WorkoutsActivity" android:exported="false" />
         <activity android:name=".ui.aipose.AiPoseCoachActivity" android:exported="false" />
         <activity android:name=".ui.metrics.BodyMetricsActivity" android:exported="false" />
-        <activity android:name=".ui.nutrition.NutritionTrackerActivity" android:exported="false" />
         <activity android:name=".ui.community.CommunityActivity" android:exported="false" />
         <activity android:name=".ui.profile.UserProfileActivity" android:exported="false" />
         <activity android:name=".ui.routine.RoutineDetailActivity" android:exported="false" />

@@ -72,12 +72,6 @@ data class CreateRoutineRequest(
     @SerializedName("is_active") val isActive: Boolean = true
 )
 
-data class RoutineFolderLocal(
-    val id: String,
-    var name: String,
-    var isExpanded: Boolean = true
-)
-
 data class RoutineSetLocal(
     var setNumber: Int,
     var weightKg: Float = 20f,

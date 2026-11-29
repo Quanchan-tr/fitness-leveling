@@ -86,8 +86,6 @@ class RoutineDetailActivity : AppCompatActivity() {
                 .setItems(
                     arrayOf(
                         "✏️ Đổi tên lịch tập",
-                        "➕ Thêm bài tập vào lịch",
-                        "⭐ Đặt làm lịch tập mặc định hôm nay",
                         "📤 Chia sẻ lịch tập"
                     )
                 ) { _, which ->
@@ -110,12 +108,6 @@ class RoutineDetailActivity : AppCompatActivity() {
                                 .show()
                         }
                         1 -> {
-                            android.widget.Toast.makeText(this, "Đã mở danh mục để thêm bài tập mới", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        2 -> {
-                            android.widget.Toast.makeText(this, "✓ Đã đặt làm lịch tập mặc định hôm nay!", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        3 -> {
                             val sendIntent = Intent().apply {
                                 action = Intent.ACTION_SEND
                                 putExtra(Intent.EXTRA_TEXT, "Xem lịch tập ${binding.tvRoutineName.text} của tôi trên FitTrack AI!")

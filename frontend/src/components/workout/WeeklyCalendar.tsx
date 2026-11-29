@@ -28,11 +28,12 @@ interface WeeklyCalendarProps {
 export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   onSelectDay,
   onSelectRoutine,
-  selectedDayOfWeek = 'Chủ nhật',
+  selectedDayOfWeek,
 }) => {
   const router = useRouter();
-  const { schedule, assignRoutineToDay, removeRoutineFromDay, updateDayStatus, startWorkout, todaySchedule } = useFitness();
+  const { schedule, assignRoutineToDay, removeRoutineFromDay, startWorkout, todaySchedule } = useFitness();
   const [dragOverDay, setDragOverDay] = useState<WeekDayVi | null>(null);
+  const effectiveSelectedDay = selectedDayOfWeek ?? todaySchedule.dayOfWeek;
 
   const handleDragOver = (e: React.DragEvent, dayOfWeek: WeekDayVi) => {
     e.preventDefault();
@@ -144,9 +145,9 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
       {/* 7-Day Grid with Drag & Drop drop zones */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 items-stretch">
         {schedule.map((day) => {
-          const isSelected = selectedDayOfWeek === day.dayOfWeek;
+          const isSelected = effectiveSelectedDay === day.dayOfWeek;
           const isDragTarget = dragOverDay === day.dayOfWeek;
-          const isToday = day.dayOfWeek === 'Chủ nhật';
+          const isToday = day.dayOfWeek === todaySchedule.dayOfWeek;
           const routinesList = day.assignedRoutines && day.assignedRoutines.length > 0
             ? day.assignedRoutines
             : (day.assignedRoutine ? [day.assignedRoutine] : []);

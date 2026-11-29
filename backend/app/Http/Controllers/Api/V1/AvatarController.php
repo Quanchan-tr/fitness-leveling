@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\AvatarItem;
+use App\Models\User;
 use App\Models\UserAvatarConfig;
 use App\Models\UserInventory;
 use Illuminate\Http\JsonResponse;
@@ -47,16 +48,15 @@ class AvatarController extends Controller
             ]);
         }
 
-        // 2. Fetch user's unlocked inventory items
-        $inventoryItems = UserInventory::where('user_id', $user->id)
-            ->with('item')
-            ->get()
-            ->map(fn ($inv) => $inv->item)
-            ->filter();
+        // 2. Fetch catalog and compute all unlocked items (DEFAULT / inventory / LEVEL / STREAK)
+        $catalog = AvatarItem::all();
+        $inventoryIds = UserInventory::where('user_id', $user->id)
+            ->pluck('item_id')
+            ->all();
 
-        // Also merge default unlocked items
-        $defaultItems = AvatarItem::where('unlock_type', 'DEFAULT')->get();
-        $allUnlocked = $inventoryItems->concat($defaultItems)->unique('id')->values();
+        $allUnlocked = $catalog
+            ->filter(fn (AvatarItem $item) => $this->isItemUnlockedForUser($item, $user, $inventoryIds))
+            ->values();
 
         // 3. Format equipped map
         $equipped = [
@@ -74,7 +74,7 @@ class AvatarController extends Controller
                 'gender' => $config->character_gender,
                 'equipped' => $equipped,
                 'inventory' => $allUnlocked,
-                'catalog' => AvatarItem::all(),
+                'catalog' => $catalog,
             ],
         ]);
     }
@@ -144,11 +144,10 @@ class AvatarController extends Controller
         // Check ownership / unlock eligibility
         $unlockedIds = UserInventory::where('user_id', $user->id)
             ->pluck('item_id')
-            ->toArray();
+            ->all();
 
         foreach ($items as $item) {
-            $isUnlocked = $item->unlock_type === 'DEFAULT' || in_array($item->id, $unlockedIds, true);
-            if (!$isUnlocked) {
+            if (!$this->isItemUnlockedForUser($item, $user, $unlockedIds)) {
                 return response()->json([
                     'message' => "Bạn chưa mở khóa vật phẩm '{$item->name}'.",
                 ], 403);
@@ -197,6 +196,30 @@ class AvatarController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Shared unlock eligibility check used by index() and equip()
+     */
+    private function isItemUnlockedForUser(AvatarItem $item, User $user, array $inventoryIds): bool
+    {
+        if ($item->unlock_type === 'DEFAULT') {
+            return true;
+        }
+
+        if (in_array($item->id, $inventoryIds, true)) {
+            return true;
+        }
+
+        if ($item->unlock_type === 'LEVEL') {
+            return (int) ($user->level ?? 1) >= (int) ($item->unlock_value ?? 0);
+        }
+
+        if ($item->unlock_type === 'STREAK') {
+            return (int) ($user->current_streak ?? 0) >= (int) ($item->unlock_value ?? 0);
+        }
+
+        return false;
     }
 
     /**

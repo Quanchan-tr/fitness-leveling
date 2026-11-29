@@ -388,7 +388,6 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                             <span className="text-[10px] font-bold">
                               {item.unlockType === 'LEVEL' && `Cấp ${item.unlockValue}`}
                               {item.unlockType === 'STREAK' && `Chuỗi ${item.unlockValue} ngày`}
-                              {item.unlockType === 'FITCOIN' && `${item.fitcoinPrice} FitCoin`}
                             </span>
                           </div>
                         )}

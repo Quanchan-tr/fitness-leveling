@@ -10,6 +10,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import { authService, type AuthUser, type FitnessProfile, type RegisterPayload, type LoginPayload } from '@/lib/auth';
+import { useAvatarStore } from '@/stores/useAvatarStore';
 
 // ─── Context shape ─────────────────────────────────────────────────────────────
 
@@ -58,6 +59,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     });
   }, []);
+
+  // Sync 3D avatar configuration from backend whenever a user is authenticated
+  useEffect(() => {
+    if (user?.id) {
+      useAvatarStore.getState().loadAvatarData();
+    }
+  }, [user?.id]);
 
   const login = useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
     const loggedUser = await authService.login(payload);
