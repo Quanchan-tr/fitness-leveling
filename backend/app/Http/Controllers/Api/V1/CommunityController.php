@@ -12,6 +12,8 @@ use App\Models\UserFollow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CommunityController extends Controller
 {
@@ -56,14 +58,27 @@ class CommunityController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'content' => 'required|string|max:2000',
-            'workout_log_id' => 'nullable|uuid|exists:workout_logs,id',
-            'pose_check_session_id' => 'nullable|uuid|exists:pose_check_sessions,id',
+            'workout_log_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('workout_logs', 'id')
+                    ->where('user_id', $userId)
+                    ->whereNull('deleted_at'),
+            ],
+            'pose_check_session_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('pose_check_sessions', 'id')
+                    ->where('user_id', $userId),
+            ],
         ]);
 
         $post = CommunityPost::create([
-            'user_id' => $request->user()->id,
+            'user_id' => $userId,
             'content' => $validated['content'],
             'workout_log_id' => $validated['workout_log_id'] ?? null,
             'pose_check_session_id' => $validated['pose_check_session_id'] ?? null,
@@ -88,28 +103,35 @@ class CommunityController extends Controller
     public function toggleLike(Request $request, string $id): JsonResponse
     {
         $userId = $request->user()->id;
-        $post = CommunityPost::findOrFail($id);
 
-        $deleted = PostLike::where('user_id', $userId)->where('post_id', $id)->delete();
+        $result = DB::transaction(function () use ($userId, $id): array {
+            $post = CommunityPost::where('id', $id)->lockForUpdate()->firstOrFail();
 
-        if ($deleted) {
-            $post->decrement('likes_count');
-            $liked = false;
-        } else {
-            PostLike::create([
-                'user_id' => $userId,
-                'post_id' => $id,
-            ]);
-            $post->increment('likes_count');
-            $liked = true;
-        }
+            $deleted = PostLike::where('user_id', $userId)->where('post_id', $id)->delete();
 
-        return response()->json([
-            'data' => [
+            if ($deleted > 0) {
+                $newCount = max(0, (int) $post->likes_count - 1);
+                $post->update(['likes_count' => $newCount]);
+                $liked = false;
+            } else {
+                PostLike::firstOrCreate([
+                    'user_id' => $userId,
+                    'post_id' => $id,
+                ]);
+                $newCount = (int) $post->likes_count + 1;
+                $post->update(['likes_count' => $newCount]);
+                $liked = true;
+            }
+
+            return [
                 'post_id' => $id,
                 'liked' => $liked,
-                'likes_count' => max(0, $post->fresh()->likes_count),
-            ],
+                'likes_count' => $newCount,
+            ];
+        });
+
+        return response()->json([
+            'data' => $result,
         ]);
     }
 

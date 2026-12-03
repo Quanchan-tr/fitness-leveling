@@ -57,22 +57,8 @@ class OnboardingGenderActivity : AppCompatActivity() {
     }
 
     private fun updateSelectionUI() {
-        val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-        val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
-        binding.cardMale.background = if (selectedGender == "male") activeBg else defaultBg
-        binding.tvLabelMale.setTextColor(
-            ContextCompat.getColor(this, if (selectedGender == "male") R.color.white else R.color.text_primary)
-        )
-
-        binding.cardFemale.background = if (selectedGender == "female") activeBg else defaultBg
-        binding.tvLabelFemale.setTextColor(
-            ContextCompat.getColor(this, if (selectedGender == "female") R.color.white else R.color.text_primary)
-        )
-
-        binding.cardOther.background = if (selectedGender == "other") activeBg else defaultBg
-        binding.tvLabelOther.setTextColor(
-            ContextCompat.getColor(this, if (selectedGender == "other") R.color.white else R.color.text_primary)
-        )
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardMale, selectedGender == "male")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardFemale, selectedGender == "female")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardOther, selectedGender == "other")
     }
 }

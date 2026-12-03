@@ -38,14 +38,8 @@ class OnboardingFrequencyActivity : AppCompatActivity() {
         )
 
         fun updateUI() {
-            val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-            val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
             freqCards.forEach { (view, freq) ->
-                view.background = if (freq == selectedFreq) activeBg else defaultBg
-                view.setTextColor(
-                    ContextCompat.getColor(this, if (freq == selectedFreq) R.color.white else R.color.text_primary)
-                )
+                OnboardingStyleHelper.applySelectableCardStyle(view, freq == selectedFreq)
             }
         }
 

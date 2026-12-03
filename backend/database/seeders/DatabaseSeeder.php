@@ -25,12 +25,12 @@ class DatabaseSeeder extends Seeder
                     'name' => 'Demo Athlete (Lv.50)',
                     'password' => Hash::make('password123'),
                     'role' => 'user',
-                    'goal' => 'muscle_gain',
+                    'goal' => 'gain_muscle',
                     'weight_kg' => 74.5,
                     'height_cm' => 178.0,
                     'birth_date' => '1998-05-15',
                     'gender' => 'male',
-                    'activity_level' => 'very_active',
+                    'activity_level' => 'active',
                     'email_verified_at' => now(),
                 ]
             );

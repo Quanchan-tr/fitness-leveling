@@ -9,6 +9,7 @@ use App\Models\Exercise;
 use App\Models\User;
 use App\Models\WorkoutRoutine;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -439,11 +440,6 @@ PROMPT;
 
     private function attachSavedRoutine(User $user, array $plan): array
     {
-        WorkoutRoutine::query()
-            ->where('user_id', $user->id)
-            ->where('is_active', true)
-            ->update(['is_active' => false]);
-
         $scheduleDays = [];
         foreach ($plan['sessions'] ?? [] as $session) {
             if (!empty($session['is_rest'])) {
@@ -460,15 +456,23 @@ PROMPT;
             $scheduleDays = ['monday', 'wednesday', 'friday'];
         }
 
-        $routine = WorkoutRoutine::create([
-            'user_id' => $user->id,
-            'title' => Str::limit((string) ($plan['plan_name'] ?? 'AI Workout Plan'), 150, ''),
-            'description' => $plan['rationale'] ?? null,
-            'target_split' => Str::limit((string) ($plan['split_type'] ?? 'full_body'), 50, ''),
-            'schedule_days' => $scheduleDays,
-            'routine_data' => $plan,
-            'is_active' => true,
-        ]);
+        $routine = DB::transaction(function () use ($user, $plan, $scheduleDays): WorkoutRoutine {
+            WorkoutRoutine::query()
+                ->where('user_id', $user->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->update(['is_active' => false]);
+
+            return WorkoutRoutine::create([
+                'user_id' => $user->id,
+                'title' => Str::limit((string) ($plan['plan_name'] ?? 'AI Workout Plan'), 150, ''),
+                'description' => $plan['rationale'] ?? null,
+                'target_split' => Str::limit((string) ($plan['split_type'] ?? 'full_body'), 50, ''),
+                'schedule_days' => $scheduleDays,
+                'routine_data' => $plan,
+                'is_active' => true,
+            ]);
+        });
 
         $plan['saved_routine_id'] = $routine->id;
         $plan['saved_routine'] = $routine->toArray();

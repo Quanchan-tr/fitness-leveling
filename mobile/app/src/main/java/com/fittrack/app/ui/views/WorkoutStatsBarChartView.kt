@@ -95,7 +95,7 @@ class WorkoutStatsBarChartView @JvmOverloads constructor(
         val hasData = barData.any { it.second > 0f }
         if (!hasData || barData.isEmpty()) {
             canvas.drawText(
-                "Chưa có dữ liệu buổi tập trong 12 tuần qua",
+                "Chưa có dữ liệu buổi tập",
                 w / 2f,
                 h / 2f + dp(4f),
                 emptyStatePaint

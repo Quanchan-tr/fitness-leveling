@@ -40,14 +40,6 @@
                 android:textColor="@color/text_dark"
                 android:textSize="19sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/community_subtitle"
-                android:textColor="@color/text_slate"
-                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- Search Bar Inside Header (Expandable) -->
@@ -104,15 +96,20 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Scrollable Community Feed -->
-    <androidx.core.widget.NestedScrollView
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipe_refresh_community"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        android:scrollbars="none"
         app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layout_header">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -121,10 +118,11 @@
             android:paddingTop="14dp"
             android:paddingBottom="24dp">
 
-        <!-- Category / Muscle Filter Chips -->
+            <!-- Category / Muscle Filter Chips -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
                 android:paddingStart="@dimen/screen_padding_horizontal"
@@ -203,329 +201,59 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- Interactive Community Post Composer (Text + Image/Video Attachments) -->
+            <!-- Compact Community Post Composer Bar (tapping opens BottomSheetDialog) -->
             <LinearLayout
                 android:id="@+id/card_create_post"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_post_composer_flat"
-                android:elevation="0dp"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_marginStart="@dimen/screen_padding_horizontal"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="@dimen/screen_padding_horizontal"
+                android:background="@drawable/bg_card_white"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_avatar_circle_border"
+                    android:contentDescription="@string/cd_avatar"
+                    android:padding="6dp"
+                    app:srcCompat="@drawable/ic_user_solid"
+                    app:tint="@color/primary" />
 
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_avatar_circle_border"
-                        android:contentDescription="@string/cd_avatar"
-                        android:padding="6dp"
-                        app:srcCompat="@drawable/ic_user_solid"
-                        app:tint="@color/primary" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tạo bài viết mới"
-                            android:textColor="@color/text_dark"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Post Text Input -->
-                <EditText
-                    android:id="@+id/et_create_post"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                <TextView
+                    android:id="@+id/tv_composer_prompt"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
                     android:background="@drawable/bg_tag_chip"
-                    android:gravity="top|start"
-                    android:hint="Hôm nay bạn tập gì? Chia sẻ kết quả hoặc đính kèm ảnh/video bài tập..."
-                    android:inputType="textMultiLine"
-                    android:minLines="2"
-                    android:maxLines="5"
-                    android:padding="12dp"
-                    android:textColor="@color/text_dark"
-                    android:textColorHint="@color/text_slate_light"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Hôm nay bạn tập gì?"
+                    android:textColor="@color/text_slate"
                     android:textSize="12.5sp" />
 
-                <!-- Attached Media Preview Container -->
-                <LinearLayout
-                    android:id="@+id/layout_media_preview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <!-- Image Preview -->
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/layout_preview_image"
-                        android:layout_width="match_parent"
-                        android:layout_height="120dp"
-                        android:background="@drawable/bg_media_sharp"
-                        android:visibility="gone">
-
-                        <ImageView
-                            android:id="@+id/iv_preview_image"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/bg_media_sharp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="8dp"
-                            android:background="@drawable/bg_badge_streak"
-                            android:paddingStart="8dp"
-                            android:paddingTop="3dp"
-                            android:paddingEnd="8dp"
-                            android:paddingBottom="3dp"
-                            android:text="Ảnh thành tích buổi tập (Đã chọn)"
-                            android:textColor="@color/badge_streak_text"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <ImageView
-                            android:id="@+id/btn_remove_image"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_margin="8dp"
-                            android:background="@drawable/bg_modal_circle_close_dark"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:padding="6dp"
-                            android:contentDescription="@string/cd_close"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:srcCompat="@drawable/ic_close"
-                            app:tint="@color/white" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <!-- Video Preview -->
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/layout_preview_video"
-                        android:layout_width="match_parent"
-                        android:layout_height="120dp"
-                        android:background="@drawable/bg_card_dark"
-                        android:visibility="gone">
-
-                        <ImageView
-                            android:id="@+id/btn_play_preview_video"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_modal_circle_primary"
-                            android:padding="12dp"
-                            android:contentDescription="@string/cd_workout"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:srcCompat="@drawable/ic_play_solid" />
-
-                        <TextView
-                            android:id="@+id/tv_video_filename"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="8dp"
-                            android:background="@drawable/bg_tag_chip"
-                            android:paddingStart="8dp"
-                            android:paddingTop="3dp"
-                            android:paddingEnd="8dp"
-                            android:paddingBottom="3dp"
-                            android:text="Video Form Check (Đã chọn)"
-                            android:textColor="@color/text_dark"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <ImageView
-                            android:id="@+id/btn_remove_video"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_margin="8dp"
-                            android:background="@drawable/bg_modal_circle_close_dark"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:padding="6dp"
-                            android:contentDescription="@string/cd_close"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:srcCompat="@drawable/ic_close"
-                            app:tint="@color/white" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </LinearLayout>
-
-                <!-- Composer Attachment Buttons Row -->
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <!-- Attach Photo Button -->
-                        <LinearLayout
-                            android:id="@+id/btn_attach_photo"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:background="@drawable/bg_tag_chip"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:contentDescription="@string/cd_workout"
-                                app:srcCompat="@drawable/ic_image_solid"
-                                app:tint="@color/primary" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="Ảnh"
-                                android:textColor="@color/text_dark"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Attach Video Button -->
-                        <LinearLayout
-                            android:id="@+id/btn_attach_video"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_tag_chip"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:contentDescription="@string/cd_workout"
-                                app:srcCompat="@drawable/ic_video_solid"
-                                app:tint="@color/primary_blue" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="Video"
-                                android:textColor="@color/text_dark"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Attach Workout Button -->
-                        <LinearLayout
-                            android:id="@+id/btn_attach_workout"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_tag_chip"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:contentDescription="@string/cd_workout"
-                                app:srcCompat="@drawable/ic_dumbbell_solid"
-                                app:tint="@color/primary" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="Buổi tập"
-                                android:textColor="@color/text_dark"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Attach Meal Button -->
-                        <LinearLayout
-                            android:id="@+id/btn_attach_meal"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_tag_chip"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:contentDescription="Bữa ăn"
-                                app:srcCompat="@drawable/ic_utensils_solid"
-                                app:tint="@color/success" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="Bữa ăn"
-                                android:textColor="@color/text_dark"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </HorizontalScrollView>
-
-                <!-- Dedicated Submit Button Row (Aligned to Right) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="end"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_submit_post"
-                        style="@style/Widget.FitTrack.PrimaryButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="38dp"
-                        android:paddingStart="22dp"
-                        android:paddingEnd="22dp"
-                        android:text="Đăng bài"
-                        android:textSize="12.5sp"
-                        app:cornerRadius="8dp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/btn_open_composer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_subtab_pill_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="Đăng bài"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
 <!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
@@ -562,9 +290,16 @@
                         android:id="@+id/btn_see_all_suggestions"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_primary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="12dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="5dp"
                         android:text="Xem tất cả"
-                        android:textColor="@color/primary"
-                        android:textSize="12sp"
+                        android:textColor="@color/white"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -771,7 +506,8 @@
                 android:visibility="gone" />
 
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- Bottom Navigation Bar -->
     <include

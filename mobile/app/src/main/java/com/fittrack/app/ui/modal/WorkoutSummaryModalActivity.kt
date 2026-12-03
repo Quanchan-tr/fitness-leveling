@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.AddWorkoutSetRequest
+import com.fittrack.app.data.models.CompleteWorkoutLogRequest
 import com.fittrack.app.data.models.CreateWorkoutLogRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityModalWorkoutSummaryBinding
@@ -81,6 +82,8 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
         }
 
         val existingLogId = intent.getStringExtra("WORKOUT_LOG_ID")
+        val routineId = intent.getStringExtra("ROUTINE_ID")?.takeIf { it.isNotBlank() }
+        val durationSec = intent.getIntExtra("DURATION_SEC", -1).takeIf { it > 0 }
         val workoutTitle = intent.getStringExtra("ROUTINE_TITLE") ?: "Buổi tập luyện trên Mobile App"
         val setsJson = intent.getStringExtra("COMPLETED_SETS_JSON")
         val completedSets: List<ActiveWorkoutSet> = if (!setsJson.isNullOrBlank()) {
@@ -97,7 +100,8 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val completedLog = withContext(Dispatchers.IO) {
+                val startXp = session.userXp
+                val completionData = withContext(Dispatchers.IO) {
                     val api = ApiClient.getService(this@WorkoutSummaryModalActivity)
                     val logId = if (!existingLogId.isNullOrBlank()) {
                         existingLogId
@@ -107,42 +111,68 @@ class WorkoutSummaryModalActivity : AppCompatActivity() {
                             idempotencyKey = UUID.randomUUID().toString(),
                             request = CreateWorkoutLogRequest(
                                 logDate = today,
-                                notes = workoutTitle
+                                notes = workoutTitle,
+                                routineId = routineId?.takeIf { uuidRegex.matches(it) },
+                                durationSec = durationSec
                             )
                         )
                         if (createRes.isSuccessful) createRes.body()?.data?.id else null
                     }
 
                     if (!logId.isNullOrBlank()) {
+                        var setSyncFailed = false
                         completedSets.forEach { set ->
                             val exId = set.exerciseId
-                            if (!exId.isNullOrBlank() && uuidRegex.matches(exId)) {
-                                try {
-                                    api.addWorkoutSet(
-                                        idempotencyKey = UUID.randomUUID().toString(),
-                                        id = logId,
-                                        request = AddWorkoutSetRequest(
-                                            exerciseId = exId,
-                                            setNumber = set.setNum.coerceAtLeast(1),
-                                            reps = set.reps.coerceAtLeast(0),
-                                            weightKg = set.weightKg.toDouble().coerceAtLeast(0.0)
-                                        )
+                            val enteredReps = set.reps
+                            if (!exId.isNullOrBlank() && uuidRegex.matches(exId) && enteredReps != null && enteredReps > 0) {
+                                val setRes = api.addWorkoutSet(
+                                    idempotencyKey = UUID.randomUUID().toString(),
+                                    id = logId,
+                                    request = AddWorkoutSetRequest(
+                                        exerciseId = exId,
+                                        setNumber = set.setNum.coerceAtLeast(1),
+                                        reps = enteredReps,
+                                        weightKg = (set.weightKg ?: 0f).toDouble().coerceAtLeast(0.0)
                                     )
-                                } catch (_: Exception) {
+                                )
+                                if (!setRes.isSuccessful) {
+                                    setSyncFailed = true
                                 }
                             }
                         }
-                        val compRes = api.completeWorkoutLog(logId)
+                        if (setSyncFailed) return@withContext null
+
+                        val compRes = api.completeWorkoutLog(
+                            id = logId,
+                            request = CompleteWorkoutLogRequest(
+                                routineId = routineId?.takeIf { uuidRegex.matches(it) },
+                                durationSec = durationSec,
+                                notes = workoutTitle
+                            )
+                        )
                         if (compRes.isSuccessful) compRes.body()?.data else null
                     } else {
                         null
                     }
                 }
 
-                if (completedLog != null) {
+                if (completionData != null) {
+                    val gam = completionData.gamification
+                    val earnedXp = when {
+                        gam != null && gam.xpEarned > 0 -> gam.xpEarned
+                        gam != null && gam.xp > startXp -> gam.xp - startXp
+                        (completionData.log?.totalXpEarned ?: 0) > 0 -> completionData.log!!.totalXpEarned
+                        else -> 0
+                    }
+                    if (gam != null) {
+                        session.userXp = gam.xp
+                        session.userLevel = gam.level
+                        session.userStreak = gam.currentStreak
+                    }
+                    val xpSuffix = if (earnedXp > 0) " +$earnedXp XP" else ""
                     Toast.makeText(
                         this@WorkoutSummaryModalActivity,
-                        "✓ Đã lưu buổi tập! +${completedLog.totalXpEarned} XP",
+                        "✓ Đã lưu buổi tập!$xpSuffix",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {

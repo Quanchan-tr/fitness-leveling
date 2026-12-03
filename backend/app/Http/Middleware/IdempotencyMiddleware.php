@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Idempotency Middleware (PostgreSQL-backed).
@@ -58,6 +59,8 @@ class IdempotencyMiddleware
 
         $userId = $request->user()?->id ?? 'anon';
         $compositeKey = "{$userId}:{$idempotencyKey}";
+        $nonFileInput = $request->except(array_keys($request->allFiles()));
+        $requestHash = hash('sha256', $request->method() . '|' . $request->path() . '|' . json_encode($nonFileInput));
 
         // --- Check for an existing record ---
         $existing = IdempotencyRecord::where('key', $compositeKey)->first();
@@ -78,6 +81,15 @@ class IdempotencyMiddleware
             }
 
             if ($existing->status === 'completed') {
+                if ($existing->request_hash !== null && !hash_equals($existing->request_hash, $requestHash)) {
+                    return response()->json([
+                        'error' => [
+                            'code'    => 'IDEMPOTENCY_KEY_REUSED',
+                            'message' => 'Idempotency-Key was already used with a different request payload.',
+                        ],
+                    ], Response::HTTP_UNPROCESSABLE_ENTITY);
+                }
+
                 // Replay the original successful response.
                 return response()->json(
                     $existing->response_body,
@@ -90,11 +102,12 @@ class IdempotencyMiddleware
         // The UNIQUE constraint on `key` prevents a race condition where two
         // concurrent identical requests both pass the check above.
         try {
-            DB::transaction(function () use ($compositeKey) {
+            DB::transaction(function () use ($compositeKey, $requestHash) {
                 IdempotencyRecord::create([
-                    'key'        => $compositeKey,
-                    'status'     => 'in_progress',
-                    'expires_at' => now()->addDay(),
+                    'key'          => $compositeKey,
+                    'request_hash' => $requestHash,
+                    'status'       => 'in_progress',
+                    'expires_at'   => now()->addDay(),
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
@@ -107,8 +120,13 @@ class IdempotencyMiddleware
             ], Response::HTTP_CONFLICT);
         }
 
-        /** @var \Illuminate\Http\JsonResponse $response */
-        $response = $next($request);
+        try {
+            /** @var \Illuminate\Http\JsonResponse $response */
+            $response = $next($request);
+        } catch (Throwable $e) {
+            IdempotencyRecord::where('key', $compositeKey)->delete();
+            throw $e;
+        }
 
         // --- Store or release the record based on outcome ---
         if ($response->isSuccessful()) {

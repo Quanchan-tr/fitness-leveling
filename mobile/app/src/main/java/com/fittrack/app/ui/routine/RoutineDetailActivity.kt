@@ -1,86 +1,62 @@
 package com.fittrack.app.ui.routine
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
+import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.ExerciseDto
 import com.fittrack.app.data.models.RoutineExerciseLocal
+import com.fittrack.app.data.models.WorkoutRoutineDto
 import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityRoutineDetailBinding
+import com.fittrack.app.databinding.DialogRoutineActionsBinding
+import com.fittrack.app.ui.aipose.AiPoseCoachActivity
 import com.fittrack.app.ui.modal.ExerciseDetailBottomSheet
 import com.fittrack.app.ui.workout.ActiveWorkoutActivity
+import com.fittrack.app.util.FitTrackDialogHelper
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Calendar
+import java.util.Locale
 
 class RoutineDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityRoutineDetailBinding
+    private lateinit var sessionManager: SessionManager
+
+    private var routineId: String = ""
+    private var currentRoutine: WorkoutRoutineDto? = null
+    private var currentExercises: List<RoutineExerciseLocal> = emptyList()
+    private val exerciseCatalogById = mutableMapOf<String, ExerciseDto>()
+    private var hasLoadedOnce = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityRoutineDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
-            this,
-            binding.root,
-            binding.layoutHeader,
-            binding.layoutBottomCta
-        )
-        com.fittrack.app.util.MotionHelper.attachPressScale(binding.btnStartWorkoutNow)
 
-        val routineTitle = intent.getStringExtra("ROUTINE_TITLE")
-        val routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
-        val session = SessionManager.getInstance(this)
-        if (!routineTitle.isNullOrBlank()) {
-            binding.tvRoutineName.text = routineTitle
-            binding.tvTitle.text = routineTitle
-        }
-
-        val savedExercises = if (routineId.isNotBlank()) session.getRoutineExercises(routineId) else emptyList()
-        if (routineId.isNotBlank()) {
-            binding.cardExercise1.visibility = View.GONE
-            binding.cardExercise2.visibility = View.GONE
-            binding.cardExercise3.visibility = View.GONE
-            binding.cardExercise4.visibility = View.GONE
-            binding.cardExercise5.visibility = View.GONE
-            binding.llDynamicExercises.visibility = View.VISIBLE
-
-            if (savedExercises.isNotEmpty()) {
-                renderDynamicExercises(savedExercises)
-            } else {
-                lifecycleScope.launch {
-                    val fetched = try {
-                        withContext(Dispatchers.IO) {
-                            ApiClient.getService(this@RoutineDetailActivity).getRoutineDetail(routineId)
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    val dto = fetched?.body()?.data
-                    val parsed = if (fetched?.isSuccessful == true && dto != null) {
-                        if (binding.tvRoutineName.text.isNullOrBlank()) {
-                            binding.tvRoutineName.text = dto.title
-                            binding.tvTitle.text = dto.title
-                        }
-                        extractRoutineExercises(dto.routineData)
-                    } else {
-                        emptyList()
-                    }
-                    if (parsed.isNotEmpty()) {
-                        session.saveRoutineExercises(routineId, parsed)
-                    }
-                    renderDynamicExercises(parsed)
-                }
-            }
+        sessionManager = SessionManager.getInstance(this)
+        routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
+        val initialTitle = intent.getStringExtra("ROUTINE_TITLE").orEmpty()
+        if (initialTitle.isNotBlank()) {
+            binding.tvRoutineName.text = initialTitle
         }
 
         binding.btnBack.setOnClickListener {
@@ -88,200 +64,432 @@ class RoutineDetailActivity : AppCompatActivity() {
         }
 
         binding.btnShare.setOnClickListener {
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Tùy chọn lịch tập")
-                .setItems(
-                    arrayOf(
-                        "Đổi tên lịch tập",
-                        "Chia sẻ lịch tập"
-                    )
-                ) { _, which ->
-                    when (which) {
-                        0 -> {
-                            val input = android.widget.EditText(this).apply {
-                                setText(binding.tvRoutineName.text)
-                            }
-                            androidx.appcompat.app.AlertDialog.Builder(this)
-                                .setTitle("Đổi tên lịch tập")
-                                .setView(input)
-                                .setPositiveButton("Lưu") { _, _ ->
-                                    val newName = input.text.toString().trim()
-                                    if (newName.isNotBlank()) {
-                                        binding.tvRoutineName.text = newName
-                                        binding.tvTitle.text = newName
-                                    }
-                                }
-                                .setNegativeButton("Hủy", null)
-                                .show()
-                        }
-                        1 -> {
-                            val sendIntent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, "Xem lịch tập ${binding.tvRoutineName.text} của tôi trên FitTrack AI!")
-                                type = "text/plain"
-                            }
-                            startActivity(Intent.createChooser(sendIntent, "Chia sẻ lịch tập"))
-                        }
+            showActionsDialog()
+        }
+
+        binding.btnAiPoseCheck.setOnClickListener {
+            startActivity(Intent(this, AiPoseCoachActivity::class.java))
+        }
+
+        binding.btnStartWorkoutNow.setOnClickListener {
+            if (currentExercises.isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Buổi tập chưa có bài tập nào. Hãy nhấn ⋯ để thêm bài tập.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            launchActiveWorkout(0)
+        }
+
+        loadRoutineAndExercises()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (hasLoadedOnce) {
+            loadRoutineAndExercises()
+        }
+        hasLoadedOnce = true
+    }
+
+    private fun loadRoutineAndExercises() {
+        val localRoutines = sessionManager.getUserRoutinesList()
+        val localMatch = localRoutines.find { it.id == routineId }
+        if (localMatch != null) {
+            currentRoutine = localMatch
+            bindRoutine(localMatch)
+        }
+
+        lifecycleScope.launch {
+            try {
+                val api = ApiClient.getService(this@RoutineDetailActivity)
+                val (routineRes, exercisesRes) = withContext(Dispatchers.IO) {
+                    val r = api.getRoutineDetail(routineId)
+                    val e = if (exerciseCatalogById.isEmpty()) api.getExercises(perPage = 2000) else null
+                    Pair(r, e)
+                }
+
+                if (exercisesRes?.isSuccessful == true && exercisesRes.body()?.data != null) {
+                    exercisesRes.body()?.data?.forEach { dto ->
+                        exerciseCatalogById[dto.id] = dto
                     }
                 }
-                .setNegativeButton("Đóng", null)
-                .show()
-        }
 
-        val startWorkout = { startIndex: Int ->
-            val intent = Intent(this, ActiveWorkoutActivity::class.java).apply {
-                putExtra("ROUTINE_ID", routineId)
-                putExtra("ROUTINE_TITLE", binding.tvRoutineName.text.toString())
-                putExtra("START_EXERCISE_INDEX", startIndex)
+                if (routineRes.isSuccessful && routineRes.body()?.data != null) {
+                    val matched = routineRes.body()!!.data!!
+                    currentRoutine = matched
+                    bindRoutine(matched)
+                } else if (currentRoutine == null) {
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        routineRes,
+                        "Không thể tải chi tiết lịch tập (${routineRes.code()})."
+                    )
+                    Toast.makeText(this@RoutineDetailActivity, errMsg, Toast.LENGTH_SHORT).show()
+                    showEmptyRoutineState()
+                }
+            } catch (e: Exception) {
+                if (currentRoutine == null) {
+                    Toast.makeText(
+                        this@RoutineDetailActivity,
+                        "Lỗi kết nối máy chủ khi tải lịch tập.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    showEmptyRoutineState()
+                }
             }
-            startActivity(intent)
-        }
-
-        // Exercise 1: Barbell Bench Press
-        val ex1Dto = ExerciseDto(
-            id = "0025",
-            name = "Nằm đẩy tạ đòn (Bench Press)",
-            category = "chest",
-            bodyPart = "Cơ ngực",
-            targetMuscle = "Cơ ngực giữa",
-            equipment = "Thanh đòn & Ghế phẳng",
-            thumbnailUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp",
-            gifUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp",
-            description = "Nằm phẳng trên ghế tập, hai chân đặt chắc chắn trên sàn, mắt nhìn thẳng lên thanh đòn.\nCầm thanh đòn rộng hơn vai một chút, nhấc tạ ra khỏi giá và giữ thăng bằng trên ngực.\nHít sâu, từ từ hạ thanh đòn có kiểm soát xuống chạm nhẹ vào phần giữa ngực.\nThở ra dứt khoát, dùng lực cơ ngực đẩy thanh đòn về vị trí ban đầu và siết chặt cơ ở đỉnh."
-        )
-
-        // Exercise 2: Incline Dumbbell Press
-        val ex2Dto = ExerciseDto(
-            id = "0314",
-            name = "Đẩy ngực trên với tạ đơn",
-            category = "chest",
-            bodyPart = "Cơ ngực",
-            targetMuscle = "Cơ ngực trên & Vai trước",
-            equipment = "Tạ đơn & Ghế dốc",
-            thumbnailUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0314-ns0SIbU.webp",
-            gifUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0314-ns0SIbU.webp",
-            description = "Chỉnh ghế dốc góc 30-45 độ, hai tay cầm tạ đơn đặt trên đùi rồi dùng gối trợ lực hất lên ngang vai.\nƯỡn ngực, mở rộng lồng ngực và hạ tạ có kiểm soát sao cho cẳng tay luôn vuông góc sàn.\nThở ra và đẩy hai quả tạ hướng lên theo hình vòng cung nhẹ, tránh chạm tạ vào nhau làm mất áp lực cơ."
-        )
-
-        // Exercise 3: Cable Fly
-        val ex3Dto = ExerciseDto(
-            id = "1262",
-            name = "Ép ngực cáp (Cable Fly)",
-            category = "chest",
-            bodyPart = "Cơ ngực",
-            targetMuscle = "Cơ ngực trong & viền ngực",
-            equipment = "Máy kéo cáp đôi",
-            thumbnailUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/1262-w4dLzSx.webp",
-            gifUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/1262-w4dLzSx.webp",
-            description = "Đứng giữa giàn cáp kép, hai tay nắm tay cầm, một chân bước lên trước để tạo thế đứng vững.\nHơi khuỵu khuỷu tay cố định, thở ra và ép hai cánh tay về phía trước ngực như đang ôm thân cây.\nGiữ điểm ép căng nhất 1 giây, hít vào rồi từ từ mở rộng cánh tay về lại vị trí bắt đầu."
-        )
-
-        // Exercise 4: Triceps Pushdown
-        val ex4Dto = ExerciseDto(
-            id = "0172",
-            name = "Kéo cáp tay sau (Triceps Pushdown)",
-            category = "arms",
-            bodyPart = "Bắp tay sau",
-            targetMuscle = "Cơ tay sau (Triceps)",
-            equipment = "Dây thừng kéo cáp",
-            thumbnailUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0172-1PK5Uo3.webp",
-            gifUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0172-1PK5Uo3.webp",
-            description = "Đứng thẳng trước máy kéo cáp, hai tay nắm tay cầm ngang ngực, ép chặt khuỷu tay vào sát hai bên mạn sườn.\nThở ra, ghì cánh tay duỗi thẳng xuống phía dưới cho đến khi cơ tay sau căng hết cỡ.\nHít vào và từ từ đưa cẳng tay nâng lên góc 90 độ mà không di chuyển khuỷu tay."
-        )
-
-        // Exercise 5: Dips
-        val ex5Dto = ExerciseDto(
-            id = "0009",
-            name = "Xà kép tay sau & ngực dưới (Dips)",
-            category = "chest",
-            bodyPart = "Ngực dưới & Tay sau",
-            targetMuscle = "Ngực dưới & Tay sau",
-            equipment = "Xà kép",
-            thumbnailUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0009-PAgTVaK.webp",
-            gifUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0009-PAgTVaK.webp",
-            description = "Nhảy lên thanh xà kép, duỗi thẳng tay, siết cơ bụng và hơi nghiêng phần thân trên về phía trước.\nHít sâu, từ từ gập khuỷu tay hạ thấp người xuống cho đến khi cánh tay đạt góc 90 độ.\nThở ra, dồn lực ngực dưới và tay sau đẩy mạnh toàn bộ cơ thể trở lại vị trí ban đầu."
-        )
-
-        // Main CTA: Start whole workout from exercise 0
-        binding.btnStartWorkoutNow.setOnClickListener {
-            startWorkout(0)
-        }
-
-        // Clicking each card opens that exercise's detail bottom sheet, from which the user can start training that exercise
-        binding.cardExercise1.setOnClickListener {
-            ExerciseDetailBottomSheet.newInstance(ex1Dto, 0).show(supportFragmentManager, "ex_detail_1")
-        }
-
-        binding.cardExercise2.setOnClickListener {
-            ExerciseDetailBottomSheet.newInstance(ex2Dto, 1).show(supportFragmentManager, "ex_detail_2")
-        }
-
-        binding.cardExercise3.setOnClickListener {
-            ExerciseDetailBottomSheet.newInstance(ex3Dto, 2).show(supportFragmentManager, "ex_detail_3")
-        }
-
-        binding.cardExercise4.setOnClickListener {
-            ExerciseDetailBottomSheet.newInstance(ex4Dto, 3).show(supportFragmentManager, "ex_detail_4")
-        }
-
-        binding.cardExercise5.setOnClickListener {
-            ExerciseDetailBottomSheet.newInstance(ex5Dto, 4).show(supportFragmentManager, "ex_detail_5")
         }
     }
 
-    private fun renderDynamicExercises(exercises: List<RoutineExerciseLocal>) {
-        binding.tvRoutineStats.text = "${exercises.size} bài tập • ${exercises.sumOf { it.setsCount }} hiệp"
-        binding.llDynamicExercises.removeAllViews()
+    private fun bindRoutine(routine: WorkoutRoutineDto) {
+        binding.tvRoutineName.text = routine.title
+        val isToday = isScheduledToday(routine.scheduleDays)
+        val dayLabels = formatScheduleDays(routine.scheduleDays)
+        if (isToday) {
+            binding.tvRoutineTag.visibility = View.VISIBLE
+            binding.tvRoutineTag.text = getString(R.string.routine_today_tag)
+            binding.tvRoutineTag.setBackgroundColor(ContextCompat.getColor(this, R.color.error_bg))
+            binding.tvRoutineTag.setTextColor(ContextCompat.getColor(this, R.color.error))
+        } else if (dayLabels.isNotBlank()) {
+            binding.tvRoutineTag.visibility = View.VISIBLE
+            binding.tvRoutineTag.text = dayLabels
+            binding.tvRoutineTag.setBackgroundColor(ContextCompat.getColor(this, R.color.primary_light))
+            binding.tvRoutineTag.setTextColor(ContextCompat.getColor(this, R.color.primary))
+        } else {
+            binding.tvRoutineTag.visibility = View.GONE
+        }
 
-        if (exercises.isEmpty()) {
-            val emptyTv = TextView(this).apply {
-                text = "Chưa có bài tập nào trong giáo án này"
-                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_muted))
-                textSize = 13f
-                setPadding(16, 24, 16, 24)
-            }
-            binding.llDynamicExercises.addView(emptyTv)
+        val desc = routine.description?.trim().orEmpty()
+        if (desc.isNotBlank()) {
+            binding.llAiAdviceBox.visibility = View.VISIBLE
+            binding.tvAiAdvice.text = desc
+        } else {
+            binding.llAiAdviceBox.visibility = View.GONE
+        }
+
+        val extracted = extractRoutineExercises(routine.routineData)
+        currentExercises = extracted
+        val isRestDay = (routine.routineData?.get("is_rest_day") as? Boolean) == true
+
+        if (isRestDay && extracted.isEmpty()) {
+            binding.tvRoutineStats.text = "Ngày nghỉ phục hồi${if (dayLabels.isNotBlank()) " • $dayLabels" else ""}"
+            binding.llDynamicExercises.removeAllViews()
+            binding.tvRoutineEmpty.visibility = View.VISIBLE
+            binding.tvRoutineEmpty.text = "Đây là ngày nghỉ phục hồi cơ bắp theo kế hoạch của bạn."
+            binding.btnStartWorkoutNow.isEnabled = false
+            binding.btnStartWorkoutNow.alpha = 0.5f
             return
         }
 
-        exercises.forEachIndexed { idx, ex ->
+        if (extracted.isEmpty()) {
+            showEmptyRoutineState(dayLabels)
+            return
+        }
+
+        val totalSets = extracted.sumOf { it.sets.size }
+        val scheduleSuffix = if (dayLabels.isNotBlank()) " • $dayLabels" else ""
+        binding.tvRoutineStats.text = "${extracted.size} bài tập • $totalSets hiệp$scheduleSuffix"
+        binding.btnStartWorkoutNow.isEnabled = true
+        binding.btnStartWorkoutNow.alpha = 1f
+        binding.tvRoutineEmpty.visibility = View.GONE
+
+        renderExerciseCards(extracted)
+    }
+
+    private fun showEmptyRoutineState(dayLabels: String = "") {
+        currentExercises = emptyList()
+        val suffix = if (dayLabels.isNotBlank()) " • $dayLabels" else ""
+        binding.tvRoutineStats.text = "0 bài tập$suffix"
+        binding.llDynamicExercises.removeAllViews()
+        binding.tvRoutineEmpty.visibility = View.VISIBLE
+        binding.tvRoutineEmpty.text =
+            "Buổi tập này chưa có bài tập nào. Hãy nhấn nút ⋯ ở góc trên để thêm bài tập."
+        binding.btnStartWorkoutNow.isEnabled = false
+        binding.btnStartWorkoutNow.alpha = 0.5f
+    }
+
+    private fun renderExerciseCards(exercises: List<RoutineExerciseLocal>) {
+        binding.llDynamicExercises.removeAllViews()
+        binding.llDynamicExercises.visibility = View.VISIBLE
+
+        exercises.forEachIndexed { index, ex ->
             val card = LinearLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.bg_card_white)
+                val pad = dpToPx(14)
+                setPadding(pad, pad, pad, pad)
+                val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = if (idx == 0) 0 else 16 }
-                background = ContextCompat.getDrawable(this@RoutineDetailActivity, R.drawable.bg_card_white)
-                orientation = LinearLayout.VERTICAL
-                setPadding(32, 28, 32, 28)
+                )
+                params.topMargin = if (index == 0) 0 else dpToPx(8)
+                layoutParams = params
                 isClickable = true
                 isFocusable = true
             }
-            val tvTitle = TextView(this).apply {
+
+            val iconView = ImageView(this).apply {
+                val size = dpToPx(34)
+                layoutParams = LinearLayout.LayoutParams(size, size)
+                setBackgroundResource(R.drawable.bg_avatar_circle_border)
+                val iconPad = dpToPx(7)
+                setPadding(iconPad, iconPad, iconPad, iconPad)
+                setImageResource(R.drawable.ic_dumbbell_solid)
+                setColorFilter(ContextCompat.getColor(this@RoutineDetailActivity, R.color.primary))
+            }
+
+            val textContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                lp.marginStart = dpToPx(12)
+                lp.marginEnd = dpToPx(8)
+                layoutParams = lp
+            }
+
+            val tvName = TextView(this).apply {
                 text = ex.name
-                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_dark))
                 textSize = 14f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_dark))
             }
-            val tvSub = TextView(this).apply {
-                text = "${ex.setsCount} hiệp × ${ex.reps} reps • ${ex.weightKg.toInt()} kg  (${ex.targetMuscle})"
+
+            val setSummary = buildSetSummaryText(ex)
+            val tvMeta = TextView(this).apply {
+                text = "${ex.targetMuscle.ifBlank { "Toàn thân" }} • $setSummary"
+                textSize = 11.5f
                 setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_muted))
-                textSize = 12f
+                setPadding(0, dpToPx(2), 0, 0)
             }
-            card.addView(tvTitle)
-            card.addView(tvSub)
+
+            textContainer.addView(tvName)
+            textContainer.addView(tvMeta)
+
+            val tvArrow = TextView(this).apply {
+                text = "Chi tiết"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.primary))
+                compoundDrawablePadding = dpToPx(4)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_forward, 0)
+            }
+
+            card.addView(iconView)
+            card.addView(textContainer)
+            card.addView(tvArrow)
+
             card.setOnClickListener {
-                val dto = ExerciseDto(
+                val catalogDto = exerciseCatalogById[ex.exerciseId]
+                val dto = catalogDto ?: ExerciseDto(
                     id = ex.exerciseId,
                     name = ex.name,
-                    targetMuscle = ex.targetMuscle,
-                    equipment = ex.equipment,
+                    muscleGroup = ex.targetMuscle.takeIf { it.isNotBlank() },
+                    targetMuscle = ex.targetMuscle.takeIf { it.isNotBlank() },
+                    secondaryMuscles = null,
+                    equipment = ex.equipment.takeIf { it.isNotBlank() },
+                    category = null,
                     gifUrl = ex.gifUrl,
-                    thumbnailUrl = ex.gifUrl,
-                    description = ex.instructions.joinToString("\n")
+                    description = ex.note.takeIf { it.isNotBlank() }
                 )
-                ExerciseDetailBottomSheet.newInstance(dto, idx).show(supportFragmentManager, "ex_detail_$idx")
+                ExerciseDetailBottomSheet.newInstance(dto, index)
+                    .show(supportFragmentManager, "exercise_detail_$index")
             }
+
             binding.llDynamicExercises.addView(card)
         }
     }
+
+    private fun buildSetSummaryText(ex: RoutineExerciseLocal): String {
+        val count = ex.sets.size
+        val firstWithValues = ex.sets.firstOrNull { (it.reps ?: 0) > 0 || (it.weightKg ?: 0f) > 0f }
+        if (firstWithValues == null) {
+            return "$count hiệp (chưa nhập mức tạ)"
+        }
+        val repText = firstWithValues.reps?.takeIf { it > 0 }?.let { "$it reps" } ?: ""
+        val weightText = firstWithValues.weightKg?.takeIf { it > 0f }?.let { w ->
+            if (w % 1f == 0f) "${w.toInt()} kg" else String.format(Locale.US, "%.1f kg", w)
+        } ?: ""
+        val detail = listOf(repText, weightText).filter { it.isNotBlank() }.joinToString(" × ")
+        return if (detail.isNotBlank()) "$count hiệp ($detail)" else "$count hiệp"
+    }
+
+    private fun showActionsDialog() {
+        val dialogBinding = DialogRoutineActionsBinding.inflate(layoutInflater)
+        val routineName = currentRoutine?.title ?: binding.tvRoutineName.text.toString()
+        dialogBinding.tvActionsSubtitle.text = routineName
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogBinding.root)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        dialogBinding.btnActionRename.setOnClickListener {
+            dialog.dismiss()
+            showRenameDialog()
+        }
+
+        dialogBinding.btnActionEdit.setOnClickListener {
+            dialog.dismiss()
+            openEditRoutine()
+        }
+
+        dialogBinding.btnActionShare.setOnClickListener {
+            dialog.dismiss()
+            val exListText = currentExercises.mapIndexed { idx, ex ->
+                "${idx + 1}. ${ex.name} (${ex.sets.size} hiệp)"
+            }.joinToString("\n")
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(
+                    Intent.EXTRA_TEXT,
+                    "Lịch tập \"$routineName\" trên FitTrack AI:\n$exListText"
+                )
+            }
+            startActivity(Intent.createChooser(shareIntent, "Chia sẻ lịch tập"))
+        }
+
+        dialogBinding.btnActionClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun showRenameDialog() {
+        val routine = currentRoutine
+        if (routine == null || routineId.isBlank()) {
+            Toast.makeText(this, "Không thể đổi tên lịch tập chưa lưu trên máy chủ.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        FitTrackDialogHelper.showInputDialog(
+            context = this,
+            title = "Đổi tên lịch tập",
+            hint = "Nhập tên buổi tập mới",
+            initialValue = routine.title,
+            positiveText = "Lưu",
+            negativeText = "Hủy"
+        ) { rawTitle ->
+            val newTitle = rawTitle.trim()
+            if (newTitle.isBlank()) {
+                Toast.makeText(this, "Tên lịch tập không được để trống.", Toast.LENGTH_SHORT).show()
+            } else {
+                renameRoutineOnServer(routine, newTitle)
+            }
+        }
+    }
+
+    private fun renameRoutineOnServer(routine: WorkoutRoutineDto, newTitle: String) {
+        lifecycleScope.launch {
+            try {
+                val request = CreateRoutineRequest(
+                    title = newTitle,
+                    description = routine.description,
+                    targetSplit = routine.targetSplit ?: "custom",
+                    scheduleDays = routine.scheduleDays ?: emptyList(),
+                    routineData = routine.routineData,
+                    isActive = routine.isActive ?: true
+                )
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@RoutineDetailActivity)
+                        .updateRoutine(routine.id, request)
+                }
+                if (response.isSuccessful && response.body()?.data != null) {
+                    val updated = response.body()?.data ?: routine.copy(title = newTitle)
+                    currentRoutine = updated
+                    binding.tvRoutineName.text = updated.title
+
+                    val cached = sessionManager.getUserRoutinesList().toMutableList()
+                    val idx = cached.indexOfFirst { it.id == updated.id }
+                    if (idx >= 0) {
+                        cached[idx] = updated
+                        sessionManager.saveUserRoutines(cached)
+                    }
+                    setResult(Activity.RESULT_OK)
+                    Toast.makeText(this@RoutineDetailActivity, "Đã đổi tên lịch tập.", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(
+                        this@RoutineDetailActivity,
+                        "Lỗi máy chủ (${response.code()}): không thể đổi tên.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@RoutineDetailActivity,
+                    "Lỗi kết nối mạng: ${e.message ?: "không xác định"}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun openEditRoutine() {
+        val routine = currentRoutine
+        val intent = Intent(this, CreateRoutineActivity::class.java).apply {
+            if (routine != null) {
+                putExtra("ROUTINE_ID", routine.id)
+                putExtra("ROUTINE_TITLE", routine.title)
+                putExtra("ROUTINE_DESC", routine.description ?: "")
+                putExtra("ROUTINE_DAYS_JSON", Gson().toJson(routine.scheduleDays ?: emptyList<String>()))
+                putExtra("ROUTINE_EXERCISES_JSON", Gson().toJson(currentExercises))
+                val isRest = (routine.routineData?.get("is_rest_day") as? Boolean) == true
+                putExtra("ROUTINE_IS_REST_DAY", isRest)
+            }
+        }
+        startActivity(intent)
+    }
+
+    private fun launchActiveWorkout(startIndex: Int) {
+        val intent = Intent(this, ActiveWorkoutActivity::class.java).apply {
+            putExtra("ROUTINE_ID", routineId)
+            putExtra("ROUTINE_TITLE", binding.tvRoutineName.text.toString())
+            putExtra("START_EXERCISE_INDEX", startIndex)
+        }
+        startActivity(intent)
+    }
+
+    private fun isScheduledToday(days: List<String>?): Boolean {
+        if (days.isNullOrEmpty()) return false
+        val cal = Calendar.getInstance()
+        val isoToday = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            Calendar.SUNDAY -> 7
+            else -> 1
+        }
+        val todayTokens = when (isoToday) {
+            1 -> setOf("1", "mon", "monday", "t2")
+            2 -> setOf("2", "tue", "tuesday", "t3")
+            3 -> setOf("3", "wed", "wednesday", "t4")
+            4 -> setOf("4", "thu", "thursday", "t5")
+            5 -> setOf("5", "fri", "friday", "t6")
+            6 -> setOf("6", "sat", "saturday", "t7")
+            else -> setOf("7", "sun", "sunday", "cn")
+        }
+        return days.any { it.trim().lowercase(Locale.ROOT) in todayTokens }
+    }
+
+    private fun formatScheduleDays(days: List<String>?): String {
+        if (days.isNullOrEmpty()) return ""
+        return days.mapNotNull { raw ->
+            when (raw.trim().lowercase(Locale.ROOT)) {
+                "1", "mon", "monday", "t2" -> "Thứ 2"
+                "2", "tue", "tuesday", "t3" -> "Thứ 3"
+                "3", "wed", "wednesday", "t4" -> "Thứ 4"
+                "4", "thu", "thursday", "t5" -> "Thứ 5"
+                "5", "fri", "friday", "t6" -> "Thứ 6"
+                "6", "sat", "saturday", "t7" -> "Thứ 7"
+                "7", "sun", "sunday", "cn" -> "Chủ nhật"
+                else -> null
+            }
+        }.distinct().joinToString(", ")
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 }

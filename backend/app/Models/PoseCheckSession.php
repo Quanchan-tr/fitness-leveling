@@ -46,6 +46,7 @@ class PoseCheckSession extends Model
     use HasFactory, HasUuids;
 
     protected $fillable = [
+        'id',
         'user_id',
         'exercise_id',
         'mode',

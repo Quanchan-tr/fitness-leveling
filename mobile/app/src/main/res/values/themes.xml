@@ -176,8 +176,8 @@
     <!-- BottomSheet Dialog Theme (Transparent sheet background for rounded top corners) -->
     <style name="ThemeOverlay.FitTrack.BottomSheet" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.FitTrack.BottomSheet.Modal</item>
-        <item name="colorPrimary">@color/primary_blue</item>
-        <item name="colorSecondary">@color/primary_blue</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorSecondary">@color/primary</item>
     </style>
 
     <style name="Widget.FitTrack.BottomSheet.Modal" parent="Widget.MaterialComponents.BottomSheet.Modal">

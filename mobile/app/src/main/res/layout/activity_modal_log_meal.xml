@@ -157,6 +157,64 @@
                 app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Food Type Filter Tabs: Tất cả / Món ăn / Nguyên liệu -->
+        <LinearLayout
+            android:id="@+id/layout_item_type_selector"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_tag_chip"
+            android:orientation="horizontal"
+            android:padding="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/layout_search_food">
+
+            <TextView
+                android:id="@+id/tab_food_type_all"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_subtab_pill_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Tất cả"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tab_food_type_dish"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Món ăn"
+                android:textColor="@color/text_dark"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tab_food_type_raw"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Nguyên liệu"
+                android:textColor="@color/text_dark"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <!-- Category Filter Chips -->
         <HorizontalScrollView
             android:id="@+id/scroll_category_chips"
@@ -167,7 +225,7 @@
             android:scrollbars="none"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/layout_search_food">
+            app:layout_constraintTop_toBottomOf="@+id/layout_item_type_selector">
 
             <LinearLayout
                 android:layout_width="wrap_content"

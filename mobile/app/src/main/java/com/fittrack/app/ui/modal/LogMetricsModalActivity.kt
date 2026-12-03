@@ -47,8 +47,8 @@ class LogMetricsModalActivity : AppCompatActivity() {
         binding.etHeight.addTextChangedListener(bmiWatcher)
 
         val session = SessionManager.getInstance(this)
-        binding.etWeight.setText(session.userWeight.toString())
-        binding.etHeight.setText(session.userHeight.toInt().toString())
+        binding.etWeight.setText(com.fittrack.app.ui.onboarding.OnboardingInputValidator.formatOneDecimal(session.userWeightKg))
+        binding.etHeight.setText(com.fittrack.app.ui.onboarding.OnboardingInputValidator.formatOneDecimal(session.userHeightCm))
         calculateBmi()
 
         binding.btnSaveMetrics.setOnClickListener {
@@ -57,23 +57,30 @@ class LogMetricsModalActivity : AppCompatActivity() {
     }
 
     private fun handleSaveMetrics() {
-        val weightStr = binding.etWeight.text.toString().trim()
-        val heightStr = binding.etHeight.text.toString().trim()
-        val fatStr = binding.etBodyFat.text.toString().trim()
+        val weightStr = binding.etWeight.text.toString().trim().replace(',', '.')
+        val heightStr = binding.etHeight.text.toString().trim().replace(',', '.')
+        val fatStr = binding.etBodyFat.text.toString().trim().replace(',', '.')
 
         val weightKg = weightStr.toDoubleOrNull()
-        if (weightKg == null || weightKg <= 0.0) {
-            Toast.makeText(this, "Vui lòng nhập cân nặng hợp lệ (kg)", Toast.LENGTH_SHORT).show()
+        if (weightKg == null || weightKg < 20.0 || weightKg > 300.0) {
+            Toast.makeText(this, "Vui lòng nhập cân nặng hợp lệ (20.0 – 300.0 kg)", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val fatPct = fatStr.toDoubleOrNull()
-        val heightCm = heightStr.toDoubleOrNull()
-        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val fatPct = if (fatStr.isEmpty()) null else fatStr.toDoubleOrNull()
+        if (fatStr.isNotEmpty() && (fatPct == null || fatPct < 0.0 || fatPct > 100.0)) {
+            Toast.makeText(this, "Tỷ lệ mỡ cơ thể hợp lệ từ 0% đến 100%", Toast.LENGTH_SHORT).show()
+            return
+        }
 
+        val heightCm = if (heightStr.isEmpty()) null else heightStr.toDoubleOrNull()
+        if (heightStr.isNotEmpty() && (heightCm == null || heightCm < 80.0 || heightCm > 250.0)) {
+            Toast.makeText(this, "Chiều cao hợp lệ từ 80.0 đến 250.0 cm", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
         val session = SessionManager.getInstance(this)
-        session.userWeight = weightKg.toFloat()
-        heightCm?.let { session.userHeight = it.toFloat() }
 
         if (!session.isLoggedIn) {
             Toast.makeText(this, "Vui lòng đăng nhập để lưu chỉ số", Toast.LENGTH_SHORT).show()
@@ -94,6 +101,8 @@ class LogMetricsModalActivity : AppCompatActivity() {
                     )
                 }
                 if (res.isSuccessful) {
+                    session.userWeightKg = weightKg
+                    heightCm?.let { session.userHeightCm = it }
                     session.pushNotification(
                         title = "Đã cập nhật chỉ số cơ thể",
                         message = "Cân nặng hiện tại: $weightStr kg",
@@ -109,7 +118,11 @@ class LogMetricsModalActivity : AppCompatActivity() {
                     finish()
                 } else {
                     binding.btnSaveMetrics.isEnabled = true
-                    Toast.makeText(this@LogMetricsModalActivity, "Không thể lưu chỉ số (${res.code()})", Toast.LENGTH_SHORT).show()
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        res,
+                        "Không thể lưu chỉ số (${res.code()})"
+                    )
+                    Toast.makeText(this@LogMetricsModalActivity, errMsg, Toast.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {
                 binding.btnSaveMetrics.isEnabled = true

@@ -38,11 +38,8 @@ class OnboardingFocusMuscleActivity : AppCompatActivity() {
         )
 
         fun updateUI() {
-            val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-            val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
             muscleCards.forEach { (view, key) ->
-                view.background = if (key == selectedMuscle) activeBg else defaultBg
+                OnboardingStyleHelper.applySelectableCardStyle(view, key == selectedMuscle)
             }
         }
 

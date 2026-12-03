@@ -19,6 +19,11 @@ class BodyMetric extends Model
         'weight_kg',
         'body_fat_pct',
         'height_cm',
+        'chest_cm',
+        'waist_cm',
+        'arm_cm',
+        'thigh_cm',
+        'hip_cm',
     ];
 
     protected $casts = [
@@ -26,6 +31,11 @@ class BodyMetric extends Model
         'weight_kg' => 'float',
         'body_fat_pct' => 'float',
         'height_cm' => 'float',
+        'chest_cm' => 'float',
+        'waist_cm' => 'float',
+        'arm_cm' => 'float',
+        'thigh_cm' => 'float',
+        'hip_cm' => 'float',
     ];
 
     public function user(): BelongsTo

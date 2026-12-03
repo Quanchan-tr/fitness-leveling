@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_modal_card_white"
@@ -12,7 +13,8 @@
         android:id="@+id/tv_edit_food_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Ức gà áp chảo (100g)"
+        android:text=""
+        tools:text="Ức gà áp chảo (100g)"
         android:textColor="@color/text_dark"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -22,7 +24,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Bữa ăn: Bữa trưa"
+        android:text=""
+        tools:text="Bữa ăn: Bữa trưa"
         android:textColor="@color/text_slate"
         android:textSize="11.5sp" />
 
@@ -35,7 +38,8 @@
         android:background="@drawable/bg_card_selectable"
         android:gravity="center"
         android:padding="12dp"
-        android:text="⚡ 165 kcal  •  🍗 31g Đạm  •  🍚 0g Carb  •  🥑 3.6g Béo"
+        android:text=""
+        tools:text="165 kcal • 31g Đạm • 0g Carb • 3.6g Béo"
         android:textColor="@color/primary"
         android:textSize="12sp"
         android:textStyle="bold" />

@@ -102,4 +102,19 @@ object WindowInsetsHelper {
         }
         ViewCompat.requestApplyInsets(rootOverlay)
     }
+
+    /**
+     * Applies only top status-bar / display-cutout padding to a Fragment's header,
+     * leaving bottom navigation bar padding to the hosting MainHubActivity.
+     */
+    fun applyTopHeaderInsets(headerView: View) {
+        val initialHeaderTop = getOrStoreInitialTop(headerView)
+        ViewCompat.setOnApplyWindowInsetsListener(headerView) { view, insets ->
+            val topMask = WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            val topInset = insets.getInsets(topMask).top
+            view.updatePadding(top = (initialHeaderTop + topInset).coerceAtLeast(topInset))
+            insets
+        }
+        ViewCompat.requestApplyInsets(headerView)
+    }
 }

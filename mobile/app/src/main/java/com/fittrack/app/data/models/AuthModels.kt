@@ -67,6 +67,8 @@ data class UserDto(
     @SerializedName("email") val email: String,
     @SerializedName("role") val role: String? = null,
     @SerializedName("gender") val gender: String? = null,
+    @SerializedName("birth_date") val birthDate: String? = null,
+    @SerializedName("goal") val goal: String? = null,
     @SerializedName("weight_kg") val weightKg: Double? = null,
     @SerializedName("height_cm") val heightCm: Double? = null,
     @SerializedName("level") val level: Int = 1,
@@ -85,15 +87,48 @@ data class UserProfileDto(
     @SerializedName("birth_date") val birthDate: String? = null,
     @SerializedName("activity_level") val activityLevel: String? = null,
     @SerializedName("goal") val goal: String? = null,
+    @SerializedName("xp") val xp: Int? = null,
+    @SerializedName("level") val level: Int? = null,
+    @SerializedName("current_streak") val currentStreak: Int? = null,
     @SerializedName("gamification") val gamification: GamificationDto? = null
 )
 
 data class GamificationDto(
     @SerializedName("level") val level: Int = 1,
     @SerializedName("xp") val xp: Int = 0,
+    @SerializedName("xp_earned") val xpEarned: Int = 0,
+    @SerializedName("total_xp") val totalXp: Int? = null,
     @SerializedName("current_streak") val currentStreak: Int = 0,
     @SerializedName("stats") val stats: HunterStatsDto? = null,
     @SerializedName("daily_quests") val dailyQuests: List<DailyQuestDto> = emptyList()
+)
+
+data class SocialStatsDto(
+    @SerializedName("followers_count") val followersCount: Int = 0,
+    @SerializedName("following_count") val followingCount: Int = 0,
+    @SerializedName("posts_count") val postsCount: Int = 0
+)
+
+data class WorkoutAggregateStatsDto(
+    @SerializedName("total_workouts") val totalWorkouts: Int = 0,
+    @SerializedName("total_reps") val totalReps: Int = 0,
+    @SerializedName("total_volume_kg") val totalVolumeKg: Double = 0.0,
+    @SerializedName("total_duration_min") val totalDurationMin: Int = 0
+)
+
+data class WeeklyBreakdownItemDto(
+    @SerializedName("week_start") val weekStart: String = "",
+    @SerializedName("week_end") val weekEnd: String = "",
+    @SerializedName("workouts_count") val workoutsCount: Int = 0,
+    @SerializedName("total_reps") val totalReps: Int = 0,
+    @SerializedName("total_volume_kg") val totalVolumeKg: Double = 0.0,
+    @SerializedName("total_duration_min") val totalDurationMin: Int = 0
+)
+
+data class AuthStatsData(
+    @SerializedName("social_stats") val socialStats: SocialStatsDto = SocialStatsDto(),
+    @SerializedName("workout_stats") val workoutStats: WorkoutAggregateStatsDto = WorkoutAggregateStatsDto(),
+    @SerializedName("weekly_breakdown") val weeklyBreakdown: List<WeeklyBreakdownItemDto> = emptyList()
 )
 
 data class HunterStatsDto(

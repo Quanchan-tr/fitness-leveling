@@ -9,6 +9,7 @@ use App\Models\BodyMetric;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\ValidationException;
 
 class BodyMetricController extends Controller
 {
@@ -33,24 +34,69 @@ class BodyMetricController extends Controller
     public function store(StoreBodyMetricRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
+
+        $existing = BodyMetric::where('user_id', $user->id)
+            ->whereDate('log_date', $validated['log_date'])
+            ->first();
+
+        $weightKg = array_key_exists('weight_kg', $validated) && $validated['weight_kg'] !== null
+            ? $validated['weight_kg']
+            : ($existing?->weight_kg ?? $user->weight_kg);
+
+        if ($weightKg === null) {
+            throw ValidationException::withMessages([
+                'weight_kg' => ['Vui lòng nhập cân nặng.'],
+            ]);
+        }
+
+        $payload = ['weight_kg' => $weightKg];
+
+        foreach (['body_fat_pct', 'height_cm', 'chest_cm', 'waist_cm', 'arm_cm', 'thigh_cm', 'hip_cm'] as $field) {
+            if ($request->exists($field)) {
+                $payload[$field] = $validated[$field] ?? null;
+            } elseif ($existing) {
+                $payload[$field] = $existing->{$field};
+            } elseif ($field === 'height_cm') {
+                $payload[$field] = $user->height_cm;
+            }
+        }
 
         $metric = BodyMetric::updateOrCreate(
             [
-                'user_id' => $request->user()->id,
+                'user_id' => $user->id,
                 'log_date' => $validated['log_date'],
             ],
-            [
-                'weight_kg' => $validated['weight_kg'],
-                'body_fat_pct' => $validated['body_fat_pct'] ?? null,
-                'height_cm' => $validated['height_cm'] ?? $request->user()->height_cm,
-            ]
+            $payload
         );
 
-        // Also sync recent user profile weight
-        $request->user()->update(['weight_kg' => $validated['weight_kg']]);
+        // Sync latest profile weight only when weight was explicitly submitted
+        if (array_key_exists('weight_kg', $validated) && $validated['weight_kg'] !== null) {
+            $user->update(['weight_kg' => $validated['weight_kg']]);
+        }
 
         return response()->json([
-            'data' => $metric,
+            'data' => $metric->fresh(),
         ], 201);
+    }
+
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $metric = BodyMetric::where('user_id', $user->id)->findOrFail($id);
+        $metric->delete();
+
+        $latest = BodyMetric::where('user_id', $user->id)
+            ->orderBy('log_date', 'desc')
+            ->first();
+        if ($latest && $latest->weight_kg !== null) {
+            $user->update(['weight_kg' => $latest->weight_kg]);
+        }
+
+        return response()->json([
+            'data' => [
+                'message' => 'Body metric deleted.',
+            ],
+        ]);
     }
 }

@@ -57,11 +57,8 @@ class OnboardingExperienceActivity : AppCompatActivity() {
     }
 
     private fun updateSelectionUI() {
-        val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-        val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
-        binding.cardBeginner.background = if (selectedExperience == "beginner") activeBg else defaultBg
-        binding.cardIntermediate.background = if (selectedExperience == "intermediate") activeBg else defaultBg
-        binding.cardAdvanced.background = if (selectedExperience == "advanced") activeBg else defaultBg
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardBeginner, selectedExperience == "beginner")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardIntermediate, selectedExperience == "intermediate")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardAdvanced, selectedExperience == "advanced")
     }
 }

@@ -25,15 +25,15 @@
             android:id="@+id/btn_back"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:background="@drawable/bg_icon_container_white"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="@string/cd_close"
+            android:contentDescription="@string/cd_back_button"
             android:focusable="true"
-            android:padding="8dp"
+            android:padding="7dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_close"
+            app:srcCompat="@drawable/ic_back"
             app:tint="@color/text_dark" />
 
         <LinearLayout
@@ -560,7 +560,7 @@
                 android:layout_marginTop="20dp"
                 android:background="@drawable/bg_gradient_workout_cta"
                 app:backgroundTint="@null"
-                android:text="✨ SINH GIÁO ÁN VỚI AI NGAY"
+                android:text="✨ TẠO LỊCH TẬP VỚI AI NGAY"
                 android:textColor="@color/white"
                 android:textAllCaps="false"
                 android:textSize="14sp"
@@ -612,7 +612,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="📋 Kết quả giáo án AI đã sinh"
+                        android:text="📋 Lịch tập AI đề xuất"
                         android:textColor="@color/text_dark"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -640,7 +640,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Lịch tập PPL 4 buổi/tuần • Tập trung Tăng cơ Hypertrophy"
+                    android:text=""
                     android:textColor="@color/primary"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />

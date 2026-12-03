@@ -17,18 +17,28 @@ class WorkoutLog extends Model
 
     protected $fillable = [
         'user_id',
+        'routine_id',
         'log_date',
         'notes',
+        'duration_sec',
+        'completed_at',
         'idempotency_key',
     ];
 
     protected $casts = [
         'log_date' => 'date',
+        'duration_sec' => 'integer',
+        'completed_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function routine(): BelongsTo
+    {
+        return $this->belongsTo(WorkoutRoutine::class, 'routine_id');
     }
 
     public function sets(): HasMany

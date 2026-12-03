@@ -47,10 +47,7 @@ class OnboardingGuideActivity : AppCompatActivity() {
     }
 
     private fun updateSelectionUI() {
-        val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-        val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
-        binding.cardGuided.background = if (isGuided) activeBg else defaultBg
-        binding.cardBuildOwn.background = if (!isGuided) activeBg else defaultBg
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardGuided, isGuided)
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardBuildOwn, !isGuided)
     }
 }

@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware(['auth:sanctum', EnsureUserNotBanned::class])->group(function () {
             Route::get('me', [AuthController::class, 'me']);
+            Route::get('stats', [AuthController::class, 'stats']);
             Route::put('profile', [AuthController::class, 'updateProfile']);
             Route::post('change-password', [AuthController::class, 'changePassword']);
             Route::post('logout', [AuthController::class, 'logout']);
@@ -84,6 +85,7 @@ Route::prefix('v1')->group(function () {
 
         // Workout Routines (Custom & AI Generated Plans)
         Route::get('routines', [WorkoutRoutineController::class, 'index']);
+        Route::post('routines/apply-ai-schedule', [WorkoutRoutineController::class, 'applyAiSchedule'])->middleware(IdempotencyMiddleware::class);
         Route::post('routines', [WorkoutRoutineController::class, 'store'])->middleware(IdempotencyMiddleware::class);
         Route::get('routines/{id}', [WorkoutRoutineController::class, 'show']);
         Route::put('routines/{id}', [WorkoutRoutineController::class, 'update']);
@@ -107,6 +109,7 @@ Route::prefix('v1')->group(function () {
         // Body Metrics
         Route::get('body-metrics', [BodyMetricController::class, 'index']);
         Route::post('body-metrics', [BodyMetricController::class, 'store']);
+        Route::delete('body-metrics/{id}', [BodyMetricController::class, 'destroy']);
 
         // AI Hub (Throttled 30 requests / minute)
         Route::prefix('ai')->middleware(['throttle:30,1', IdempotencyMiddleware::class])->group(function () {

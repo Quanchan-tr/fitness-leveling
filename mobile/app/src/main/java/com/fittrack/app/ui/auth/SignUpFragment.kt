@@ -71,13 +71,18 @@ class SignUpFragment : Fragment() {
             return
         }
 
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            Toast.makeText(requireContext(), "Địa chỉ email không hợp lệ", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         if (password != confirmPassword) {
             Toast.makeText(requireContext(), "Mật khẩu xác nhận không khớp", Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (password.length < 6) {
-            Toast.makeText(requireContext(), "Mật khẩu phải từ 6 ký tự trở lên", Toast.LENGTH_SHORT).show()
+        if (password.length < 8) {
+            Toast.makeText(requireContext(), "Mật khẩu phải từ 8 ký tự trở lên", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -124,8 +129,10 @@ class SignUpFragment : Fragment() {
                             email = authData.user.email,
                             level = authData.user.level,
                             xp = authData.user.xp,
-                            streak = authData.user.currentStreak
+                            streak = authData.user.currentStreak,
+                            role = authData.user.role
                         )
+                        session.hydrateFromUserDto(authData.user)
 
                         Toast.makeText(
                             requireContext(),
@@ -139,7 +146,10 @@ class SignUpFragment : Fragment() {
                         requireActivity().finish()
                     }
                 } else {
-                    val errMsg = response.body()?.error?.message ?: "Đăng ký thất bại. Email có thể đã tồn tại."
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        response,
+                        "Đăng ký thất bại. Email có thể đã tồn tại."
+                    )
                     Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
                     binding.btnSignup.isEnabled = true
                     binding.btnSignup.text = originalText

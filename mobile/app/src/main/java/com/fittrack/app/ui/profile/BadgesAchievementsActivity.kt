@@ -52,9 +52,14 @@ class BadgesAchievementsActivity : AppCompatActivity() {
                     session.userXp = g.xp
                     session.userStreak = g.currentStreak
                 }
-                val logsRes = withContext(Dispatchers.IO) { api.getWorkoutLogs(50) }
-                if (logsRes.isSuccessful && logsRes.body()?.data != null) {
-                    session.userTotalWorkouts = logsRes.body()!!.data!!.size
+                val statsRes = runCatching { withContext(Dispatchers.IO) { api.getAuthStats() } }.getOrNull()
+                if (statsRes?.isSuccessful == true && statsRes.body()?.data != null) {
+                    session.userTotalWorkouts = statsRes.body()!!.data!!.workoutStats.totalWorkouts
+                } else {
+                    val logsRes = withContext(Dispatchers.IO) { api.getWorkoutLogs(100) }
+                    if (logsRes.isSuccessful && logsRes.body()?.data != null) {
+                        session.userTotalWorkouts = logsRes.body()!!.data!!.size
+                    }
                 }
                 bindGamificationData()
             } catch (_: Exception) {
@@ -68,11 +73,14 @@ class BadgesAchievementsActivity : AppCompatActivity() {
     }
 
     private fun bindGamificationData() {
-        val maxLevelXp = maxOf(200, session.userLevel * 200)
-        binding.tvRankTitle.text = "Thợ Săn Cấp ${session.userLevel}"
-        binding.pbXp.max = maxLevelXp
-        binding.pbXp.progress = session.userXp
-        binding.tvXpStatus.text = "${session.userXp} / $maxLevelXp XP"
+        val prog = com.fittrack.app.util.GamificationProgressHelper.calculateProgress(
+            totalXp = session.userXp,
+            reportedLevel = session.userLevel
+        )
+        binding.tvRankTitle.text = "Thợ Săn Cấp ${prog.level}"
+        binding.pbXp.max = prog.xpRequiredForLevel
+        binding.pbXp.progress = prog.xpIntoLevel
+        binding.tvXpStatus.text = "${prog.totalXp} / ${prog.nextLevelXp} XP"
 
         val unlockedStates = listOf(
             session.userTotalWorkouts >= 1,

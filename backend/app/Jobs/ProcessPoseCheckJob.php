@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Models\PoseCheckSession;
+use App\Services\Gamification\GamificationService;
 use App\Services\Pose\PrivateVideoStorageService;
 use App\Services\Pose\PoseWorkerClient;
 use Illuminate\Bus\Queueable;
@@ -48,9 +49,13 @@ class ProcessPoseCheckJob implements ShouldQueue
         $this->onQueue('pose_processing');
     }
 
-    public function handle(PoseWorkerClient $workerClient, PrivateVideoStorageService $storage): void
-    {
-        $session = PoseCheckSession::with('exercise')->findOrFail($this->sessionId);
+    public function handle(
+        PoseWorkerClient $workerClient,
+        PrivateVideoStorageService $storage,
+        ?GamificationService $gamificationService = null
+    ): void {
+        $gamificationService ??= new GamificationService();
+        $session = PoseCheckSession::with(['exercise', 'user'])->findOrFail($this->sessionId);
 
         $session->update([
             'status'                => 'processing',
@@ -83,6 +88,10 @@ class ProcessPoseCheckJob implements ShouldQueue
             'worker_version' => $result['worker_version'] ?? '2.0.0',
             'completed_at'   => now(),
         ]);
+
+        if ($session->user && ((int) ($result['rep_count'] ?? 0) > 0 || (float) ($result['score'] ?? 0) > 0)) {
+            $gamificationService->recordPoseCheckQuest($session->user, $session->id);
+        }
 
         Log::info("ProcessPoseCheckJob: session {$this->sessionId} completed", [
             'rep_count' => $result['rep_count'] ?? 0,

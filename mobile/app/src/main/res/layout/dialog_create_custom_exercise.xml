@@ -11,7 +11,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🏋️ Thêm bài tập mới vào thư viện"
+        android:text="Thêm bài tập mới"
         android:textColor="@color/text_dark"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -20,9 +20,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Bài tập lưu trên thiết bị của bạn và có thể chia sẻ lên Cộng đồng"
-        android:textColor="@color/text_slate"
-        android:textSize="11sp" />
+        android:text="Bài tập sẽ được lưu vào thư viện cá nhân của bạn"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
 
     <!-- Name input -->
     <TextView
@@ -72,29 +72,57 @@
         android:textColorHint="@color/text_slate_light"
         android:textSize="12.5sp" />
 
-    <!-- Image / Video Link input -->
+    <!-- Image / Video Picker -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Link ảnh hoặc video hướng dẫn (tùy chọn):"
+        android:text="Ảnh hoặc video minh họa (tùy chọn):"
         android:textColor="@color/text_dark"
         android:textSize="12sp"
         android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/et_custom_ex_media"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/iv_custom_ex_preview"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_tag_chip"
+            android:padding="6dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_dumbbell_solid"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_pick_custom_ex_media"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="Chọn ảnh / video từ thiết bị"
+            android:textAllCaps="false"
+            android:textColor="@color/primary"
+            android:textSize="12.5sp"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/primary" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_custom_ex_media_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_tag_chip"
-        android:hint="https://... (URL ảnh/video minh họa)"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:singleLine="true"
-        android:textColor="@color/text_dark"
-        android:textColorHint="@color/text_slate_light"
-        android:textSize="12.5sp" />
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/text_secondary"
+        android:textSize="11.5sp"
+        android:visibility="gone" />
 
     <!-- Instructions input -->
     <TextView

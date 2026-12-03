@@ -45,6 +45,12 @@ interface ApiService {
     @GET("auth/me")
     suspend fun getMe(): Response<ApiResponse<UserProfileDto>>
 
+    @GET("auth/stats")
+    suspend fun getAuthStats(
+        @Query("tz") tz: String = "Asia/Ho_Chi_Minh",
+        @Query("weeks") weeks: Int = 12
+    ): Response<ApiResponse<AuthStatsData>>
+
     @PUT("auth/profile")
     suspend fun updateProfile(
         @Body request: com.fittrack.app.data.models.UpdateProfileRequest
@@ -62,12 +68,18 @@ interface ApiService {
     @GET("exercises")
     suspend fun getExercises(
         @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int = 1,
         @Query("category") category: String? = null,
+        @Query("muscle_groups") muscleGroups: String? = null,
         @Query("equipment") equipment: String? = null,
         @Query("has_pose_check") hasPoseCheck: Boolean? = null,
-        @Query("q") q: String? = null,
-        @Query("search") search: String? = null
+        @Query("q") q: String? = null
     ): Response<ApiResponse<List<ExerciseDto>>>
+
+    @POST("exercises")
+    suspend fun createExercise(
+        @Body request: CreateExerciseRequest
+    ): Response<ApiResponse<ExerciseDto>>
 
     // ── Workout Routines & Logs ─────────────────────────────────
     @GET("routines")
@@ -77,6 +89,12 @@ interface ApiService {
     suspend fun getRoutineDetail(
         @Path("id") id: String
     ): Response<ApiResponse<WorkoutRoutineDto>>
+
+    @POST("routines/apply-ai-schedule")
+    suspend fun applyAiSchedule(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body request: ApplyAiScheduleRequest
+    ): Response<ApiResponse<ApplyAiScheduleData>>
 
     @POST("routines")
     suspend fun createRoutine(
@@ -115,8 +133,9 @@ interface ApiService {
 
     @POST("workout-logs/{id}/complete")
     suspend fun completeWorkoutLog(
-        @Path("id") id: String
-    ): Response<ApiResponse<WorkoutLogDto>>
+        @Path("id") id: String,
+        @Body request: CompleteWorkoutLogRequest = CompleteWorkoutLogRequest()
+    ): Response<ApiResponse<CompleteWorkoutLogData>>
 
     // ── Nutrition ───────────────────────────────────────────────
     @GET("foods")
@@ -129,7 +148,10 @@ interface ApiService {
     ): Response<ApiResponse<List<FoodItemDto>>>
 
     @GET("nutrition-logs")
-    suspend fun getNutritionLogs(): Response<ApiResponse<List<NutritionLogDto>>>
+    suspend fun getNutritionLogs(
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int = 1
+    ): Response<ApiResponse<List<NutritionLogDto>>>
 
     @POST("nutrition-logs")
     suspend fun createNutritionLog(
@@ -144,16 +166,27 @@ interface ApiService {
 
     // ── Body Metrics ────────────────────────────────────────────
     @GET("body-metrics")
-    suspend fun getBodyMetrics(): Response<ApiResponse<List<BodyMetricDto>>>
+    suspend fun getBodyMetrics(
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int = 1
+    ): Response<ApiResponse<List<BodyMetricDto>>>
 
     @POST("body-metrics")
     suspend fun createBodyMetric(
         @Body request: CreateBodyMetricRequest
     ): Response<ApiResponse<BodyMetricDto>>
 
+    @DELETE("body-metrics/{id}")
+    suspend fun deleteBodyMetric(
+        @Path("id") id: String
+    ): Response<ApiResponse<Map<String, Any>>>
+
     // ── Community ───────────────────────────────────────────────
     @GET("community/posts")
-    suspend fun getCommunityPosts(): Response<ApiResponse<List<CommunityPostDto>>>
+    suspend fun getCommunityPosts(
+        @Query("per_page") perPage: Int = 50,
+        @Query("page") page: Int = 1
+    ): Response<ApiResponse<List<CommunityPostDto>>>
 
     @POST("community/posts")
     suspend fun createCommunityPost(
@@ -187,6 +220,11 @@ interface ApiService {
         @Path("id") id: String
     ): Response<ApiResponse<FollowToggleResponse>>
 
+    @DELETE("community/posts/{id}")
+    suspend fun deleteCommunityPost(
+        @Path("id") id: String
+    ): Response<ApiResponse<Map<String, Any>>>
+
     // ── 3D Avatar & Wardrobe ────────────────────────────────────
     @GET("avatar")
     suspend fun getAvatarConfig(): Response<ApiResponse<AvatarData>>
@@ -194,7 +232,7 @@ interface ApiService {
     @POST("avatar/equip")
     suspend fun equipAvatarItem(
         @Body request: EquipAvatarRequest
-    ): Response<ApiResponse<AvatarConfigDto>>
+    ): Response<ApiResponse<AvatarEquipResponseData>>
 
     // ── AI Workout Planner ──────────────────────────────
     @POST("ai/exercise-plan")

@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -28,7 +27,9 @@ import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCreateRoutineBinding
 import com.fittrack.app.ui.modal.ExercisePickerModalActivity
+import com.fittrack.app.util.FitTrackDialogHelper
 import com.fittrack.app.util.WindowInsetsHelper
+import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +44,9 @@ class CreateRoutineActivity : AppCompatActivity() {
     private val gson = Gson()
 
     private var editingRoutineId: String? = null
+    private var pendingIdempotencyKey: String? = null
     private val selectedExercises = mutableListOf<RoutineExerciseLocal>()
-
+    private val selectedDayIsos = linkedSetOf<String>()
     private val restOptions = listOf(15, 30, 45, 60, 90, 120, 150, 180, 240, 300)
 
     private val exercisePickerLauncher = registerForActivityResult(
@@ -70,48 +72,25 @@ class CreateRoutineActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowInsetsHelper.applySystemInsets(
-            this, binding.root, binding.layoutHeader, binding.layoutBottomCta
+            this, binding.root, binding.layoutHeader, binding.layoutBottomCta, includeIme = true
         )
 
         session = SessionManager.getInstance(this)
-
         editingRoutineId = intent.getStringExtra("ROUTINE_ID")?.takeIf { it.isNotBlank() }
         val initialTitle = intent.getStringExtra("ROUTINE_TITLE")
+        val initialDayIso = intent.getStringExtra("INITIAL_DAY_ISO")
+
+        if (!initialDayIso.isNullOrBlank()) {
+            selectedDayIsos.add(initialDayIso)
+        }
 
         if (editingRoutineId != null) {
-            binding.tvTitle.text = "Chỉnh sửa giáo án"
-            binding.btnSaveRoutine.text = "Cập nhật giáo án"
+            binding.tvTitle.text = "Chỉnh sửa lịch tập"
+            binding.btnSaveRoutine.text = "Cập nhật lịch tập"
             if (!initialTitle.isNullOrBlank()) {
                 binding.etRoutineName.setText(initialTitle)
             }
-            val saved = session.getRoutineExercises(editingRoutineId!!)
-            if (saved.isNotEmpty()) {
-                saved.forEach { ensureSetsInitialized(it) }
-                selectedExercises.addAll(saved)
-            } else {
-                lifecycleScope.launch {
-                    try {
-                        val res = withContext(Dispatchers.IO) {
-                            ApiClient.getService(this@CreateRoutineActivity).getRoutineDetail(editingRoutineId!!)
-                        }
-                        val dto = res.body()?.data
-                        if (res.isSuccessful && dto != null) {
-                            if (binding.etRoutineName.text.isNullOrBlank()) {
-                                binding.etRoutineName.setText(dto.title)
-                            }
-                            val parsed = extractRoutineExercises(dto.routineData)
-                            if (parsed.isNotEmpty()) {
-                                parsed.forEach { ensureSetsInitialized(it) }
-                                selectedExercises.clear()
-                                selectedExercises.addAll(parsed)
-                                session.saveRoutineExercises(editingRoutineId!!, parsed)
-                                renderExercisesList()
-                            }
-                        }
-                    } catch (_: Exception) {
-                    }
-                }
-            }
+            loadExistingRoutine(editingRoutineId!!)
         }
 
         renderExercisesList()
@@ -121,19 +100,54 @@ class CreateRoutineActivity : AppCompatActivity() {
         val openPicker = {
             exercisePickerLauncher.launch(Intent(this, ExercisePickerModalActivity::class.java))
         }
-        binding.btnAddExercise.setOnClickListener { openPicker() }
         binding.btnCenterAddExercise.setOnClickListener { openPicker() }
         binding.btnAddExerciseBottom.setOnClickListener { openPicker() }
 
         binding.btnSaveRoutine.setOnClickListener { handleSaveRoutine() }
     }
 
+    private fun loadExistingRoutine(routineId: String) {
+        lifecycleScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@CreateRoutineActivity).getRoutineDetail(routineId)
+                }
+                val dto = res.body()?.data
+                if (res.isSuccessful && dto != null) {
+                    if (binding.etRoutineName.text.isNullOrBlank()) {
+                        binding.etRoutineName.setText(dto.title)
+                    }
+                    selectedDayIsos.clear()
+                    dto.scheduleDays?.forEach { selectedDayIsos.add(it.lowercase()) }
+
+                    val parsed = extractRoutineExercises(dto.routineData)
+                    if (parsed.isNotEmpty()) {
+                        parsed.forEach { ensureSetsInitialized(it) }
+                        selectedExercises.clear()
+                        selectedExercises.addAll(parsed)
+                    }
+                    renderExercisesList()
+                }
+            } catch (_: Exception) {
+                val saved = session.getRoutineExercises(routineId)
+                if (saved.isNotEmpty() && selectedExercises.isEmpty()) {
+                    saved.forEach { ensureSetsInitialized(it) }
+                    selectedExercises.addAll(saved)
+                    renderExercisesList()
+                }
+            }
+        }
+    }
+
     private fun ensureSetsInitialized(ex: RoutineExerciseLocal) {
         if (ex.sets.isEmpty()) {
-            val count = ex.setsCount.coerceAtLeast(1)
-            for (i in 1..count) {
-                ex.sets.add(RoutineSetLocal(i, ex.weightKg, ex.reps))
-            }
+            ex.sets.add(
+                RoutineSetLocal(
+                    setNumber = 1,
+                    weightKg = ex.weightKg.takeIf { it > 0f },
+                    reps = ex.reps.takeIf { it > 0 }
+                )
+            )
         }
         syncLegacySetSummary(ex)
     }
@@ -141,8 +155,8 @@ class CreateRoutineActivity : AppCompatActivity() {
     private fun syncLegacySetSummary(ex: RoutineExerciseLocal) {
         ex.sets.forEachIndexed { idx, s -> s.setNumber = idx + 1 }
         ex.setsCount = ex.sets.size
-        ex.weightKg = ex.sets.firstOrNull()?.weightKg ?: 20f
-        ex.reps = ex.sets.firstOrNull()?.reps ?: 10
+        ex.weightKg = ex.sets.firstOrNull()?.weightKg ?: 0f
+        ex.reps = ex.sets.firstOrNull()?.reps ?: 0
     }
 
     private fun renderExercisesList() {
@@ -160,10 +174,10 @@ class CreateRoutineActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 20 }
+                ).apply { topMargin = 16 }
                 background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_card_white)
                 orientation = LinearLayout.VERTICAL
-                setPadding(28, 24, 28, 24)
+                setPadding(24, 20, 24, 20)
             }
 
             // 1. Header Row: Name + Move Up/Down + Delete
@@ -176,7 +190,7 @@ class CreateRoutineActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 text = "${index + 1}. ${ex.name}"
                 setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
-                textSize = 14.5f
+                textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
             }
 
@@ -186,10 +200,10 @@ class CreateRoutineActivity : AppCompatActivity() {
                 setTextColor(
                     ContextCompat.getColor(
                         this@CreateRoutineActivity,
-                        if (index > 0) R.color.primary_blue else R.color.text_slate_light
+                        if (index > 0) R.color.primary else R.color.text_muted
                     )
                 )
-                setPadding(14, 8, 14, 8)
+                setPadding(12, 8, 12, 8)
                 isEnabled = index > 0
                 setOnClickListener {
                     if (index > 0) {
@@ -206,10 +220,10 @@ class CreateRoutineActivity : AppCompatActivity() {
                 setTextColor(
                     ContextCompat.getColor(
                         this@CreateRoutineActivity,
-                        if (index < selectedExercises.lastIndex) R.color.primary_blue else R.color.text_slate_light
+                        if (index < selectedExercises.lastIndex) R.color.primary else R.color.text_muted
                     )
                 )
-                setPadding(14, 8, 14, 8)
+                setPadding(12, 8, 12, 8)
                 isEnabled = index < selectedExercises.lastIndex
                 setOnClickListener {
                     if (index < selectedExercises.lastIndex) {
@@ -221,10 +235,10 @@ class CreateRoutineActivity : AppCompatActivity() {
             }
 
             val btnDelete = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(52, 52)
+                layoutParams = LinearLayout.LayoutParams(48, 48)
                 setPadding(10, 10, 10, 10)
                 setImageResource(R.drawable.ic_trash_solid)
-                setColorFilter(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_muted))
+                setColorFilter(ContextCompat.getColor(this@CreateRoutineActivity, R.color.error))
                 setOnClickListener {
                     selectedExercises.removeAt(index)
                     renderExercisesList()
@@ -237,8 +251,56 @@ class CreateRoutineActivity : AppCompatActivity() {
             headerRow.addView(btnDelete)
             card.addView(headerRow)
 
-            // 2. Rest Timer + Add Note Row
+            // 2. Rest Timer + Icon-only rounded Note button (P4 rule)
             val metaRow = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 12 }
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val btnRest = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = 10
+                }
+                background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
+                text = "Nghỉ: ${ex.restSeconds}s"
+                setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(14, 12, 14, 12)
+                setOnClickListener { showRestTimerDialog(ex) }
+            }
+
+            val iconBoxSize = WindowInsetsHelper.dpToPx(this, 40f)
+            val iconPad = WindowInsetsHelper.dpToPx(this, 9f)
+            val btnNoteIcon = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(iconBoxSize, iconBoxSize)
+                background = ContextCompat.getDrawable(
+                    this@CreateRoutineActivity,
+                    if (ex.note.isNotBlank()) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
+                )
+                setImageResource(R.drawable.ic_edit_solid)
+                setColorFilter(
+                    ContextCompat.getColor(
+                        this@CreateRoutineActivity,
+                        if (ex.note.isNotBlank()) R.color.white else R.color.text_dark
+                    )
+                )
+                setPadding(iconPad, iconPad, iconPad, iconPad)
+                contentDescription = "Ghi chú bài tập"
+                setOnClickListener { showNoteDialog(ex) }
+            }
+
+            metaRow.addView(btnRest)
+            metaRow.addView(btnNoteIcon)
+            card.addView(metaRow)
+
+            // 3. Sets Table Header
+            val tableHeader = LinearLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -246,69 +308,12 @@ class CreateRoutineActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-
-            val btnRest = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = 12
-                }
-                background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
-                text = "⏱ Nghỉ: ${ex.restSeconds}s ▾"
-                setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(16, 14, 16, 14)
-                setOnClickListener { showRestTimerDialog(ex) }
-            }
-
-            val btnNote = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
-                text = if (ex.note.isBlank()) "📝 Thêm ghi chú" else "📝 Sửa ghi chú"
-                setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.primary_blue))
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(16, 14, 16, 14)
-                setOnClickListener { showNoteDialog(ex) }
-            }
-
-            metaRow.addView(btnRest)
-            metaRow.addView(btnNote)
-            card.addView(metaRow)
-
-            // Note preview (below Rest & Note row)
-            if (ex.note.isNotBlank()) {
-                val tvNotePreview = TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = 10 }
-                    background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
-                    text = "📌 Ghi chú: ${ex.note}"
-                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_slate))
-                    textSize = 11.5f
-                    setPadding(18, 12, 18, 12)
-                }
-                card.addView(tvNotePreview)
-            }
-
-            // 3. Sets Table Header
-            val tableHeader = LinearLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 16 }
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val headerLabels = listOf("HIỆP" to 0.7f, "KG" to 1f, "REPS" to 1f, "" to 0.5f)
-            headerLabels.forEach { (label, weight) ->
+            listOf("HIỆP" to 0.6f, "KG" to 1f, "REPS" to 1f, "" to 0.5f).forEach { (label, weight) ->
                 val tv = TextView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
                     text = label
-                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_muted))
-                    textSize = 10.5f
+                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_secondary))
+                    textSize = 11f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                 }
@@ -316,7 +321,7 @@ class CreateRoutineActivity : AppCompatActivity() {
             }
             card.addView(tableHeader)
 
-            // 4. Individual Set Rows
+            // 4. Individual Set Rows (Empty by default so user actively inputs kg & reps)
             ex.sets.forEachIndexed { setIndex, setItem ->
                 val setRow = LinearLayout(this).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -328,52 +333,62 @@ class CreateRoutineActivity : AppCompatActivity() {
                 }
 
                 val tvSetNum = TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.6f)
                     text = "${setIndex + 1}"
                     setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
-                    textSize = 13f
+                    textSize = 13.5f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                 }
 
                 val etKg = EditText(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 88, 1f).apply {
-                        marginStart = 8
-                        marginEnd = 8
+                    layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 42f), 1f).apply {
+                        marginStart = 6
+                        marginEnd = 6
                     }
-                    background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
+                    background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_input_field)
                     inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                     gravity = Gravity.CENTER
-                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
-                    textSize = 13f
-                    val displayKg = if (setItem.weightKg % 1f == 0f) setItem.weightKg.toInt().toString() else setItem.weightKg.toString()
-                    setText(displayKg)
+                    hint = "kg"
+                    setHintTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_placeholder))
+                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_primary))
+                    textSize = 14f
+                    val existingKg = setItem.weightKg
+                    if (existingKg != null) {
+                        val displayKg = if (existingKg % 1f == 0f) existingKg.toInt().toString() else existingKg.toString()
+                        setText(displayKg)
+                    }
                     addTextChangedListener(object : TextWatcher {
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                         override fun afterTextChanged(s: Editable?) {
-                            setItem.weightKg = s?.toString()?.toFloatOrNull()?.coerceAtLeast(0f) ?: 0f
+                            setItem.weightKg = s?.toString()?.replace(',', '.')?.toFloatOrNull()?.coerceAtLeast(0f)
                             syncLegacySetSummary(ex)
                         }
                     })
                 }
 
                 val etReps = EditText(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 88, 1f).apply {
-                        marginStart = 8
-                        marginEnd = 8
+                    layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 42f), 1f).apply {
+                        marginStart = 6
+                        marginEnd = 6
                     }
-                    background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
+                    background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_input_field)
                     inputType = InputType.TYPE_CLASS_NUMBER
                     gravity = Gravity.CENTER
-                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_dark))
-                    textSize = 13f
-                    setText(setItem.reps.toString())
+                    hint = "reps"
+                    setHintTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_placeholder))
+                    setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.text_primary))
+                    textSize = 14f
+                    val existingReps = setItem.reps
+                    if (existingReps != null && existingReps > 0) {
+                        setText(existingReps.toString())
+                    }
                     addTextChangedListener(object : TextWatcher {
                         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                         override fun afterTextChanged(s: Editable?) {
-                            setItem.reps = s?.toString()?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                            setItem.reps = s?.toString()?.toIntOrNull()?.coerceAtLeast(1)
                             syncLegacySetSummary(ex)
                         }
                     })
@@ -382,12 +397,12 @@ class CreateRoutineActivity : AppCompatActivity() {
                 val btnRemoveSet = TextView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.5f)
                     text = "✕"
-                    textSize = 14f
+                    textSize = 15f
                     gravity = Gravity.CENTER
                     setTextColor(
                         ContextCompat.getColor(
                             this@CreateRoutineActivity,
-                            if (ex.sets.size > 1) R.color.text_muted else R.color.text_slate_light
+                            if (ex.sets.size > 1) R.color.error else R.color.text_muted
                         )
                     )
                     setOnClickListener {
@@ -409,27 +424,19 @@ class CreateRoutineActivity : AppCompatActivity() {
             }
 
             // 5. Add Set Button
-            val btnAddSet = TextView(this).apply {
+            val btnAddSet = MaterialButton(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
+                    WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 40f)
                 ).apply { topMargin = 14 }
-                background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_tag_chip)
-                text = "+ Thêm hiệp tập"
-                setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.primary))
+                text = "+ Thêm hiệp"
                 textSize = 12.5f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(16, 16, 16, 16)
+                isAllCaps = false
+                setTextColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.white))
+                backgroundTintList = ContextCompat.getColorStateList(this@CreateRoutineActivity, R.color.primary)
+                cornerRadius = WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 10f)
                 setOnClickListener {
-                    val last = ex.sets.lastOrNull()
-                    ex.sets.add(
-                        RoutineSetLocal(
-                            setNumber = ex.sets.size + 1,
-                            weightKg = last?.weightKg ?: 20f,
-                            reps = last?.reps ?: 10
-                        )
-                    )
+                    ex.sets.add(RoutineSetLocal(setNumber = ex.sets.size + 1, weightKg = null, reps = null))
                     syncLegacySetSummary(ex)
                     renderExercisesList()
                 }
@@ -441,40 +448,42 @@ class CreateRoutineActivity : AppCompatActivity() {
     }
 
     private fun showRestTimerDialog(ex: RoutineExerciseLocal) {
-        val labels = restOptions.map { "${it} giây" }.toTypedArray()
+        val labels = restOptions.map { "$it giây" }
         val checked = restOptions.indexOf(ex.restSeconds).let { if (it >= 0) it else 3 }
-        AlertDialog.Builder(this)
-            .setTitle("⏱ Thời gian nghỉ giữa hiệp")
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
-                ex.restSeconds = restOptions[which]
-                renderExercisesList()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Đóng", null)
-            .show()
+        FitTrackDialogHelper.showSingleChoiceDialog(
+            context = this,
+            title = "Thời gian nghỉ giữa hiệp",
+            items = labels,
+            selectedIndex = checked,
+            closeText = "Đóng"
+        ) { which ->
+            ex.restSeconds = restOptions[which]
+            renderExercisesList()
+        }
     }
 
     private fun showNoteDialog(ex: RoutineExerciseLocal) {
-        val input = EditText(this).apply {
-            hint = "Nhập ghi chú cho bài tập (vd: Hạ chậm 3 giây...)"
-            setText(ex.note)
-            setPadding(40, 24, 40, 24)
+        FitTrackDialogHelper.showInputDialog(
+            context = this,
+            title = "Ghi chú: ${ex.name}",
+            hint = "Nhập ghi chú cho bài tập...",
+            initialValue = ex.note,
+            positiveText = "Lưu",
+            negativeText = "Hủy"
+        ) { text ->
+            ex.note = text.trim()
+            renderExercisesList()
         }
-        AlertDialog.Builder(this)
-            .setTitle("📝 Ghi chú: ${ex.name}")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                ex.note = input.text.toString().trim()
-                renderExercisesList()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
     }
 
     private fun handleSaveRoutine() {
         val title = binding.etRoutineName.text.toString().trim()
         if (title.isBlank()) {
-            Toast.makeText(this, "Vui lòng nhập tên routine / giáo án", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Vui lòng nhập tên lịch tập", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (selectedExercises.isEmpty()) {
+            Toast.makeText(this, "Vui lòng thêm ít nhất 1 bài tập", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -482,22 +491,22 @@ class CreateRoutineActivity : AppCompatActivity() {
 
         binding.btnSaveRoutine.isEnabled = false
         val originalText = binding.btnSaveRoutine.text
-        binding.btnSaveRoutine.text = "Đang lưu lên Cloud..."
+        binding.btnSaveRoutine.text = "Đang lưu..."
 
-        val desc = if (selectedExercises.isNotEmpty()) {
-            "${selectedExercises.size} bài tập • ${selectedExercises.sumOf { it.setsCount }} hiệp"
-        } else {
-            "Giáo án luyện tập tùy biến trên FitTrack Mobile"
-        }
+        val desc = "${selectedExercises.size} bài tập • ${selectedExercises.sumOf { it.setsCount }} hiệp"
         val request = CreateRoutineRequest(
             title = title,
             description = desc,
             targetSplit = "custom",
-            scheduleDays = listOf("monday", "wednesday", "friday"),
-            routineData = mapOf("exercises" to selectedExercises),
+            scheduleDays = selectedDayIsos.toList(),
+            routineData = mapOf(
+                "exercises" to selectedExercises,
+                "is_rest_day" to false
+            ),
             isActive = true
         )
 
+        val idemKey = pendingIdempotencyKey ?: UUID.randomUUID().toString().also { pendingIdempotencyKey = it }
         lifecycleScope.launch {
             try {
                 val api = ApiClient.getService(this@CreateRoutineActivity)
@@ -505,28 +514,32 @@ class CreateRoutineActivity : AppCompatActivity() {
                     if (editingRoutineId != null) {
                         api.updateRoutine(editingRoutineId!!, request)
                     } else {
-                        api.createRoutine(UUID.randomUUID().toString(), request)
+                        api.createRoutine(idemKey, request)
                     }
                 }
 
                 if (response.isSuccessful && response.body()?.data != null) {
+                    pendingIdempotencyKey = null
                     val savedId = response.body()!!.data!!.id
                     session.saveRoutineExercises(savedId, selectedExercises)
-
                     Toast.makeText(
                         this@CreateRoutineActivity,
-                        if (editingRoutineId != null) "✓ Đã cập nhật giáo án \"$title\"!" else "✓ Đã tạo giáo án \"$title\"!",
+                        if (editingRoutineId != null) "Đã cập nhật lịch tập \"$title\"" else "Đã lưu lịch tập \"$title\"",
                         Toast.LENGTH_SHORT
                     ).show()
+                    setResult(Activity.RESULT_OK)
                     finish()
                 } else {
-                    val errMsg = response.body()?.error?.message ?: "Không thể lưu giáo án (${response.code()})"
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        response,
+                        "Không thể lưu lịch tập (${response.code()})"
+                    )
                     Toast.makeText(this@CreateRoutineActivity, errMsg, Toast.LENGTH_LONG).show()
                     binding.btnSaveRoutine.isEnabled = true
                     binding.btnSaveRoutine.text = originalText
                 }
             } catch (_: Exception) {
-                Toast.makeText(this@CreateRoutineActivity, "Lỗi kết nối máy chủ. Vui lòng thử lại.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@CreateRoutineActivity, "Lỗi kết nối máy chủ. Dữ liệu của bạn vẫn được giữ nguyên.", Toast.LENGTH_LONG).show()
                 binding.btnSaveRoutine.isEnabled = true
                 binding.btnSaveRoutine.text = originalText
             }

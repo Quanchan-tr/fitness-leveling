@@ -11,7 +11,6 @@
     android:paddingBottom="@dimen/screen_padding_bottom"
     tools:context=".ui.onboarding.OnboardingEquipmentActivity">
 
-    <!-- Circle Back Button -->
     <ImageButton
         android:id="@+id/btn_back"
         style="@style/Widget.FitTrack.CircleBackButton"
@@ -20,7 +19,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Screen Title -->
     <TextView
         android:id="@+id/tv_title"
         style="@style/TextAppearance.FitTrack.ScreenTitle"
@@ -32,7 +30,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btn_back" />
 
-    <!-- Screen Subtitle -->
     <TextView
         android:id="@+id/tv_subtitle"
         style="@style/TextAppearance.FitTrack.Subtitle"
@@ -44,12 +41,11 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_title" />
 
-    <!-- Search Input Bar -->
     <FrameLayout
         android:id="@+id/layout_search"
         android:layout_width="0dp"
         android:layout_height="48dp"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="18dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
@@ -63,7 +59,7 @@
             android:importantForAutofill="no"
             android:inputType="text"
             android:paddingStart="44dp"
-            android:paddingEnd="16dp"
+            android:paddingEnd="44dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_placeholder"
             android:textSize="15sp" />
@@ -75,13 +71,25 @@
             android:layout_marginStart="14dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_search" />
+
+        <ImageButton
+            android:id="@+id/btn_clear_equipment_search"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Xóa tìm kiếm"
+            android:padding="8dp"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_close"
+            app:tint="@color/text_secondary" />
     </FrameLayout>
 
-    <!-- Equipment Items ScrollView -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:layout_marginBottom="16dp"
         android:fillViewport="true"
         android:scrollbars="none"
@@ -95,256 +103,27 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Category 1: Weights and Bars -->
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/ll_equipment_container"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/equip_cat_weights"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:orientation="vertical" />
 
-            <!-- Item: Dumbbell -->
-            <LinearLayout
-                android:id="@+id/item_dumbbell"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Dumbbell"
-                    app:srcCompat="@drawable/ic_dumbbell_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_dumbbell"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_dumbbell"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <!-- Item: Barbell -->
-            <LinearLayout
-                android:id="@+id/item_barbell"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Barbell"
-                    app:srcCompat="@drawable/ic_dumbbell_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_barbell"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_barbell"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <!-- Item: Kettlebell -->
-            <LinearLayout
-                android:id="@+id/item_kettlebell"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Kettlebell"
-                    app:srcCompat="@drawable/ic_kettlebell_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_kettlebell"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_kettlebell"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state" />
-            </LinearLayout>
-
-            <!-- Category 2: Benches and Racks -->
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tv_equipment_search_empty"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/equip_cat_benches"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <!-- Item: Pull Up Bar -->
-            <LinearLayout
-                android:id="@+id/item_pull_up_bar"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Pull Up Bar"
-                    app:srcCompat="@drawable/ic_pullup_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_pull_up_bar"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_pull_up_bar"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <!-- Item: Squat Rack -->
-            <LinearLayout
-                android:id="@+id/item_squat_rack"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Squat Rack"
-                    app:srcCompat="@drawable/ic_rack_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_squat_rack"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_squat_rack"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state" />
-            </LinearLayout>
-
-            <!-- Item: Flat Bench -->
-            <LinearLayout
-                android:id="@+id/item_flat_bench"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card_selectable"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_container_white"
-                    android:padding="4dp"
-                    android:contentDescription="Flat Bench"
-                    app:srcCompat="@drawable/ic_bench_solid"
-                    app:tint="@color/primary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/equip_flat_bench"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_flat_bench"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:button="@drawable/bg_checkbox_state"
-                    android:checked="true" />
-            </LinearLayout>
-
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_card_white"
+                android:gravity="center"
+                android:padding="20dp"
+                android:text="Không tìm thấy dụng cụ phù hợp"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp"
+                android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Continue Button -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_continue"
         style="@style/Widget.FitTrack.PrimaryButton"

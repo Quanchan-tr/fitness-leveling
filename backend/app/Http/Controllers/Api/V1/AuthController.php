@@ -8,9 +8,13 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\AuthOtpMail;
+use App\Models\CommunityPost;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Models\UserFollow;
+use App\Models\WorkoutLog;
 use App\Services\Gamification\GamificationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -355,6 +359,122 @@ class AuthController extends Controller
             'data' => [
                 ...$user->toArray(),
                 'gamification' => $gamification,
+            ],
+        ]);
+    }
+
+    public function stats(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $rawTz = trim((string) $request->query('tz', 'Asia/Ho_Chi_Minh'));
+        $tz = in_array($rawTz, timezone_identifiers_list(), true) ? $rawTz : 'Asia/Ho_Chi_Minh';
+        $weeks = min(max((int) $request->query('weeks', 12), 1), 52);
+
+        $followersCount = UserFollow::query()
+            ->join('users', 'users.id', '=', 'user_follows.follower_id')
+            ->where('user_follows.following_id', $user->id)
+            ->whereNull('users.deleted_at')
+            ->whereNull('users.banned_at')
+            ->count();
+
+        $followingCount = UserFollow::query()
+            ->join('users', 'users.id', '=', 'user_follows.following_id')
+            ->where('user_follows.follower_id', $user->id)
+            ->whereNull('users.deleted_at')
+            ->whereNull('users.banned_at')
+            ->count();
+
+        $postsCount = CommunityPost::query()
+            ->where('user_id', $user->id)
+            ->count();
+
+        $logs = WorkoutLog::with('sets')
+            ->where('user_id', $user->id)
+            ->where(function ($q) {
+                $q->whereNotNull('completed_at')
+                    ->orWhereHas('sets');
+            })
+            ->get();
+
+        $windowEnd = Carbon::now($tz)->endOfWeek(Carbon::SUNDAY);
+        $windowStart = Carbon::now($tz)->startOfWeek(Carbon::MONDAY)->subWeeks($weeks - 1);
+
+        $totalWorkouts = 0;
+        $totalReps = 0;
+        $totalVolumeKg = 0.0;
+        $totalDurationSec = 0;
+        $weeklyBuckets = [];
+
+        foreach ($logs as $log) {
+            $validSets = $log->sets->filter(
+                fn ($s) => max(0, (int) $s->reps) > 0 || max(0, (int) $s->duration_sec) > 0
+            );
+
+            $logReps = (int) $validSets->sum(fn ($s) => max(0, (int) $s->reps));
+            $logVolume = (float) $validSets->sum(
+                fn ($s) => max(0, (int) $s->reps) * max(0.0, (float) $s->weight_kg)
+            );
+            $logSec = ($log->duration_sec !== null && (int) $log->duration_sec > 0)
+                ? (int) $log->duration_sec
+                : (int) $validSets->sum(fn ($s) => max(0, (int) $s->duration_sec));
+
+            $totalWorkouts++;
+            $totalReps += $logReps;
+            $totalVolumeKg += $logVolume;
+            $totalDurationSec += $logSec;
+
+            $moment = $log->completed_at
+                ? Carbon::parse($log->completed_at)->timezone($tz)
+                : Carbon::parse($log->log_date->toDateString(), $tz);
+
+            if ($moment->lt($windowStart) || $moment->gt($windowEnd)) {
+                continue;
+            }
+
+            $weekStart = $moment->copy()->startOfWeek(Carbon::MONDAY);
+            $weekKey = $weekStart->toDateString();
+
+            if (!isset($weeklyBuckets[$weekKey])) {
+                $weeklyBuckets[$weekKey] = [
+                    'week_start' => $weekKey,
+                    'week_end' => $weekStart->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(),
+                    'workouts_count' => 0,
+                    'total_reps' => 0,
+                    'total_volume_kg' => 0.0,
+                    'total_duration_sec' => 0,
+                ];
+            }
+
+            $weeklyBuckets[$weekKey]['workouts_count']++;
+            $weeklyBuckets[$weekKey]['total_reps'] += $logReps;
+            $weeklyBuckets[$weekKey]['total_volume_kg'] += $logVolume;
+            $weeklyBuckets[$weekKey]['total_duration_sec'] += $logSec;
+        }
+
+        ksort($weeklyBuckets);
+        $weeklyBreakdown = array_values(array_map(fn (array $bucket): array => [
+            'week_start' => $bucket['week_start'],
+            'week_end' => $bucket['week_end'],
+            'workouts_count' => $bucket['workouts_count'],
+            'total_reps' => $bucket['total_reps'],
+            'total_volume_kg' => round($bucket['total_volume_kg'], 2),
+            'total_duration_min' => (int) round($bucket['total_duration_sec'] / 60),
+        ], $weeklyBuckets));
+
+        return response()->json([
+            'data' => [
+                'social_stats' => [
+                    'followers_count' => $followersCount,
+                    'following_count' => $followingCount,
+                    'posts_count' => $postsCount,
+                ],
+                'workout_stats' => [
+                    'total_workouts' => $totalWorkouts,
+                    'total_reps' => $totalReps,
+                    'total_volume_kg' => round($totalVolumeKg, 2),
+                    'total_duration_min' => (int) round($totalDurationSec / 60),
+                ],
+                'weekly_breakdown' => $weeklyBreakdown,
             ],
         ]);
     }

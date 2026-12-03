@@ -21,6 +21,7 @@ import com.fittrack.app.data.models.ChangePasswordRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivitySettingsBinding
 import com.fittrack.app.databinding.SheetRingtonePickerBinding
+import com.fittrack.app.util.FitTrackDialogHelper
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.RestAlarmPlayer
 import com.fittrack.app.util.WindowInsetsHelper
@@ -168,7 +169,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showRingtonePickerSheet() {
-        val dialog = BottomSheetDialog(this)
+        val dialog = BottomSheetDialog(this, com.fittrack.app.R.style.ThemeOverlay_FitTrack_BottomSheet)
         val sheetBinding = SheetRingtonePickerBinding.inflate(layoutInflater)
         dialog.setContentView(sheetBinding.root)
         activeRingtoneSheet = dialog
@@ -249,20 +250,21 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showDefaultRestDurationPicker() {
-        val options = arrayOf("30 giây", "60 giây (Mặc định)", "90 giây", "120 giây (2 phút)", "180 giây (3 phút)")
-        val values = arrayOf(30, 60, 90, 120, 180)
+        val options = listOf("30 giây", "60 giây (Mặc định)", "90 giây", "120 giây (2 phút)", "180 giây (3 phút)")
+        val values = listOf(30, 60, 90, 120, 180)
         val checkedIdx = values.indexOf(session.defaultRestSeconds).coerceAtLeast(1)
 
-        AlertDialog.Builder(this)
-            .setTitle("Thời gian nghỉ mặc định")
-            .setSingleChoiceItems(options, checkedIdx) { dialog, which ->
-                session.defaultRestSeconds = values[which]
-                bindRestAlarmPreferences()
-                dialog.dismiss()
-                Snackbar.make(binding.root, "Đã đặt thời gian nghỉ: ${options[which]}", Snackbar.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Đóng", null)
-            .show()
+        FitTrackDialogHelper.showSingleChoiceDialog(
+            context = this,
+            title = "Thời gian nghỉ mặc định",
+            items = options,
+            selectedIndex = checkedIdx,
+            closeText = "Đóng"
+        ) { which ->
+            session.defaultRestSeconds = values[which]
+            bindRestAlarmPreferences()
+            Snackbar.make(binding.root, "Đã đặt thời gian nghỉ: ${options[which]}", Snackbar.LENGTH_SHORT).show()
+        }
     }
 
     private fun showChangePasswordDialog() {
@@ -336,27 +338,29 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun handleLogout() {
-        AlertDialog.Builder(this)
-            .setTitle("Đăng xuất tài khoản")
-            .setMessage("Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng?")
-            .setPositiveButton("Đăng xuất") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            ApiClient.getService(this@SettingsActivity).logout()
-                        }
-                    } catch (_: Exception) {
-                    } finally {
-                        session.clearSession()
-                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                        val intent = Intent(this@SettingsActivity, MainActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        startActivity(intent)
-                        finish()
+        FitTrackDialogHelper.showConfirmDialog(
+            context = this,
+            title = "Đăng xuất tài khoản",
+            message = "Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng?",
+            positiveText = "Đăng xuất",
+            negativeText = "Hủy",
+            isDestructive = true
+        ) {
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        ApiClient.getService(this@SettingsActivity).logout()
                     }
+                } catch (_: Exception) {
+                } finally {
+                    session.clearSession()
+                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+                    val intent = Intent(this@SettingsActivity, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    startActivity(intent)
+                    finish()
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
     }
 }

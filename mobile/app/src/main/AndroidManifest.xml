@@ -28,8 +28,8 @@
         <!-- Onboarding Flow Activities -->
         <activity android:name=".ui.onboarding.OnboardingGenderActivity" android:exported="false" />
         <activity android:name=".ui.onboarding.OnboardingBirthdayActivity" android:exported="false" />
-        <activity android:name=".ui.onboarding.OnboardingWeightActivity" android:exported="false" />
-        <activity android:name=".ui.onboarding.OnboardingHeightActivity" android:exported="false" />
+        <activity android:name=".ui.onboarding.OnboardingWeightActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.onboarding.OnboardingHeightActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.onboarding.OnboardingGoalActivity" android:exported="false" />
         <activity android:name=".ui.onboarding.OnboardingExperienceActivity" android:exported="false" />
         <activity android:name=".ui.onboarding.OnboardingGuideActivity" android:exported="false" />
@@ -37,10 +37,15 @@
         <activity android:name=".ui.onboarding.OnboardingWorkoutTimeActivity" android:exported="false" />
         <activity android:name=".ui.onboarding.OnboardingFocusMuscleActivity" android:exported="false" />
         <activity android:name=".ui.onboarding.OnboardingDestinationActivity" android:exported="false" />
-        <activity android:name=".ui.onboarding.OnboardingEquipmentActivity" android:exported="false" />
+        <activity android:name=".ui.onboarding.OnboardingEquipmentActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.onboarding.OnboardingLoadingActivity" android:exported="false" />
 
         <!-- Core App Activities -->
+        <activity
+            android:name=".ui.MainHubActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.dashboard.DashboardActivity" android:exported="false" />
         <activity android:name=".ui.workout.WorkoutsActivity" android:exported="false" />
         <activity android:name=".ui.aipose.AiPoseCoachActivity" android:exported="false" />
@@ -50,7 +55,7 @@
         <activity android:name=".ui.routine.RoutineDetailActivity" android:exported="false" />
         <activity android:name=".ui.aipose.AiPoseActiveSessionActivity" android:exported="false" />
         <activity android:name=".ui.workout.ActiveWorkoutActivity" android:exported="false" />
-        <activity android:name=".ui.routine.CreateRoutineActivity" android:exported="false" />
+        <activity android:name=".ui.routine.CreateRoutineActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.profile.BadgesAchievementsActivity" android:exported="false" />
         <activity android:name=".ui.settings.SettingsActivity" android:exported="false" />
         <activity android:name=".ui.profile.EditProfileActivity" android:exported="false" />

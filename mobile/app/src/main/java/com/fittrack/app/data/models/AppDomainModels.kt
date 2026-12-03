@@ -9,7 +9,9 @@ data class ExerciseDto(
     @SerializedName("name") val name: String,
     @SerializedName("category") val category: String? = null,
     @SerializedName("body_part") val bodyPart: String? = null,
+    @SerializedName("muscle_group") val muscleGroup: String? = null,
     @SerializedName("target_muscle") val targetMuscle: String? = null,
+    @SerializedName("secondary_muscles") val secondaryMuscles: List<String>? = null,
     @SerializedName("equipment") val equipment: String? = null,
     @SerializedName("gif_url") val gifUrl: String? = null,
     @SerializedName("thumbnail_url") val thumbnailUrl: String? = null,
@@ -51,6 +53,14 @@ data class ExerciseDto(
     }
 }
 
+data class CreateExerciseRequest(
+    @SerializedName("name") val name: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("muscle_group") val muscleGroup: String,
+    @SerializedName("equipment") val equipment: String,
+    @SerializedName("difficulty") val difficulty: String = "beginner"
+)
+
 // ── Workout Routines & Logs ─────────────────────────────────
 data class WorkoutRoutineDto(
     @SerializedName("id") val id: String,
@@ -74,8 +84,8 @@ data class CreateRoutineRequest(
 
 data class RoutineSetLocal(
     var setNumber: Int,
-    var weightKg: Float = 20f,
-    var reps: Int = 10
+    var weightKg: Float? = null,
+    var reps: Int? = null
 )
 
 data class RoutineExerciseLocal(
@@ -95,7 +105,41 @@ data class RoutineExerciseLocal(
 
 data class CreateWorkoutLogRequest(
     @SerializedName("log_date") val logDate: String,
+    @SerializedName("notes") val notes: String? = null,
+    @SerializedName("routine_id") val routineId: String? = null,
+    @SerializedName("duration_sec") val durationSec: Int? = null
+)
+
+data class CompleteWorkoutLogRequest(
+    @SerializedName("routine_id") val routineId: String? = null,
+    @SerializedName("duration_sec") val durationSec: Int? = null,
     @SerializedName("notes") val notes: String? = null
+)
+
+data class CompleteWorkoutLogData(
+    @SerializedName("log") val log: WorkoutLogDto? = null,
+    @SerializedName("gamification") val gamification: GamificationDto? = null,
+    @SerializedName("message") val message: String? = null
+)
+
+data class ApplyAiScheduleRoutineItem(
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("target_split") val targetSplit: String? = "full_body",
+    @SerializedName("schedule_days") val scheduleDays: List<String>,
+    @SerializedName("routine_data") val routineData: Map<String, Any>? = null,
+    @SerializedName("is_active") val isActive: Boolean = true
+)
+
+data class ApplyAiScheduleRequest(
+    @SerializedName("conflict_strategy") val conflictStrategy: String = "overwrite",
+    @SerializedName("routines") val routines: List<ApplyAiScheduleRoutineItem>
+)
+
+data class ApplyAiScheduleData(
+    @SerializedName("created") val created: List<WorkoutRoutineDto> = emptyList(),
+    @SerializedName("updated") val updated: List<WorkoutRoutineDto> = emptyList(),
+    @SerializedName("deleted_ids") val deletedIds: List<String> = emptyList()
 )
 
 data class AddWorkoutSetRequest(
@@ -109,7 +153,10 @@ data class AddWorkoutSetRequest(
 data class WorkoutLogDto(
     @SerializedName("id") val id: String,
     @SerializedName("user_id") val userId: String,
+    @SerializedName("routine_id") val routineId: String? = null,
     @SerializedName("log_date") val logDate: String,
+    @SerializedName("duration_sec") val durationSec: Int? = null,
+    @SerializedName("completed_at") val completedAt: String? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("total_xp_earned") val totalXpEarned: Int = 0,
     @SerializedName("sets") val sets: List<WorkoutLogSetDto>? = null
@@ -134,7 +181,9 @@ data class NutritionLogDto(
     @SerializedName("protein_g") val proteinGrams: Double = 0.0,
     @SerializedName("carbs_g") val carbsGrams: Double = 0.0,
     @SerializedName("fat_g") val fatGrams: Double = 0.0,
-    @SerializedName("log_date") val logDate: String? = null
+    @SerializedName("log_date") val logDate: String? = null,
+    @SerializedName("xp_awarded") val xpAwarded: Int = 0,
+    @SerializedName("gamification") val gamification: GamificationDto? = null
 )
 
 data class CreateNutritionLogRequest(
@@ -172,14 +221,24 @@ data class BodyMetricDto(
     @SerializedName("weight_kg") val weightKg: Double,
     @SerializedName("body_fat_pct") val bodyFatPct: Double? = null,
     @SerializedName("height_cm") val heightCm: Double? = null,
+    @SerializedName("chest_cm") val chestCm: Double? = null,
+    @SerializedName("waist_cm") val waistCm: Double? = null,
+    @SerializedName("arm_cm") val armCm: Double? = null,
+    @SerializedName("thigh_cm") val thighCm: Double? = null,
+    @SerializedName("hip_cm") val hipCm: Double? = null,
     @SerializedName("log_date") val logDate: String? = null
 )
 
 data class CreateBodyMetricRequest(
     @SerializedName("log_date") val logDate: String,
-    @SerializedName("weight_kg") val weightKg: Double,
+    @SerializedName("weight_kg") val weightKg: Double? = null,
     @SerializedName("body_fat_pct") val bodyFatPct: Double? = null,
-    @SerializedName("height_cm") val heightCm: Double? = null
+    @SerializedName("height_cm") val heightCm: Double? = null,
+    @SerializedName("chest_cm") val chestCm: Double? = null,
+    @SerializedName("waist_cm") val waistCm: Double? = null,
+    @SerializedName("arm_cm") val armCm: Double? = null,
+    @SerializedName("thigh_cm") val thighCm: Double? = null,
+    @SerializedName("hip_cm") val hipCm: Double? = null
 )
 
 data class SavedComboLocal(
@@ -194,9 +253,7 @@ data class SavedComboLocal(
 
 // ── AI Planner ──────────────────────────────────────────────
 data class GenerateAiPlanRequest(
-    @SerializedName("fitness_goal") val fitnessGoal: String = "hypertrophy",
     @SerializedName("goal") val goal: String = "gain_muscle",
-    @SerializedName("split") val split: String = "PPL",
     @SerializedName("split_type") val splitType: String = "auto",
     @SerializedName("days_per_week") val daysPerWeek: Int = 4,
     @SerializedName("duration_minutes") val durationMinutes: Int = 60,
@@ -229,7 +286,8 @@ data class CommunityPostDto(
 
 data class CreatePostRequest(
     @SerializedName("content") val content: String,
-    @SerializedName("media_url") val mediaUrl: String? = null
+    @SerializedName("workout_log_id") val workoutLogId: String? = null,
+    @SerializedName("pose_check_session_id") val poseCheckSessionId: String? = null
 )
 
 data class CommentUserDto(
@@ -275,8 +333,13 @@ data class AvatarData(
     @SerializedName("gender") val gender: String = "male",
     @SerializedName("config") val config: AvatarConfigDto? = null,
     @SerializedName("equipped") val equipped: Map<String, AvatarItemDto?> = emptyMap(),
-    @SerializedName("inventory") val inventory: List<AvatarItemDto> = emptyList(),
-    @SerializedName("catalog") val catalog: List<AvatarItemDto> = emptyList()
+    @SerializedName("inventory") val inventory: List<AvatarItemDto>? = emptyList(),
+    @SerializedName("catalog") val catalog: List<AvatarItemDto>? = emptyList()
+)
+
+data class AvatarEquipResponseData(
+    @SerializedName("gender") val gender: String = "male",
+    @SerializedName("equipped") val equipped: Map<String, AvatarItemDto?> = emptyMap()
 )
 
 data class AvatarConfigDto(
@@ -291,16 +354,41 @@ data class AvatarConfigDto(
     @SerializedName("equipped_jewelry") val equippedJewelry: String? = "jewelry_none"
 )
 
+data class AvatarColorsDto(
+    @SerializedName("primary") val primary: String? = null,
+    @SerializedName("secondary") val secondary: String? = null
+)
+
 data class AvatarItemDto(
     @SerializedName("id") val id: String,
+    @SerializedName("item_code") val itemCode: String? = null,
     @SerializedName("slot") val slot: String,
     @SerializedName("name") val name: String,
+    @SerializedName("gender") val gender: String? = null,
     @SerializedName("rarity") val rarity: String = "common",
     @SerializedName("model_id") val modelId: String? = null,
     @SerializedName("color_hex") val colorHex: String? = null,
+    @SerializedName("colors") val colors: AvatarColorsDto? = null,
+    @SerializedName("unlock_type") val unlockType: String = "DEFAULT",
+    @SerializedName("unlock_value") val unlockValue: Int = 0,
     @SerializedName("unlock_level") val unlockLevel: Int = 0,
+    @SerializedName("hides_hair") val hidesHair: Boolean = false,
     @SerializedName("theme") val theme: String? = null
-)
+) {
+    val resolvedPrimaryColor: String
+        get() = colors?.primary?.takeIf { it.isNotBlank() }
+            ?: colorHex?.takeIf { it.isNotBlank() }
+            ?: "#FF5722"
+
+    val resolvedSecondaryColor: String
+        get() = colors?.secondary?.takeIf { it.isNotBlank() }
+            ?: resolvedPrimaryColor
+
+    val resolvedCode: String
+        get() = itemCode?.takeIf { it.isNotBlank() }
+            ?: modelId?.takeIf { it.isNotBlank() }
+            ?: id
+}
 
 // ── Pose Check ──────────────────────────────────────────────
 data class PoseRealtimeResultRequest(
@@ -317,7 +405,9 @@ data class PoseSessionDto(
     @SerializedName("status") val status: String? = null,
     @SerializedName("rep_count") val repCount: Int? = null,
     @SerializedName("score") val score: Int? = null,
-    @SerializedName("created_at") val createdAt: String? = null
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("xp_awarded") val xpAwarded: Int = 0,
+    @SerializedName("gamification") val gamification: GamificationDto? = null
 )
 
 data class EquipAvatarRequest(
@@ -359,9 +449,12 @@ private fun parseRoutineExerciseObject(obj: com.google.gson.JsonObject): Routine
         setsElem.asJsonArray.forEachIndexed { idx, sElem ->
             if (sElem.isJsonObject) {
                 val sObj = sElem.asJsonObject
-                val num = sObj.get("setNumber")?.takeIf { !it.isJsonNull }?.asInt ?: (idx + 1)
-                val wt = sObj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat ?: 0f
-                val rp = sObj.get("reps")?.takeIf { !it.isJsonNull }?.asInt ?: 10
+                val num = sObj.get("setNumber")?.takeIf { !it.isJsonNull }?.asInt
+                    ?: sObj.get("set_number")?.takeIf { !it.isJsonNull }?.asInt
+                    ?: (idx + 1)
+                val wt = sObj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat
+                    ?: sObj.get("weight_kg")?.takeIf { !it.isJsonNull }?.asFloat
+                val rp = sObj.get("reps")?.takeIf { !it.isJsonNull }?.asInt
                 setsList.add(RoutineSetLocal(setNumber = num, weightKg = wt, reps = rp))
             }
         }
@@ -369,17 +462,19 @@ private fun parseRoutineExerciseObject(obj: com.google.gson.JsonObject): Routine
 
     val rawSetsCount = obj.get("setsCount")?.takeIf { !it.isJsonNull }?.asInt
         ?: if (setsElem != null && setsElem.isJsonPrimitive) setsElem.asInt else null
-    val setsCount = (if (setsList.isNotEmpty()) setsList.size else rawSetsCount ?: 3).coerceAtLeast(1)
+    val setsCount = (if (setsList.isNotEmpty()) setsList.size else rawSetsCount ?: 1).coerceAtLeast(1)
     val repsStr = obj.get("reps")?.takeIf { !it.isJsonNull }?.asString
-    val defaultReps = repsStr?.let { Regex("\\d+").find(it)?.value?.toIntOrNull() }
+    val defaultReps: Int? = repsStr?.let { Regex("\\d+").find(it)?.value?.toIntOrNull() }
         ?: setsList.firstOrNull()?.reps
-        ?: 10
-    val defaultWeight = obj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat
+    val defaultWeight: Float? = obj.get("weightKg")?.takeIf { !it.isJsonNull }?.asFloat
+        ?: obj.get("weight_kg")?.takeIf { !it.isJsonNull }?.asFloat
         ?: setsList.firstOrNull()?.weightKg
-        ?: 0f
     val restSeconds = obj.get("restSeconds")?.takeIf { !it.isJsonNull }?.asInt
         ?: obj.get("rest_seconds")?.takeIf { !it.isJsonNull }?.asInt
         ?: 60
+    val noteText = obj.get("note")?.takeIf { !it.isJsonNull }?.asString
+        ?: obj.get("notes")?.takeIf { !it.isJsonNull }?.asString
+        ?: ""
 
     if (setsList.isEmpty()) {
         for (i in 1..setsCount) {
@@ -394,9 +489,10 @@ private fun parseRoutineExerciseObject(obj: com.google.gson.JsonObject): Routine
         equipment = equipment,
         gifUrl = gifUrl,
         setsCount = setsCount,
-        reps = defaultReps,
-        weightKg = defaultWeight,
+        reps = defaultReps ?: 0,
+        weightKg = defaultWeight ?: 0f,
         restSeconds = restSeconds,
+        note = noteText,
         sets = setsList
     )
 }

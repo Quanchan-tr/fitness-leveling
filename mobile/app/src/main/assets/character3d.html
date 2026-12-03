@@ -127,6 +127,7 @@
   const hairMat = createMat(hairColorHex, 0.85);
   const whiteMat = createMat('#FFFFFF', 0.5);
   const darkMat = createMat('#0F172A', 0.8);
+  const SHARED_MATS = new Set([skinMat, shirtMat, shortsMat, headbandMat, shoeMat, hairMat, whiteMat, darkMat]);
 
   // Ultra-crisp 256x256 Pixel Art Face Texture
   function generateFaceTexture() {
@@ -259,72 +260,165 @@
   headGroup.add(earL);
   headGroup.add(earR);
 
-  // 4. Layered Anime Voxel Hair
-  const hairGroup = new THREE.Group();
-  // Hair Top Cap
-  const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.12, 0.40), hairMat);
-  hairCap.position.set(0, 0.38, -0.01);
-  hairGroup.add(hairCap);
-  // Hair Back
-  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.32, 0.10), hairMat);
-  hairBack.position.set(0, 0.25, -0.16);
-  hairGroup.add(hairBack);
-  // Hair Sides
-  const hairSideL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.36), hairMat);
-  hairSideL.position.set(-0.19, 0.28, 0.01);
-  const hairSideR = hairSideL.clone();
-  hairSideR.position.x = 0.19;
-  hairGroup.add(hairSideL);
-  hairGroup.add(hairSideR);
-  // Hair Front Bangs
-  const hairBangs = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.06), hairMat);
-  hairBangs.position.set(0, 0.37, 0.18);
-  hairGroup.add(hairBangs);
-  headGroup.add(hairGroup);
+  // =========================================================================
+  // MODULAR SLOT ANCHOR GROUPS (ALL 7 SLOTS + ACCESSORY ANCHORS + GENDER)
+  // =========================================================================
+  function clearGroup(grp) {
+    while (grp.children.length > 0) {
+      const child = grp.children[0];
+      grp.remove(child);
+      if (child.children && child.children.length > 0) {
+        clearGroup(child);
+      }
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => {
+          if (m && !SHARED_MATS.has(m)) {
+            if (m.map) m.map.dispose();
+            m.dispose();
+          }
+        });
+      }
+    }
+  }
 
-  // 5. Full Voxel Headwear (Mũ bao trùm cả đầu: Beanie, Cap, Helmet, Bucket)
+  function makePixelTexture(pattern, pri, sec) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = pri || '#FF5722';
+    ctx.fillRect(0, 0, 64, 64);
+    const accent = sec || '#FFFFFF';
+
+    if (pattern === 'plaid') {
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.28;
+      for (let i = 0; i < 64; i += 16) {
+        ctx.fillRect(i, 0, 5, 64);
+        ctx.fillRect(0, i, 64, 5);
+      }
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#0F172A';
+      for (let i = 8; i < 64; i += 16) {
+        ctx.fillRect(i, 0, 3, 64);
+        ctx.fillRect(0, i, 64, 3);
+      }
+      ctx.globalAlpha = 1.0;
+    } else if (pattern === 'hoodie') {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(30, 0, 4, 46);
+      ctx.fillStyle = accent;
+      ctx.fillRect(26, 6, 3, 22);
+      ctx.fillRect(35, 6, 3, 22);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(12, 42, 40, 14);
+      ctx.fillRect(0, 56, 64, 8);
+    } else if (pattern === 'cyber') {
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 10, 64, 3);
+      ctx.fillRect(0, 34, 64, 2);
+      ctx.fillRect(14, 0, 2, 64);
+      ctx.fillRect(48, 0, 2, 64);
+      ctx.fillRect(24, 18, 16, 10);
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(27, 21, 10, 4);
+    } else if (pattern === 'armor') {
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(6, 6, 22, 20);
+      ctx.fillRect(36, 6, 22, 20);
+      ctx.fillStyle = accent;
+      ctx.fillRect(24, 10, 16, 12);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(8, 34, 48, 4);
+      ctx.fillRect(12, 44, 40, 4);
+      ctx.fillRect(16, 54, 32, 4);
+    } else if (pattern === 'shinobi') {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = pri;
+      ctx.fillRect(4, 4, 56, 56);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 44, 64, 8);
+      ctx.fillRect(28, 10, 8, 20);
+    } else if (pattern === 'denim') {
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let y = 0; y < 64; y += 8) {
+        ctx.fillRect((y * 3) % 16, y, 6, 2);
+        ctx.fillRect(((y * 3) % 16) + 32, y, 6, 2);
+      }
+      ctx.fillStyle = accent;
+      ctx.fillRect(2, 0, 2, 64);
+      ctx.fillRect(60, 0, 2, 64);
+      ctx.fillRect(0, 4, 64, 3);
+    } else if (pattern === 'track') {
+      ctx.fillStyle = accent;
+      ctx.fillRect(6, 0, 5, 64);
+      ctx.fillRect(14, 0, 3, 64);
+      ctx.fillRect(53, 0, 5, 64);
+    } else if (pattern === 'sneaker') {
+      ctx.fillStyle = accent;
+      ctx.fillRect(18, 8, 28, 5);
+      ctx.fillRect(18, 20, 28, 5);
+      ctx.fillRect(18, 32, 28, 5);
+      ctx.fillRect(0, 52, 64, 12);
+    } else {
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 54, 64, 5);
+      ctx.fillRect(22, 16, 20, 4);
+      ctx.fillRect(22, 24, 14, 3);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    return tex;
+  }
+
+  function createTexMat(pattern, pri, sec, roughness, metalness, offset) {
+    const mat = createMat('#FFFFFF', roughness, metalness, offset);
+    mat.map = makePixelTexture(pattern, pri, sec);
+    return mat;
+  }
+
+  function addBox(parent, w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (rx) m.rotation.x = rx;
+    if (ry) m.rotation.y = ry;
+    if (rz) m.rotation.z = rz;
+    parent.add(m);
+    return m;
+  }
+
+  // Dynamic Modular Hair & Headwear Groups inside headGroup
+  const hairGroup = new THREE.Group();
+  headGroup.add(hairGroup);
   const headwearGroup = new THREE.Group();
   headGroup.add(headwearGroup);
-
-  // Main dome wrapping the entire head (top, back, and sides down to brow)
-  const hatDome = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.25, 0.44), headbandMat);
-  hatDome.position.set(0, 0.33, 0);
-  headwearGroup.add(hatDome);
-
-  // Bold fold-over ribbed brim wrapping around forehead & temples
-  const hatBrimMat = createMat(headbandColorHex, 0.7, 0.1, -1);
-  const hatBrim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.46), hatBrimMat);
-  hatBrim.position.set(0, 0.23, 0);
-  headwearGroup.add(hatBrim);
-
-  // Front Cap Visor / Bill
-  const hatVisor = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.025, 0.18), headbandMat);
-  hatVisor.position.set(0, 0.20, 0.28);
-  headwearGroup.add(hatVisor);
-
-  // Top Pom-pom / Metal Badge / Emblem
-  const hatPomMat = createMat('#F59E0B', 0.4, 0.6, -2);
-  const hatPom = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), hatPomMat);
-  hatPom.position.set(0, 0.47, 0);
-  headwearGroup.add(hatPom);
-
-  // By default, headwear is hidden until equipped
-  headwearGroup.visible = false;
+  const accessoryHeadGroup = new THREE.Group();
+  headGroup.add(accessoryHeadGroup);
 
   // Chest / Torso Group
   const chestGroup = new THREE.Group();
   chestGroup.position.set(0, 0.20, 0);
   characterGroup.add(chestGroup);
 
-  // Torso / Shirt
+  // Core anatomical Torso / Base Tank (colored when TOP equipped, neutral tank if bare)
   const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.40, 0.22), shirtMat);
   torsoMesh.position.set(0, -0.04, 0);
   chestGroup.add(torsoMesh);
 
-  // Collar Accent
   const collarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.06), whiteMat);
   collarMesh.position.set(0, 0.13, 0.10);
   chestGroup.add(collarMesh);
+
+  const modularTopOverlay = new THREE.Group();
+  chestGroup.add(modularTopOverlay);
+  const accessoryTorsoGroup = new THREE.Group();
+  chestGroup.add(accessoryTorsoGroup);
 
   // Arms Group
   const leftArmGroup = new THREE.Group();
@@ -335,31 +429,40 @@
   rightArmGroup.position.set(0.25, 0.11, 0);
   chestGroup.add(rightArmGroup);
 
-  // Shoulder Sleeve
   const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.15), shirtMat);
   sleeveL.position.set(0, -0.06, 0);
   leftArmGroup.add(sleeveL);
   const sleeveR = sleeveL.clone();
   rightArmGroup.add(sleeveR);
 
-  // Forearm (Skin)
+  const lowerSleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.13), shirtMat);
+  lowerSleeveL.position.set(0, -0.20, 0);
+  lowerSleeveL.visible = false;
+  leftArmGroup.add(lowerSleeveL);
+  const lowerSleeveR = lowerSleeveL.clone();
+  lowerSleeveR.visible = false;
+  rightArmGroup.add(lowerSleeveR);
+
   const forearmL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.11), skinMat);
   forearmL.position.set(0, -0.22, 0);
   leftArmGroup.add(forearmL);
   const forearmR = forearmL.clone();
   rightArmGroup.add(forearmR);
 
-  // Wristband
-  const wristbandL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.12), darkMat);
-  wristbandL.position.set(0, -0.31, 0);
-  leftArmGroup.add(wristbandL);
-  const wristbandR = wristbandL.clone();
-  rightArmGroup.add(wristbandR);
+  const accessoryWristL = new THREE.Group();
+  leftArmGroup.add(accessoryWristL);
+  const accessoryWristR = new THREE.Group();
+  rightArmGroup.add(accessoryWristR);
 
-  // Hips & Shorts
+  // Hips & Modular Bottom Group
   const hipsMesh = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.18, 0.23), shortsMat);
   hipsMesh.position.set(0, -0.04, 0);
   characterGroup.add(hipsMesh);
+
+  const modularHipsGroup = new THREE.Group();
+  characterGroup.add(modularHipsGroup);
+  const accessoryWaistGroup = new THREE.Group();
+  characterGroup.add(accessoryWaistGroup);
 
   // Legs & Shoes Group
   const legL = new THREE.Group();
@@ -370,52 +473,34 @@
   legR.position.set(0.09, -0.13, 0);
   characterGroup.add(legR);
 
-  // Shorts Hem
   const shortsHemL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.18), shortsMat);
   shortsHemL.position.set(0, -0.02, 0);
   legL.add(shortsHemL);
   const shortsHemR = shortsHemL.clone();
   legR.add(shortsHemR);
 
-  // Thigh & Calf
   const calfL = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.34, 0.13), skinMat);
   calfL.position.set(0, -0.22, 0);
   legL.add(calfL);
   const calfR = calfL.clone();
   legR.add(calfR);
 
-  // Sneakers
-  function createSneakerMesh() {
-    const sGroup = new THREE.Group();
-    // White Sole
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.05, 0.23), whiteMat);
-    sole.position.set(0, -0.025, 0.025);
-    sGroup.add(sole);
-    // Upper Body
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.20), shoeMat);
-    upper.position.set(0, 0.045, 0.015);
-    sGroup.add(upper);
-    // Toe Cap
-    const toe = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.06, 0.07), whiteMat);
-    toe.position.set(0, 0.02, 0.09);
-    sGroup.add(toe);
-    return sGroup;
-  }
-  const shoeMeshL = createSneakerMesh();
-  shoeMeshL.position.set(0, -0.42, 0);
-  legL.add(shoeMeshL);
+  const modularLegL = new THREE.Group();
+  legL.add(modularLegL);
+  const modularLegR = new THREE.Group();
+  legR.add(modularLegR);
 
-  const shoeMeshR = createSneakerMesh();
-  shoeMeshR.position.set(0, -0.42, 0);
-  legR.add(shoeMeshR);
+  const shoeGroupL = new THREE.Group();
+  shoeGroupL.position.set(0, -0.42, 0);
+  legL.add(shoeGroupL);
+  const shoeGroupR = new THREE.Group();
+  shoeGroupR.position.set(0, -0.42, 0);
+  legR.add(shoeGroupR);
 
-  // =========================================================================
-  // SPECIAL EFFECTS (CHỈ HIỂN THỊ KHI TRANG BỊ: CÁNH, BLINK SPARKLES, AURA)
-  // =========================================================================
+  // Special Effects Anchor Groups
   const specialEffectsGroup = new THREE.Group();
   characterGroup.add(specialEffectsGroup);
 
-  // 1. Pixel Wings (Cánh Thiên Thần / Cánh Rồng)
   const wingsGroup = new THREE.Group();
   wingsGroup.position.set(0, 0.24, -0.16);
   specialEffectsGroup.add(wingsGroup);
@@ -436,54 +521,31 @@
     depthWrite: true
   });
 
-  // Left Wing Group
   const wingLeft = new THREE.Group();
   wingLeft.position.set(-0.10, 0, 0);
-  const wL1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.03), wingMat);
-  wL1.position.set(-0.12, 0.06, 0);
-  wingLeft.add(wL1);
-  const wL2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.025), wingMat);
-  wL2.position.set(-0.28, 0.18, 0);
-  wL2.rotation.z = 0.35;
-  wingLeft.add(wL2);
-  const wL3 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.025), wingTipMat);
-  wL3.position.set(-0.44, 0.32, 0);
-  wL3.rotation.z = 0.50;
-  wingLeft.add(wL3);
+  addBox(wingLeft, 0.18, 0.16, 0.03, wingMat, -0.12, 0.06, 0);
+  addBox(wingLeft, 0.24, 0.26, 0.025, wingMat, -0.28, 0.18, 0, 0, 0, 0.35);
+  addBox(wingLeft, 0.12, 0.18, 0.025, wingTipMat, -0.44, 0.32, 0, 0, 0, 0.50);
   wingsGroup.add(wingLeft);
 
-  // Right Wing Group (Mirrored)
   const wingRight = new THREE.Group();
   wingRight.position.set(0.10, 0, 0);
-  const wR1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.03), wingMat);
-  wR1.position.set(0.12, 0.06, 0);
-  wingRight.add(wR1);
-  const wR2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.025), wingMat);
-  wR2.position.set(0.28, 0.18, 0);
-  wR2.rotation.z = -0.35;
-  wingRight.add(wR2);
-  const wR3 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.025), wingTipMat);
-  wR3.position.set(0.44, 0.32, 0);
-  wR3.rotation.z = -0.50;
-  wingRight.add(wR3);
+  addBox(wingRight, 0.18, 0.16, 0.03, wingMat, 0.12, 0.06, 0);
+  addBox(wingRight, 0.24, 0.26, 0.025, wingMat, 0.28, 0.18, 0, 0, 0, -0.35);
+  addBox(wingRight, 0.12, 0.18, 0.025, wingTipMat, 0.44, 0.32, 0, 0, 0, -0.50);
   wingsGroup.add(wingRight);
 
-  // Golden Halo above head for Angel Wings
   const haloGroup = new THREE.Group();
   haloGroup.position.set(0, 0.44, 0.16);
   wingsGroup.add(haloGroup);
   for (let i = 0; i < 8; i++) {
     const rad = (i * Math.PI * 2) / 8;
-    const hMesh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.04), wingTipMat);
-    hMesh.position.set(Math.cos(rad) * 0.20, 0, Math.sin(rad) * 0.20);
-    haloGroup.add(hMesh);
+    addBox(haloGroup, 0.04, 0.025, 0.04, wingTipMat, Math.cos(rad) * 0.20, 0, Math.sin(rad) * 0.20);
   }
-  wingsGroup.visible = false; // Hidden unless equipped!
+  wingsGroup.visible = false;
 
-  // 2. Blink Sparkles Stars Group (Mấy hạt sao blink lấp lánh quanh người)
   const blinkGroup = new THREE.Group();
   specialEffectsGroup.add(blinkGroup);
-
   const sparkleMat = new THREE.MeshStandardMaterial({
     color: 0x38BDF8,
     emissive: 0x00E5FF,
@@ -503,22 +565,18 @@
     blinkGroup.add(sMesh);
     sparkleMeshes.push(sMesh);
   }
-  blinkGroup.visible = false; // Hidden unless equipped!
+  blinkGroup.visible = false;
 
-  // 3. Floating Aura Particles (Lửa, Khói, Hào quang)
   const particlesGroup = new THREE.Group();
   specialEffectsGroup.add(particlesGroup);
-
   const particleColors = [0xFF5722, 0xF59E0B, 0x00E5FF, 0xA855F7, 0xFFFFFF];
   const particleMeshes = [];
-
   for (let i = 0; i < 18; i++) {
     const angle = (i * Math.PI * 2) / 18;
     const radius = 0.42 + (i % 3) * 0.09;
     const y = -0.50 + (i / 18) * 1.30;
     const size = 0.024 + (i % 3) * 0.01;
     const col = particleColors[i % particleColors.length];
-
     const pMat = new THREE.MeshStandardMaterial({
       color: col,
       emissive: col,
@@ -533,7 +591,375 @@
     particlesGroup.add(pMesh);
     particleMeshes.push(pMesh);
   }
-  particlesGroup.visible = false; // Hidden unless equipped!
+  particlesGroup.visible = false;
+
+  // =========================================================================
+  // MODULAR MESH BUILDERS PER ITEM_CODE
+  // =========================================================================
+  function buildHair(spec, hideTop) {
+    clearGroup(hairGroup);
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      return;
+    }
+    const code = spec.item_code;
+    const col = spec.primary || hairColorHex || '#2D1E18';
+    const sec = spec.secondary || '#F59E0B';
+    hairMat.color.set(col);
+    const secMat = createMat(sec, 0.6);
+
+    if (!hideTop) {
+      addBox(hairGroup, 0.40, 0.11, 0.40, hairMat, 0, 0.38, -0.01);
+    }
+    addBox(hairGroup, 0.40, 0.28, 0.09, hairMat, 0, 0.26, -0.17);
+    addBox(hairGroup, 0.055, 0.22, 0.34, hairMat, -0.19, 0.28, 0.0);
+    addBox(hairGroup, 0.055, 0.22, 0.34, hairMat, 0.19, 0.28, 0.0);
+    if (!hideTop) {
+      addBox(hairGroup, 0.38, 0.07, 0.06, hairMat, 0, 0.37, 0.18);
+    }
+
+    if (code === 'male_spiky' && !hideTop) {
+      addBox(hairGroup, 0.10, 0.12, 0.10, hairMat, -0.09, 0.47, 0.06, 0.2, 0, 0.25);
+      addBox(hairGroup, 0.11, 0.14, 0.11, hairMat, 0.02, 0.49, 0.03, 0.1, 0, -0.15);
+      addBox(hairGroup, 0.10, 0.11, 0.10, hairMat, 0.11, 0.46, -0.04, -0.2, 0, -0.25);
+    } else if (code === 'male_undercut' && !hideTop) {
+      addBox(hairGroup, 0.28, 0.11, 0.38, hairMat, 0, 0.45, 0.03, 0.15, 0, 0);
+    } else if (code === 'male_messy_curls' && !hideTop) {
+      addBox(hairGroup, 0.16, 0.12, 0.16, hairMat, -0.11, 0.45, 0.08);
+      addBox(hairGroup, 0.16, 0.12, 0.16, hairMat, 0.11, 0.45, 0.08);
+      addBox(hairGroup, 0.18, 0.12, 0.16, hairMat, 0, 0.47, -0.06);
+    } else if (code === 'male_samurai_bun') {
+      addBox(hairGroup, 0.12, 0.10, 0.12, hairMat, 0, 0.47, -0.14);
+      addBox(hairGroup, 0.13, 0.03, 0.13, secMat, 0, 0.43, -0.14);
+    } else if (code === 'female_braids') {
+      addBox(hairGroup, 0.075, 0.38, 0.075, hairMat, -0.21, 0.06, 0.08);
+      addBox(hairGroup, 0.075, 0.38, 0.075, hairMat, 0.21, 0.06, 0.08);
+      addBox(hairGroup, 0.085, 0.035, 0.085, secMat, -0.21, -0.09, 0.08);
+      addBox(hairGroup, 0.085, 0.035, 0.085, secMat, 0.21, -0.09, 0.08);
+    } else if (code === 'female_ponytail') {
+      addBox(hairGroup, 0.12, 0.04, 0.12, secMat, 0, 0.39, -0.22);
+      addBox(hairGroup, 0.11, 0.34, 0.10, hairMat, 0, 0.21, -0.26, 0.18, 0, 0);
+    } else if (code === 'female_bob_cut') {
+      addBox(hairGroup, 0.08, 0.24, 0.36, hairMat, -0.21, 0.18, 0.0);
+      addBox(hairGroup, 0.08, 0.24, 0.36, hairMat, 0.21, 0.18, 0.0);
+    } else if (code === 'female_wavy_long') {
+      addBox(hairGroup, 0.42, 0.36, 0.10, hairMat, 0, 0.04, -0.20);
+      addBox(hairGroup, 0.07, 0.28, 0.18, hairMat, -0.21, 0.06, 0.04);
+      addBox(hairGroup, 0.07, 0.28, 0.18, hairMat, 0.21, 0.06, 0.04);
+    } else if (code === 'female_twin_buns' && !hideTop) {
+      addBox(hairGroup, 0.12, 0.12, 0.12, hairMat, -0.17, 0.45, 0.0);
+      addBox(hairGroup, 0.12, 0.12, 0.12, hairMat, 0.17, 0.45, 0.0);
+      addBox(hairGroup, 0.13, 0.03, 0.13, secMat, -0.17, 0.40, 0.0);
+      addBox(hairGroup, 0.13, 0.03, 0.13, secMat, 0.17, 0.40, 0.0);
+    }
+  }
+
+  function buildHeadwear(spec) {
+    clearGroup(headwearGroup);
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      headwearGroup.visible = false;
+      return;
+    }
+    headwearGroup.visible = true;
+    const code = spec.item_code;
+    const pMat = createMat(spec.primary || '#FF5722', 0.65);
+    const sMat = createMat(spec.secondary || '#FFFFFF', 0.55);
+
+    if (code === 'red_beanie') {
+      addBox(headwearGroup, 0.43, 0.20, 0.43, pMat, 0, 0.35, 0);
+      addBox(headwearGroup, 0.45, 0.09, 0.45, sMat, 0, 0.27, 0);
+      addBox(headwearGroup, 0.09, 0.09, 0.09, sMat, 0, 0.48, 0);
+    } else if (code === 'straw_hat') {
+      addBox(headwearGroup, 0.72, 0.03, 0.72, pMat, 0, 0.34, 0);
+      addBox(headwearGroup, 0.42, 0.16, 0.42, pMat, 0, 0.43, 0);
+      addBox(headwearGroup, 0.43, 0.05, 0.43, sMat, 0, 0.37, 0);
+    } else if (code === 'witch_hat') {
+      addBox(headwearGroup, 0.68, 0.03, 0.68, pMat, 0, 0.33, 0);
+      addBox(headwearGroup, 0.38, 0.15, 0.38, pMat, 0, 0.41, 0);
+      addBox(headwearGroup, 0.24, 0.15, 0.24, pMat, 0, 0.54, -0.02, -0.1, 0, 0);
+      addBox(headwearGroup, 0.12, 0.14, 0.12, pMat, 0, 0.66, -0.06, -0.2, 0, 0);
+      addBox(headwearGroup, 0.39, 0.04, 0.39, sMat, 0, 0.36, 0);
+    } else if (code === 'fur_cap') {
+      addBox(headwearGroup, 0.45, 0.21, 0.45, pMat, 0, 0.36, 0);
+      addBox(headwearGroup, 0.08, 0.24, 0.22, sMat, -0.24, 0.22, 0);
+      addBox(headwearGroup, 0.08, 0.24, 0.22, sMat, 0.24, 0.22, 0);
+      addBox(headwearGroup, 0.26, 0.10, 0.06, sMat, 0, 0.36, 0.22);
+    } else if (code === 'athletic_cap') {
+      addBox(headwearGroup, 0.43, 0.18, 0.43, pMat, 0, 0.35, 0);
+      addBox(headwearGroup, 0.40, 0.03, 0.20, pMat, 0, 0.27, 0.27);
+      addBox(headwearGroup, 0.10, 0.07, 0.02, sMat, 0, 0.35, 0.22);
+    } else if (code === 'retro_headband') {
+      addBox(headwearGroup, 0.41, 0.075, 0.41, pMat, 0, 0.34, 0);
+      addBox(headwearGroup, 0.08, 0.03, 0.02, sMat, 0, 0.34, 0.21);
+      addBox(headwearGroup, 0.05, 0.15, 0.03, pMat, -0.05, 0.28, -0.22, 0.2, 0, -0.3);
+      addBox(headwearGroup, 0.05, 0.15, 0.03, pMat, 0.05, 0.28, -0.22, 0.2, 0, 0.3);
+    } else if (code === 'cyber_headphones') {
+      addBox(headwearGroup, 0.45, 0.05, 0.09, pMat, 0, 0.43, 0);
+      addBox(headwearGroup, 0.05, 0.22, 0.09, pMat, -0.22, 0.31, 0);
+      addBox(headwearGroup, 0.05, 0.22, 0.09, pMat, 0.22, 0.31, 0);
+      const glowMat = createMat(spec.secondary || '#00E5FF', 0.2, 0.5, -1);
+      addBox(headwearGroup, 0.06, 0.14, 0.14, pMat, -0.23, 0.22, 0);
+      addBox(headwearGroup, 0.06, 0.14, 0.14, pMat, 0.23, 0.22, 0);
+      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, -0.26, 0.22, 0);
+      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, 0.26, 0.22, 0);
+    } else if (code === 'solar_crown') {
+      const goldMat = createMat(spec.primary || '#F59E0B', 0.25, 0.85, -1);
+      const gemMat = createMat(spec.secondary || '#FF5722', 0.2, 0.4, -2);
+      addBox(headwearGroup, 0.42, 0.07, 0.42, goldMat, 0, 0.41, 0);
+      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, -0.14, 0.48, 0.19);
+      addBox(headwearGroup, 0.08, 0.15, 0.05, goldMat, 0, 0.50, 0.19);
+      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, 0.14, 0.48, 0.19);
+      addBox(headwearGroup, 0.05, 0.06, 0.03, gemMat, 0, 0.45, 0.215);
+    } else {
+      addBox(headwearGroup, 0.44, 0.20, 0.44, pMat, 0, 0.34, 0);
+      addBox(headwearGroup, 0.45, 0.08, 0.45, sMat, 0, 0.26, 0);
+    }
+  }
+
+  function buildTop(spec) {
+    clearGroup(modularTopOverlay);
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      shirtMat.color.set('#E2E8F0');
+      lowerSleeveL.visible = false;
+      lowerSleeveR.visible = false;
+      sleeveL.visible = false;
+      sleeveR.visible = false;
+      collarMesh.visible = false;
+      return;
+    }
+    const code = spec.item_code;
+    const pri = spec.primary || '#FF5722';
+    const sec = spec.secondary || '#FFFFFF';
+    shirtMat.color.set(pri);
+    const secMat = createMat(sec, 0.55);
+
+    const pattern = code === 'orange_plaid' ? 'plaid'
+      : (code === 'cyber_grid_hoodie' || code === 'glitch_void_suit' || code === 'techwear_jacket') ? 'cyber'
+      : (code === 'mecha_exorig' || code === 'solar_armor') ? 'armor'
+      : (code === 'shinobi_tunic') ? 'shinobi'
+      : (code === 'leather_coat' || code === 'gothic_top' || code === 'mage_robe') ? 'hoodie'
+      : 'sport';
+    const torsoDetailMat = createTexMat(pattern, pri, sec, 0.55, pattern === 'armor' ? 0.55 : 0.1, -1);
+    addBox(modularTopOverlay, 0.346, 0.366, 0.216, torsoDetailMat, 0, -0.04, 0);
+
+    const longSleeves = [
+      'orange_plaid', 'leather_coat', 'gothic_top', 'mage_robe',
+      'techwear_jacket', 'cyber_grid_hoodie', 'shinobi_tunic',
+      'mecha_exorig', 'glitch_void_suit', 'solar_armor'
+    ].includes(code);
+    lowerSleeveL.visible = longSleeves;
+    lowerSleeveR.visible = longSleeves;
+
+    if (code === 'calisthenics_top') {
+      sleeveL.visible = false;
+      sleeveR.visible = false;
+      collarMesh.visible = false;
+      addBox(modularTopOverlay, 0.348, 0.04, 0.218, secMat, 0, 0.13, 0);
+      addBox(modularTopOverlay, 0.10, 0.06, 0.02, secMat, 0, 0.02, 0.115);
+    } else {
+      sleeveL.visible = true;
+      sleeveR.visible = true;
+      collarMesh.visible = true;
+    }
+
+    if (code === 'orange_plaid') {
+      addBox(modularTopOverlay, 0.06, 0.38, 0.23, secMat, 0, -0.04, 0);
+      addBox(modularTopOverlay, 0.35, 0.05, 0.23, secMat, 0, -0.10, 0);
+      addBox(modularTopOverlay, 0.08, 0.08, 0.02, secMat, -0.10, 0.05, 0.115);
+    } else if (code === 'leather_coat' || code === 'techwear_jacket') {
+      addBox(modularTopOverlay, 0.10, 0.38, 0.24, secMat, -0.11, -0.04, 0);
+      addBox(modularTopOverlay, 0.10, 0.38, 0.24, secMat, 0.11, -0.04, 0);
+      addBox(modularTopOverlay, 0.36, 0.08, 0.25, secMat, 0, 0.16, -0.01);
+      addBox(modularTopOverlay, 0.05, 0.35, 0.02, darkMat, 0, -0.04, 0.116);
+      if (code === 'leather_coat') {
+        addBox(modularTopOverlay, 0.36, 0.16, 0.23, createMat(pri, 0.5), 0, -0.24, 0);
+      }
+    } else if (code === 'mage_robe') {
+      addBox(modularTopOverlay, 0.08, 0.42, 0.24, secMat, 0, -0.05, 0);
+      addBox(modularTopOverlay, 0.37, 0.26, 0.24, createMat(pri, 0.7), 0, -0.32, 0);
+    } else if (code === 'female_tunic' || code === 'gothic_top') {
+      addBox(modularTopOverlay, 0.36, 0.14, 0.23, createMat(pri, 0.65), 0, -0.25, 0);
+      addBox(modularTopOverlay, 0.10, 0.24, 0.02, secMat, 0, -0.02, 0.115);
+    } else if (code === 'cyber_grid_hoodie' || code === 'glitch_void_suit') {
+      addBox(modularTopOverlay, 0.36, 0.12, 0.25, secMat, 0, 0.16, -0.04);
+      addBox(modularTopOverlay, 0.10, 0.10, 0.03, secMat, 0, 0.02, 0.12);
+      addBox(modularTopOverlay, 0.22, 0.09, 0.03, secMat, 0, -0.14, 0.118);
+    } else if (code === 'mecha_exorig' || code === 'solar_armor') {
+      const metalMat = createMat(sec, 0.25, 0.8);
+      addBox(modularTopOverlay, 0.16, 0.12, 0.18, metalMat, -0.25, 0.13, 0);
+      addBox(modularTopOverlay, 0.16, 0.12, 0.18, metalMat, 0.25, 0.13, 0);
+      addBox(modularTopOverlay, 0.14, 0.14, 0.04, metalMat, 0, 0.02, 0.12);
+    } else if (code === 'shinobi_tunic') {
+      addBox(modularTopOverlay, 0.16, 0.38, 0.02, secMat, -0.04, -0.04, 0.115, 0, 0, 0.35);
+      addBox(modularTopOverlay, 0.16, 0.38, 0.02, secMat, 0.04, -0.04, 0.115, 0, 0, -0.35);
+    } else {
+      addBox(modularTopOverlay, 0.35, 0.035, 0.222, secMat, 0, -0.18, 0);
+    }
+  }
+
+  function buildBottom(spec) {
+    clearGroup(modularHipsGroup);
+    clearGroup(modularLegL);
+    clearGroup(modularLegR);
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      shortsMat.color.set('#334155');
+      return;
+    }
+    const code = spec.item_code;
+    const pri = spec.primary || '#1E293B';
+    const sec = spec.secondary || '#64748B';
+    shortsMat.color.set(pri);
+    const bottomPattern = (code === 'track_pants' || code === 'techwear_pants' || code === 'cyber_glitch_pants') ? 'track' : 'denim';
+    const pantsMat = createTexMat(bottomPattern, pri, sec, 0.72, 0.05, -1);
+    const secMat = createMat(sec, 0.65);
+
+    const isSkirt = (code === 'blue_skirt');
+    const isShorts = (code === 'calisthenics_shorts' || code === 'denim_shorts');
+
+    addBox(modularHipsGroup, 0.338, 0.045, 0.238, secMat, 0, 0.03, 0);
+    if (isSkirt) {
+      addBox(modularHipsGroup, 0.42, 0.22, 0.30, pantsMat, 0, -0.14, 0);
+      addBox(modularHipsGroup, 0.43, 0.03, 0.31, secMat, 0, -0.23, 0);
+    } else if (!isShorts) {
+      addBox(modularLegL, 0.14, 0.36, 0.16, pantsMat, 0, -0.19, 0);
+      addBox(modularLegR, 0.14, 0.36, 0.16, pantsMat, 0, -0.19, 0);
+      if (code === 'brown_cargo' || code === 'cargo_tactical') {
+        addBox(modularLegL, 0.04, 0.12, 0.11, secMat, -0.08, -0.14, 0);
+        addBox(modularLegR, 0.04, 0.12, 0.11, secMat, 0.08, -0.14, 0);
+      } else if (code === 'track_pants' || code === 'techwear_pants' || code === 'cyber_glitch_pants') {
+        addBox(modularLegL, 0.02, 0.34, 0.04, secMat, -0.075, -0.18, 0);
+        addBox(modularLegR, 0.02, 0.34, 0.04, secMat, 0.075, -0.18, 0);
+      }
+    } else {
+      addBox(modularLegL, 0.144, 0.03, 0.184, secMat, 0, -0.07, 0);
+      addBox(modularLegR, 0.144, 0.03, 0.184, secMat, 0, -0.07, 0);
+    }
+  }
+
+  function buildShoes(spec) {
+    clearGroup(shoeGroupL);
+    clearGroup(shoeGroupR);
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      return;
+    }
+    const code = spec.item_code;
+    const pri = spec.primary || '#FF5722';
+    const sec = spec.secondary || '#FFFFFF';
+    shoeMat.color.set(pri);
+    const shoeTexMat = createTexMat('sneaker', pri, sec, 0.55, 0.08, -1);
+    const secMat = createMat(sec, 0.55);
+
+    const isBoot = ['combat_boots', 'leather_boots', 'winter_boots', 'mecha_boots', 'golden_titan_boots', 'cyber_high_tops'].includes(code);
+    const isSandal = (code === 'sandals_gladiator');
+
+    [shoeGroupL, shoeGroupR].forEach((grp) => {
+      if (isSandal) {
+        addBox(grp, 0.13, 0.035, 0.22, shoeTexMat, 0, -0.03, 0.02);
+        addBox(grp, 0.13, 0.03, 0.04, secMat, 0, 0.02, 0.07);
+        addBox(grp, 0.135, 0.04, 0.14, secMat, 0, 0.09, 0.0);
+      } else {
+        addBox(grp, 0.14, 0.045, 0.23, secMat, 0, -0.025, 0.025);
+        addBox(grp, 0.135, isBoot ? 0.19 : 0.10, 0.20, shoeTexMat, 0, isBoot ? 0.08 : 0.045, 0.015);
+        addBox(grp, 0.13, 0.05, 0.07, secMat, 0, 0.015, 0.09);
+        addBox(grp, 0.142, 0.025, 0.10, secMat, 0, 0.055, 0.03);
+        if (isBoot && code === 'winter_boots') {
+          addBox(grp, 0.15, 0.05, 0.22, whiteMat, 0, 0.17, 0.01);
+        }
+      }
+    });
+  }
+
+  function buildAccessories(spec) {
+    clearGroup(accessoryHeadGroup);
+    clearGroup(accessoryTorsoGroup);
+    clearGroup(accessoryWaistGroup);
+    clearGroup(accessoryWristL);
+    clearGroup(accessoryWristR);
+    if (!spec || !spec.item_code || spec.item_code === 'none') return;
+
+    const code = spec.item_code;
+    const pMat = createMat(spec.primary || '#1E293B', 0.45, 0.3);
+    const sMat = createMat(spec.secondary || '#F59E0B', 0.3, 0.6);
+
+    if (code === 'retro_glasses' || code === 'cyber_visor') {
+      addBox(accessoryHeadGroup, 0.36, 0.07, 0.04, pMat, 0, 0.24, 0.21);
+      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, -0.09, 0.24, 0.225);
+      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, 0.09, 0.24, 0.225);
+    } else if (code === 'oni_mask') {
+      addBox(accessoryHeadGroup, 0.38, 0.16, 0.06, pMat, 0, 0.13, 0.21);
+      addBox(accessoryHeadGroup, 0.05, 0.09, 0.04, sMat, -0.14, 0.22, 0.22, 0, 0, 0.25);
+      addBox(accessoryHeadGroup, 0.05, 0.09, 0.04, sMat, 0.14, 0.22, 0.22, 0, 0, -0.25);
+    } else if (code === 'red_scarf') {
+      addBox(accessoryTorsoGroup, 0.28, 0.09, 0.24, pMat, 0, 0.16, 0);
+      addBox(accessoryTorsoGroup, 0.09, 0.24, 0.04, pMat, 0.06, 0.02, 0.13, 0, 0, -0.1);
+    } else if (code === 'gold_necklace') {
+      addBox(accessoryTorsoGroup, 0.24, 0.04, 0.20, pMat, 0, 0.13, 0.03);
+      addBox(accessoryTorsoGroup, 0.08, 0.08, 0.03, sMat, 0, 0.06, 0.125);
+    } else if (code === 'lifting_belt') {
+      addBox(accessoryWaistGroup, 0.36, 0.10, 0.25, pMat, 0, 0.01, 0);
+      addBox(accessoryWaistGroup, 0.10, 0.08, 0.03, sMat, 0, 0.01, 0.13);
+    } else if (code === 'tactical_backpack') {
+      addBox(accessoryTorsoGroup, 0.28, 0.34, 0.16, pMat, 0, -0.02, -0.19);
+      addBox(accessoryTorsoGroup, 0.22, 0.12, 0.05, sMat, 0, -0.08, -0.27);
+    } else if (code === 'wrist_wraps' || code === 'smart_watch') {
+      addBox(accessoryWristL, 0.115, 0.055, 0.125, pMat, 0, -0.31, 0);
+      addBox(accessoryWristR, 0.115, 0.055, 0.125, pMat, 0, -0.31, 0);
+      if (code === 'smart_watch') {
+        addBox(accessoryWristL, 0.05, 0.05, 0.03, sMat, 0, -0.31, 0.07);
+      }
+    }
+  }
+
+  function applySpecial(spec) {
+    if (!spec || !spec.item_code || spec.item_code === 'none') {
+      wingsGroup.visible = false;
+      blinkGroup.visible = false;
+      particlesGroup.visible = false;
+      return;
+    }
+    const code = spec.item_code;
+    const pri = spec.primary || '#FF5722';
+    const sec = spec.secondary || pri;
+
+    if (code === 'angel_wings' || code === 'shadow_wings') {
+      wingsGroup.visible = true;
+      blinkGroup.visible = false;
+      particlesGroup.visible = true;
+      haloGroup.visible = (code === 'angel_wings');
+      wingMat.color.set(pri);
+      wingMat.emissive.set(sec);
+      wingTipMat.color.set(sec);
+      wingTipMat.emissive.set(pri);
+      particleMeshes.forEach(p => { p.material.color.set(sec); p.material.emissive.set(sec); });
+    } else if (code === 'sparkles_aura') {
+      wingsGroup.visible = false;
+      blinkGroup.visible = true;
+      particlesGroup.visible = false;
+      sparkleMeshes.forEach(s => { s.material.color.set(pri); s.material.emissive.set(sec); });
+    } else {
+      wingsGroup.visible = false;
+      blinkGroup.visible = (code === 'glitch_singularity');
+      particlesGroup.visible = true;
+      particleMeshes.forEach(p => { p.material.color.set(pri); p.material.emissive.set(sec); });
+      if (code === 'glitch_singularity') {
+        sparkleMeshes.forEach(s => { s.material.color.set(sec); s.material.emissive.set(pri); });
+      }
+    }
+  }
+
+  function applyGenderShape(gender) {
+    const isFemale = (gender === 'female');
+    torsoMesh.scale.set(isFemale ? 0.90 : 1.0, 1.0, isFemale ? 0.92 : 1.0);
+    hipsMesh.scale.set(isFemale ? 1.05 : 1.0, 1.0, isFemale ? 1.03 : 1.0);
+    leftArmGroup.position.x = isFemale ? -0.225 : -0.25;
+    rightArmGroup.position.x = isFemale ? 0.225 : 0.25;
+  }
+
+  // Initial default render
+  buildHair({ item_code: 'male_spiky', primary: hairColorHex }, false);
+  buildHeadwear(null);
+  buildTop({ item_code: 'orange_plaid', primary: shirtColorHex, secondary: '#FFFFFF' });
+  buildBottom({ item_code: 'calisthenics_shorts', primary: shortsColorHex });
+  buildShoes({ item_code: 'red_sneakers', primary: shoeColorHex, secondary: '#FFFFFF' });
 
   // =========================================================================
   // Animation & Drag Interactivity
@@ -584,75 +1010,59 @@
       targetCamY = -0.52;
       targetCamZ = 1.60;
       targetLookY = -0.48;
+    } else if (slot === 'accessories') {
+      targetCamY = 0.15;
+      targetCamZ = 2.25;
+      targetLookY = 0.15;
     } else {
-      // Full
       targetCamY = -0.04;
       targetCamZ = 2.75;
       targetLookY = 0.0;
     }
   };
 
+  window.applyModularOutfit = function(raw) {
+    const payload = typeof raw === 'string' ? JSON.parse(raw) : (raw || {});
+    applyGenderShape(payload.gender || 'male');
+    const hideHair = !!(payload.headwear && payload.headwear.item_code && payload.headwear.hides_hair);
+    buildHair(payload.hair, hideHair);
+    buildHeadwear(payload.headwear);
+    buildTop(payload.top);
+    buildBottom(payload.bottom);
+    buildShoes(payload.shoes);
+    buildAccessories(payload.accessories);
+    applySpecial(payload.special);
+  };
+
   window.setSpecialEffect = function(type, hexColor) {
     if (!type || type === 'none' || type === 'null' || type === '') {
-      wingsGroup.visible = false;
-      blinkGroup.visible = false;
-      particlesGroup.visible = false;
+      applySpecial(null);
       return;
     }
-    if (type === 'wings') {
-      wingsGroup.visible = true;
-      blinkGroup.visible = false;
-      particlesGroup.visible = true;
-      if (hexColor && hexColor !== '') {
-        wingMat.color.set(hexColor);
-        wingTipMat.color.set(hexColor);
-      }
-    } else if (type === 'blink' || type === 'sparkles') {
-      wingsGroup.visible = false;
-      blinkGroup.visible = true;
-      particlesGroup.visible = false;
-      if (hexColor && hexColor !== '') {
-        sparkleMeshes.forEach(s => {
-          s.material.color.set(hexColor);
-          s.material.emissive.set(hexColor);
-        });
-      }
-    } else {
-      // Aura / flame / smoke
-      wingsGroup.visible = false;
-      blinkGroup.visible = false;
-      particlesGroup.visible = true;
-      if (hexColor && hexColor !== '') {
-        particleMeshes.forEach(p => {
-          p.material.color.set(hexColor);
-          p.material.emissive.set(hexColor);
-        });
-      }
-    }
+    const mappedCode = type === 'wings' ? 'angel_wings' : (type === 'blink' || type === 'sparkles' ? 'sparkles_aura' : 'solar_flame_aura');
+    applySpecial({ item_code: mappedCode, primary: hexColor || '#FF5722', secondary: hexColor || '#F59E0B' });
   };
 
   window.equipHeadwear = function(hexColor) {
     if (!hexColor || hexColor === 'none' || hexColor === '#00000000' || hexColor === 'transparent') {
-      headwearGroup.visible = false;
-      hairCap.visible = true;
-      hairBangs.visible = true;
+      buildHeadwear(null);
     } else {
-      headwearGroup.visible = true;
-      headbandMat.color.set(hexColor);
-      hatBrimMat.color.set(hexColor);
-      // Hide top hair underneath so the hat wraps cleanly around the entire head
-      hairCap.visible = false;
-      hairBangs.visible = false;
+      buildHeadwear({ item_code: 'athletic_cap', primary: hexColor, secondary: '#FFFFFF' });
     }
   };
 
   window.setOutfit = function(shirt, shorts, headband, shoes, hair, specialType, specialColor) {
-    if (shirt) shirtMat.color.set(shirt);
-    if (shorts) shortsMat.color.set(shorts);
-    if (shoes) shoeMat.color.set(shoes);
-    if (hair) hairMat.color.set(hair);
-    window.equipHeadwear(headband);
-    window.setSpecialEffect(specialType, specialColor);
+    window.applyModularOutfit({
+      gender: 'male',
+      top: { item_code: 'orange_plaid', primary: shirt || '#FF5722', secondary: '#FFFFFF' },
+      bottom: { item_code: 'calisthenics_shorts', primary: shorts || '#1E293B', secondary: '#64748B' },
+      headwear: headband && headband !== 'none' ? { item_code: 'athletic_cap', primary: headband, secondary: '#FFFFFF' } : null,
+      shoes: { item_code: 'red_sneakers', primary: shoes || '#FF5722', secondary: '#FFFFFF' },
+      hair: { item_code: 'male_spiky', primary: hair || '#2D1E18', secondary: '#F59E0B' },
+      special: specialType && specialType !== 'none'
+        ? { item_code: specialType === 'wings' ? 'angel_wings' : 'solar_flame_aura', primary: specialColor || '#FF5722', secondary: specialColor || '#F59E0B' }
+        : null
+    });
   };
 
   window.equipItem = function(slot, hexColor, type) {

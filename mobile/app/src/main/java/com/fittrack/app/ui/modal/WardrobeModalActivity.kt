@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
 import android.widget.TextView
@@ -18,58 +19,44 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
-import com.fittrack.app.data.models.EquipAvatarRequest
+import com.fittrack.app.data.models.AvatarItemDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityModalWardrobeBinding
+import com.fittrack.app.util.AvatarOutfitBridge
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-data class WardrobeItem(
-    val id: String,
-    val slot: String, // "headwear", "hair", "top", "bottom", "shoes", "accessories", "special"
-    val name: String,
-    val set: String,
-    val tier: String, // "COMMON", "RARE", "EPIC", "LEGENDARY"
-    val icon: String,
-    val colorHex: String,
-    val unlockLevel: Int
-)
+import java.util.Locale
 
 class WardrobeModalActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityModalWardrobeBinding
-
-    private var activeSlot = "top"
-    private var userLevel = 1
-
-    // Currently equipped item IDs per slot (populated from VPS GET /avatar)
-    private val equippedMap = mutableMapOf<String, String>()
-
-    // Current color & effect state for 3D bridge
-    private var shirtColor = "#FF5722"
-    private var shortsColor = "#1E293B"
-    private var headbandColor = "none"
-    private var shoeColor = "#FF5722"
-    private var hairColor = "#2D1E18"
-    private var specialType = "none"
-    private var specialColor = ""
-
-    private var fullCatalog: List<WardrobeItem> = emptyList()
-
     private lateinit var adapter: EquipmentAdapter
+    private lateinit var session: SessionManager
+
+    private var activeSlotKey = "TOP"
+    private var userLevel = 1
+    private var userStreak = 0
+    private var isWebViewReady = false
+
+    private var catalogItems: List<AvatarItemDto> = emptyList()
+    private var inventoryIds: Set<String> = emptySet()
+
+    private var originalGender = "male"
+    private val originalEquipped = mutableMapOf<String, AvatarItemDto?>()
+
+    private var draftGender = "male"
+    private val draftEquipped = mutableMapOf<String, AvatarItemDto?>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityModalWardrobeBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        com.fittrack.app.util.WindowInsetsHelper.applyBottomSheetInsets(
-            this,
-            binding.rootContainer,
-            binding.cardModal
-        )
 
-        userLevel = SessionManager.getInstance(this).userLevel.coerceAtLeast(1)
+        session = SessionManager.getInstance(this)
+        userLevel = session.userLevel.coerceAtLeast(1)
+        userStreak = session.userStreak.coerceAtLeast(0)
         binding.tvModalLevelBadge.text = "Cấp $userLevel"
 
         setup3DPreview()
@@ -80,83 +67,59 @@ class WardrobeModalActivity : AppCompatActivity() {
     }
 
     private fun fetchAvatarCatalogFromBackend() {
-        val session = SessionManager.getInstance(this)
-        if (!session.isLoggedIn) {
-            Toast.makeText(this, "Vui lòng đăng nhập để mở tủ đồ", Toast.LENGTH_SHORT).show()
-            return
-        }
-
         lifecycleScope.launch {
             try {
                 val res = withContext(Dispatchers.IO) {
                     ApiClient.getService(this@WardrobeModalActivity).getAvatarConfig()
                 }
-                val data = res.body()?.data
-                if (res.isSuccessful && data != null) {
-                    fullCatalog = data.catalog.map { dto ->
-                        val slotLower = dto.slot.lowercase()
-                        val icon = when (slotLower) {
-                            "headwear" -> "🧢"
-                            "hair" -> "💇"
-                            "top" -> "👕"
-                            "bottom" -> "👖"
-                            "shoes" -> "👟"
-                            "accessories" -> "🕶️"
-                            "special" -> "✨"
-                            else -> "🎒"
-                        }
-                        WardrobeItem(
-                            id = dto.id,
-                            slot = slotLower,
-                            name = dto.name,
-                            set = dto.theme ?: dto.rarity,
-                            tier = dto.rarity.uppercase(),
-                            icon = icon,
-                            colorHex = dto.colorHex ?: "#FF5722",
-                            unlockLevel = dto.unlockLevel
-                        )
+                val avatarData = res.body()?.data
+                if (res.isSuccessful && avatarData != null) {
+                    catalogItems = avatarData.catalog.orEmpty()
+                    inventoryIds = avatarData.inventory.orEmpty().map { it.id }.toSet()
+
+                    originalGender = AvatarOutfitBridge.normalizeGender(
+                        avatarData.config?.gender ?: avatarData.gender
+                    )
+                    draftGender = originalGender
+
+                    originalEquipped.clear()
+                    draftEquipped.clear()
+                    avatarData.equipped.forEach { (slot, item) ->
+                        val normSlot = AvatarOutfitBridge.normalizeSlotKey(slot)
+                        originalEquipped[normSlot] = item
+                        draftEquipped[normSlot] = item
                     }
 
-                    equippedMap.clear()
-                    data.equipped.forEach { (slotKey, item) ->
-                        if (item != null) {
-                            val lower = slotKey.lowercase()
-                            equippedMap[lower] = item.id
-                            when (lower) {
-                                "top" -> shirtColor = item.colorHex ?: shirtColor
-                                "bottom" -> shortsColor = item.colorHex ?: shortsColor
-                                "headwear" -> headbandColor = item.colorHex ?: headbandColor
-                                "shoes" -> shoeColor = item.colorHex ?: shoeColor
-                                "hair" -> hairColor = item.colorHex ?: hairColor
-                                "special" -> {
-                                    specialColor = item.colorHex ?: ""
-                                    specialType = if (item.name.contains("Cánh", ignoreCase = true)) "wings" else "aura"
-                                }
-                            }
-                        }
-                    }
-
-                    update3DModel()
+                    updateGenderButtonUi()
                     refreshCategoryItems()
+                    update3DPreviewModel()
                 } else {
-                    Toast.makeText(this@WardrobeModalActivity, "Không thể tải tủ đồ (${res.code()})", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@WardrobeModalActivity,
+                        "Không thể tải tủ đồ từ máy chủ (${res.code()}).",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-            } catch (_: Exception) {
-                Toast.makeText(this@WardrobeModalActivity, "Không thể tải tủ đồ. Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@WardrobeModalActivity,
+                    "Lỗi kết nối mạng khi tải tủ đồ.",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
 
     private fun setup3DPreview() {
         binding.webviewWardrobeCharacter.apply {
-            setBackgroundColor(0)
             settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
+            setBackgroundColor(Color.TRANSPARENT)
             webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
+                override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    update3DModel()
-                    zoomToSlot("top")
+                    isWebViewReady = true
+                    zoomToSlot(activeSlotKey)
+                    update3DPreviewModel()
                 }
             }
             loadUrl("file:///android_asset/character3d.html")
@@ -165,183 +128,212 @@ class WardrobeModalActivity : AppCompatActivity() {
         binding.btnToggleRotate.setOnClickListener {
             binding.webviewWardrobeCharacter.evaluateJavascript("toggleAutoRotate()", null)
         }
+
+        binding.btnToggleGender.setOnClickListener {
+            draftGender = if (draftGender == "male") "female" else "male"
+            updateGenderButtonUi()
+            // Switch incompatible gender-locked hair/bottom to a matching unlocked item in draft
+            listOf("HAIR", "BOTTOM", "TOP").forEach { slot ->
+                val cur = draftEquipped[slot]
+                if (cur != null && !cur.gender.isNullOrBlank() &&
+                    !cur.gender.equals("unisex", true) && !cur.gender.equals(draftGender, true)
+                ) {
+                    val replacement = catalogItems.firstOrNull { candidate ->
+                        AvatarOutfitBridge.normalizeSlotKey(candidate.slot) == slot &&
+                            (candidate.gender.isNullOrBlank() ||
+                                candidate.gender.equals("unisex", true) ||
+                                candidate.gender.equals(draftGender, true)) &&
+                            AvatarOutfitBridge.isItemUnlocked(candidate, inventoryIds, userLevel, userStreak)
+                    }
+                    draftEquipped[slot] = replacement
+                }
+            }
+            refreshCategoryItems()
+            update3DPreviewModel()
+        }
     }
 
-    private fun zoomToSlot(slot: String) {
-        val jsSlot = when (slot) {
-            "top" -> "top"
-            "bottom" -> "bottom"
-            "headwear", "hair" -> "head"
-            "shoes" -> "shoes"
+    private fun updateGenderButtonUi() {
+        binding.btnToggleGender.text = if (draftGender == "female") "Nữ" else "Nam"
+    }
+
+    private fun zoomToSlot(slotKey: String) {
+        if (!isWebViewReady) return
+        val jsSlot = when (slotKey) {
+            "HEADWEAR", "HAIR" -> "head"
+            "TOP" -> "top"
+            "BOTTOM" -> "bottom"
+            "SHOES" -> "shoes"
+            "ACCESSORIES" -> "accessories"
             else -> "full"
         }
         binding.webviewWardrobeCharacter.evaluateJavascript("zoomSlot('$jsSlot')", null)
     }
 
-    private fun update3DModel() {
+    private fun update3DPreviewModel() {
+        if (!isWebViewReady) return
+        val payload = AvatarOutfitBridge.buildModularOutfitPayload(draftGender, draftEquipped)
         binding.webviewWardrobeCharacter.evaluateJavascript(
-            "setOutfit('$shirtColor', '$shortsColor', '$headbandColor', '$shoeColor', '$hairColor', '$specialType', '$specialColor')",
+            AvatarOutfitBridge.toJsCall(payload),
             null
         )
     }
 
     private fun setupSlotCategories() {
         val slots = listOf(
-            Triple(binding.chipSlotHeadwear, "headwear", "🔍 Đang zoom: Nón"),
-            Triple(binding.chipSlotHair, "hair", "🔍 Đang zoom: Tóc"),
-            Triple(binding.chipSlotTop, "top", "🔍 Đang zoom: Áo"),
-            Triple(binding.chipSlotBottom, "bottom", "🔍 Đang zoom: Quần"),
-            Triple(binding.chipSlotShoes, "shoes", "🔍 Đang zoom: Giày"),
-            Triple(binding.chipSlotAccessories, "accessories", "🔍 Đang zoom: Phụ kiện"),
-            Triple(binding.chipSlotSpecial, "special", "🔍 Đang zoom: Hiệu ứng hào quang")
+            Triple(binding.chipSlotHeadwear, "HEADWEAR", "Mũ & Nón"),
+            Triple(binding.chipSlotHair, "HAIR", "Kiểu tóc"),
+            Triple(binding.chipSlotTop, "TOP", "Áo & Giáp"),
+            Triple(binding.chipSlotBottom, "BOTTOM", "Quần & Váy"),
+            Triple(binding.chipSlotShoes, "SHOES", "Giày & Ủng"),
+            Triple(binding.chipSlotAccessories, "ACCESSORIES", "Phụ kiện"),
+            Triple(binding.chipSlotSpecial, "SPECIAL", "Cánh & Aura")
         )
 
-        slots.forEach { (chip, slotKey, hintText) ->
-            chip.setOnClickListener {
-                activeSlot = slotKey
-                binding.tvCameraZoomHint.text = hintText
-                zoomToSlot(slotKey)
-
-                slots.forEach { (c, k, _) ->
-                    if (k == activeSlot) {
-                        c.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-                        c.setTextColor(ContextCompat.getColor(this, R.color.white))
-                    } else {
-                        c.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_inactive)
-                        c.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
-                    }
+        fun updateSlotUi() {
+            slots.forEach { (chip, key, label) ->
+                if (key == activeSlotKey) {
+                    chip.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
+                    chip.setTextColor(ContextCompat.getColor(this, R.color.white))
+                    chip.setTypeface(null, android.graphics.Typeface.BOLD)
+                    binding.tvCameraZoomHint.text = "Đang xem: $label"
+                } else {
+                    chip.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_inactive)
+                    chip.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
+                    chip.setTypeface(null, android.graphics.Typeface.NORMAL)
                 }
+            }
+        }
 
+        slots.forEach { (chip, key, _) ->
+            chip.setOnClickListener {
+                activeSlotKey = key
+                updateSlotUi()
+                zoomToSlot(key)
                 refreshCategoryItems()
             }
         }
+
+        updateSlotUi()
     }
 
     private fun setupRecyclerView() {
         adapter = EquipmentAdapter(
             items = emptyList(),
-            equippedId = equippedMap[activeSlot],
+            equippedId = null,
+            inventoryIds = inventoryIds,
             userLevel = userLevel,
-            onItemClick = { item ->
-                if (item.unlockLevel <= userLevel) {
-                    equippedMap[item.slot] = item.id
-                    when (item.slot) {
-                        "top" -> shirtColor = item.colorHex
-                        "bottom" -> shortsColor = item.colorHex
-                        "headwear" -> headbandColor = item.colorHex
-                        "shoes" -> shoeColor = item.colorHex
-                        "hair" -> hairColor = item.colorHex
-                        "special" -> {
-                            specialColor = item.colorHex
-                            specialType = when {
-                                item.id in listOf("spec-3", "spec-6") || item.name.contains("Cánh", ignoreCase = true) -> "wings"
-                                item.id in listOf("spec-1", "spec-8") || item.name.contains("Sao", ignoreCase = true) || item.name.contains("Blink", ignoreCase = true) -> "blink"
-                                else -> "aura"
-                            }
-                        }
-                    }
-                    update3DModel()
-                    refreshCategoryItems()
-                    Toast.makeText(this, "Đã trang bị: ${item.name}", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "🔒 Cần đạt Cấp độ ${item.unlockLevel} để mở khóa trang phục này!", Toast.LENGTH_SHORT).show()
-                }
+            userStreak = userStreak
+        ) { item ->
+            val unlocked = AvatarOutfitBridge.isItemUnlocked(item, inventoryIds, userLevel, userStreak)
+            if (!unlocked) {
+                Toast.makeText(
+                    this,
+                    AvatarOutfitBridge.getUnlockRequirementLabel(item),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@EquipmentAdapter
             }
-        )
+
+            val slotKey = AvatarOutfitBridge.normalizeSlotKey(item.slot)
+            draftEquipped[slotKey] = item
+            adapter.updateData(getItemsForSlot(activeSlotKey), item.id, inventoryIds)
+            binding.btnUnequipSlot.visibility = View.VISIBLE
+            update3DPreviewModel()
+        }
 
         binding.rvEquipmentGrid.layoutManager = GridLayoutManager(this, 2)
         binding.rvEquipmentGrid.adapter = adapter
 
         binding.btnUnequipSlot.setOnClickListener {
-            equippedMap.remove(activeSlot)
-            when (activeSlot) {
-                "top" -> shirtColor = "#FF5722"
-                "bottom" -> shortsColor = "#1E293B"
-                "headwear" -> headbandColor = "none"
-                "shoes" -> shoeColor = "#FF5722"
-                "special" -> {
-                    specialType = "none"
-                    specialColor = ""
-                }
-            }
-            update3DModel()
-            refreshCategoryItems()
-            Toast.makeText(this, "Đã tháo trang bị slot $activeSlot", Toast.LENGTH_SHORT).show()
+            draftEquipped[activeSlotKey] = null
+            adapter.updateData(getItemsForSlot(activeSlotKey), null, inventoryIds)
+            binding.btnUnequipSlot.visibility = View.GONE
+            update3DPreviewModel()
         }
-
-        refreshCategoryItems()
     }
 
+    private fun getItemsForSlot(slotKey: String): List<AvatarItemDto> =
+        catalogItems.filter { item ->
+            val matchesSlot = AvatarOutfitBridge.normalizeSlotKey(item.slot) == slotKey
+            val matchesGender = item.gender.isNullOrBlank() ||
+                item.gender.equals("unisex", ignoreCase = true) ||
+                item.gender.equals(draftGender, ignoreCase = true)
+            matchesSlot && matchesGender
+        }
+
     private fun refreshCategoryItems() {
-        val filtered = fullCatalog.filter { it.slot == activeSlot }
-        val equippedId = equippedMap[activeSlot]
-        binding.tvSlotItemsCount.text = "Vật phẩm (${filtered.size})"
+        val list = getItemsForSlot(activeSlotKey)
+        val equippedId = draftEquipped[activeSlotKey]?.id
+        binding.tvSlotItemsCount.text = "Vật phẩm (${list.size})"
         binding.btnUnequipSlot.visibility = if (equippedId != null) View.VISIBLE else View.GONE
-        adapter.updateData(filtered, equippedId)
+        adapter.updateData(list, equippedId, inventoryIds)
     }
 
     private fun setupActionButtons() {
-        binding.btnCloseWardrobe.setOnClickListener { finish() }
-        binding.btnCancelWardrobe.setOnClickListener { finish() }
-        binding.rootContainer.setOnClickListener { finish() }
-        binding.cardModal.setOnClickListener { /* prevent dismiss */ }
+        val revertAndClose = {
+            draftGender = originalGender
+            draftEquipped.clear()
+            draftEquipped.putAll(originalEquipped)
+            finish()
+        }
+
+        binding.btnCloseWardrobe.setOnClickListener { revertAndClose() }
+        binding.btnCancelWardrobe.setOnClickListener { revertAndClose() }
 
         binding.btnApplyOutfit.setOnClickListener {
-            val session = SessionManager.getInstance(this)
             if (!session.isLoggedIn) {
-                Toast.makeText(this, "Vui lòng đăng nhập để lưu trang phục", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Vui lòng đăng nhập để lưu trang phục.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             binding.btnApplyOutfit.isEnabled = false
+            val api = ApiClient.getService(this)
+            val req = AvatarOutfitBridge.buildEquipRequest(draftGender, draftEquipped)
+
             lifecycleScope.launch {
                 try {
-                    val api = ApiClient.getService(this@WardrobeModalActivity)
-                    val res = withContext(Dispatchers.IO) {
-                        api.equipAvatarItem(
-                            EquipAvatarRequest(
-                                gender = session.userGender,
-                                headwearId = equippedMap["headwear"],
-                                hairId = equippedMap["hair"],
-                                topId = equippedMap["top"],
-                                bottomId = equippedMap["bottom"],
-                                shoesId = equippedMap["shoes"],
-                                accessoryId = equippedMap["accessories"],
-                                specialId = equippedMap["special"]
-                            )
-                        )
-                    }
-                    if (res.isSuccessful) {
+                    val res = withContext(Dispatchers.IO) { api.equipAvatarItem(req) }
+                    val updatedData = res.body()?.data
+                    if (res.isSuccessful && updatedData != null) {
+                        val payloadJson = Gson().toJson(AvatarOutfitBridge.buildModularOutfitPayload(updatedData))
+                        SessionManager(this@WardrobeModalActivity).cachedAvatarOutfitJson = payloadJson
                         val resultIntent = Intent().apply {
-                            putExtra("SELECTED_SHIRT_COLOR", shirtColor)
-                            putExtra("SELECTED_SHORTS_COLOR", shortsColor)
-                            putExtra("SELECTED_HEADBAND_COLOR", headbandColor)
-                            putExtra("SELECTED_SHOE_COLOR", shoeColor)
-                            putExtra("SELECTED_HAIR_COLOR", hairColor)
-                            putExtra("SELECTED_SPECIAL_TYPE", specialType)
-                            putExtra("SELECTED_SPECIAL_COLOR", specialColor)
+                            putExtra("AVATAR_OUTFIT_JSON", payloadJson)
                         }
-                        setResult(RESULT_OK, resultIntent)
-                        Toast.makeText(this@WardrobeModalActivity, "✓ Đã lưu trang phục!", Toast.LENGTH_SHORT).show()
+                        setResult(Activity.RESULT_OK, resultIntent)
                         finish()
                     } else {
                         binding.btnApplyOutfit.isEnabled = true
-                        Toast.makeText(this@WardrobeModalActivity, "Không thể lưu trang phục (${res.code()})", Toast.LENGTH_SHORT).show()
+                        val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                            res,
+                            "Không thể lưu trang phục (${res.code()})."
+                        )
+                        Toast.makeText(
+                            this@WardrobeModalActivity,
+                            errMsg,
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     binding.btnApplyOutfit.isEnabled = true
-                    Toast.makeText(this@WardrobeModalActivity, "Lỗi kết nối máy chủ. Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@WardrobeModalActivity,
+                        "Lỗi kết nối máy chủ khi lưu trang phục.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
     }
 
-    // Equipment Grid RecyclerView Adapter
     inner class EquipmentAdapter(
-        private var items: List<WardrobeItem>,
+        private var items: List<AvatarItemDto>,
         private var equippedId: String?,
+        private var inventoryIds: Set<String>,
         private val userLevel: Int,
-        private val onItemClick: (WardrobeItem) -> Unit
+        private val userStreak: Int,
+        private val onItemClick: (AvatarItemDto) -> Unit
     ) : RecyclerView.Adapter<EquipmentAdapter.ViewHolder>() {
 
         inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -354,14 +346,16 @@ class WardrobeModalActivity : AppCompatActivity() {
             val tvTheme: TextView = itemView.findViewById(R.id.tv_item_theme)
         }
 
-        fun updateData(newItems: List<WardrobeItem>, newEquippedId: String?) {
+        fun updateData(newItems: List<AvatarItemDto>, newEquippedId: String?, newInvIds: Set<String>) {
             items = newItems
             equippedId = newEquippedId
+            inventoryIds = newInvIds
             notifyDataSetChanged()
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val view = LayoutInflater.from(parent.context).inflate(R.layout.item_wardrobe_equipment, parent, false)
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_wardrobe_equipment, parent, false)
             return ViewHolder(view)
         }
 
@@ -369,17 +363,21 @@ class WardrobeModalActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
+            val unlocked = AvatarOutfitBridge.isItemUnlocked(item, inventoryIds, userLevel, userStreak)
             val isEquipped = item.id == equippedId
-            val isUnlocked = item.unlockLevel <= userLevel
+            val tierUpper = item.rarity.uppercase(Locale.ROOT)
+            val ctx = holder.itemView.context
 
             holder.tvName.text = item.name
-            holder.tvTheme.text = if (isUnlocked) item.set else "Yêu cầu Cấp ${item.unlockLevel}"
-            holder.tvIcon.text = item.icon
-            holder.tvTier.text = item.tier
+            holder.tvTheme.text = if (unlocked) {
+                item.theme?.takeIf { it.isNotBlank() } ?: "Trang bị"
+            } else {
+                AvatarOutfitBridge.getUnlockRequirementLabel(item)
+            }
+            holder.tvIcon.text = slotEmoji(AvatarOutfitBridge.normalizeSlotKey(item.slot))
+            holder.tvTier.text = tierUpper
 
-            // Rarity colors
-            val ctx = this@WardrobeModalActivity
-            when (item.tier) {
+            when (tierUpper) {
                 "COMMON" -> {
                     holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_basic_text))
                     holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_basic_bg))
@@ -396,19 +394,21 @@ class WardrobeModalActivity : AppCompatActivity() {
                     holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_legend_text))
                     holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_legend_bg))
                 }
+                else -> {
+                    holder.tvTier.setTextColor(ContextCompat.getColor(ctx, R.color.tier_basic_text))
+                    holder.tvTier.setBackgroundColor(ContextCompat.getColor(ctx, R.color.tier_basic_bg))
+                }
             }
 
-            // Equipped State
             if (isEquipped) {
-                holder.root.background = ContextCompat.getDrawable(this@WardrobeModalActivity, R.drawable.bg_wardrobe_item_equipped)
+                holder.root.background = ContextCompat.getDrawable(ctx, R.drawable.bg_wardrobe_item_equipped)
                 holder.tvEquippedBadge.visibility = View.VISIBLE
             } else {
-                holder.root.background = ContextCompat.getDrawable(this@WardrobeModalActivity, R.drawable.bg_wardrobe_item_card)
+                holder.root.background = ContextCompat.getDrawable(ctx, R.drawable.bg_wardrobe_item_card)
                 holder.tvEquippedBadge.visibility = View.GONE
             }
 
-            // Lock State
-            if (!isUnlocked) {
+            if (!unlocked) {
                 holder.ivLock.visibility = View.VISIBLE
                 holder.root.alpha = 0.55f
             } else {
@@ -416,9 +416,18 @@ class WardrobeModalActivity : AppCompatActivity() {
                 holder.root.alpha = 1.0f
             }
 
-            holder.root.setOnClickListener {
-                onItemClick(item)
-            }
+            holder.root.setOnClickListener { onItemClick(item) }
+        }
+
+        private fun slotEmoji(slotKey: String): String = when (slotKey) {
+            "HEADWEAR" -> "👑"
+            "HAIR" -> "💇"
+            "TOP" -> "👕"
+            "BOTTOM" -> "👖"
+            "SHOES" -> "👟"
+            "ACCESSORIES" -> "🎒"
+            "SPECIAL" -> "✨"
+            else -> "🎽"
         }
     }
 }

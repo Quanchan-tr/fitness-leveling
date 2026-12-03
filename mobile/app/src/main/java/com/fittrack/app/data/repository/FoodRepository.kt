@@ -3,113 +3,125 @@ package com.fittrack.app.data.repository
 import android.content.Context
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.FoodItemDto
+import com.fittrack.app.util.FoodCategoryMapper
+import com.fittrack.app.util.NutritionSearchHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
-import java.text.Normalizer
+
+data class FoodSearchResult(
+    val items: List<FoodItemDto>,
+    val fromOfflineFallback: Boolean = false,
+    val total: Int = items.size,
+    val currentPage: Int = 1,
+    val lastPage: Int = 1,
+    val errorMessage: String? = null
+)
 
 class FoodRepository private constructor(private val context: Context) {
 
-    private var cachedFoods: List<FoodItemDto>? = null
+    private var cachedOfflineDataset: List<FoodItemDto>? = null
 
     fun invalidateCache() {
-        cachedFoods = null
+        cachedOfflineDataset = null
     }
 
-    suspend fun getFoods(): List<FoodItemDto> = withContext(Dispatchers.IO) {
-        cachedFoods?.let { return@withContext it }
+    suspend fun getFoods(): List<FoodItemDto> =
+        searchFoods(query = "", category = "ALL", limit = 100, itemType = null)
 
+    suspend fun searchFoods(
+        query: String,
+        category: String = "ALL",
+        limit: Int = 50,
+        itemType: String? = null,
+        page: Int = 1
+    ): List<FoodItemDto> =
+        searchFoodsWithMeta(query, category, limit, itemType, page).items
+
+    suspend fun searchFoodsWithMeta(
+        query: String,
+        category: String = "ALL",
+        limit: Int = 50,
+        itemType: String? = null,
+        page: Int = 1
+    ): FoodSearchResult = withContext(Dispatchers.IO) {
+        val catParam = FoodCategoryMapper.toServerCategory(category)
+        val cleanQuery = query.trim()
+        var serverError: String? = null
+
+        // Hit real server search + pagination across all 4,422 DISH + RAW items
         try {
-            val res = ApiClient.getService(context).getFoods(perPage = 500)
-            val remoteList = res.body()?.data
-            if (res.isSuccessful && !remoteList.isNullOrEmpty()) {
-                cachedFoods = remoteList
-                return@withContext remoteList
+            val api = ApiClient.getService(context)
+            val res = api.getFoods(
+                perPage = limit.coerceIn(10, 500),
+                page = page.coerceAtLeast(1),
+                category = catParam,
+                itemType = itemType,
+                query = cleanQuery.takeIf { it.isNotBlank() }
+            )
+            if (res.isSuccessful && res.body()?.data != null) {
+                val items = NutritionSearchHelper.rankFoods(res.body()!!.data!!, cleanQuery)
+                val meta = res.body()!!.meta
+                val totalCount = (meta?.get("total") as? Number)?.toInt() ?: items.size
+                val currentPg = ((meta?.get("page") ?: meta?.get("current_page")) as? Number)?.toInt() ?: page
+                val lastPg = (meta?.get("last_page") as? Number)?.toInt() ?: 1
+                return@withContext FoodSearchResult(
+                    items = items,
+                    fromOfflineFallback = false,
+                    total = totalCount,
+                    currentPage = currentPg,
+                    lastPage = lastPg,
+                    errorMessage = null
+                )
             }
-        } catch (_: Exception) {
-            // Fall back to bundled assets dataset when offline
+            serverError = "HTTP ${res.code()}"
+        } catch (e: Exception) {
+            serverError = e.localizedMessage ?: "Không thể kết nối máy chủ"
         }
 
-        try {
-            context.assets.open("nutrition_dataset.json").use { inputStream ->
-                InputStreamReader(inputStream, Charsets.UTF_8).use { reader ->
+        // Offline fallback using bundled nutrition_dataset.json when network is unreachable
+        val pool = getOrLoadOfflineDataset()
+        val filtered = NutritionSearchHelper.filterAndRankFoods(
+            pool = pool,
+            query = cleanQuery,
+            serverCategory = catParam,
+            itemType = itemType
+        )
+
+        val safeLimit = limit.coerceIn(10, 500)
+        val safePage = page.coerceAtLeast(1)
+        val offset = ((safePage - 1) * safeLimit).coerceAtMost(filtered.size)
+        val pageItems = filtered.drop(offset).take(safeLimit)
+        val totalPages = maxOf(1, (filtered.size + safeLimit - 1) / safeLimit)
+
+        FoodSearchResult(
+            items = pageItems,
+            fromOfflineFallback = true,
+            total = filtered.size,
+            currentPage = safePage,
+            lastPage = totalPages,
+            errorMessage = serverError
+        )
+    }
+
+    private fun getOrLoadOfflineDataset(): List<FoodItemDto> {
+        cachedOfflineDataset?.let { return it }
+        return loadOfflineDataset().also { cachedOfflineDataset = it }
+    }
+
+    private fun loadOfflineDataset(): List<FoodItemDto> {
+        return try {
+            context.assets.open("nutrition_dataset.json").use { input ->
+                InputStreamReader(input).use { reader ->
                     val type = object : TypeToken<List<FoodItemDto>>() {}.type
-                    val list: List<FoodItemDto> = Gson().fromJson(reader, type)
-                    cachedFoods = list
-                    list
+                    Gson().fromJson<List<FoodItemDto>>(reader, type) ?: emptyList()
                 }
             }
         } catch (_: Exception) {
             emptyList()
         }
-    }
-
-    suspend fun searchFoods(
-        query: String = "",
-        categoryChip: String = "ALL",
-        limit: Int = 50
-    ): List<FoodItemDto> = withContext(Dispatchers.Default) {
-        val allFoods = getFoods()
-        val qRaw = query.trim().lowercase()
-        val qNorm = removeVietnameseTones(qRaw)
-
-        allFoods.asSequence()
-            .filter { item ->
-                // Filter by category chip
-                val matchCategory = when (categoryChip.uppercase()) {
-                    "ALL", "TẤT CẢ" -> true
-                    "PROTEIN", "ĐẠM" -> {
-                        val cat = (item.category ?: "").lowercase()
-                        cat.contains("thịt") || cat.contains("thủy") || cat.contains("hải sản") ||
-                                cat.contains("trứng") || cat.contains("đậu")
-                    }
-                    "CARB", "TINH BỘT" -> {
-                        val cat = (item.category ?: "").lowercase()
-                        cat.contains("cơm") || cat.contains("ngũ cốc") || cat.contains("bánh mì") ||
-                                cat.contains("khoai") || cat.contains("mì") || cat.contains("bún")
-                    }
-                    "VEGGIE", "RAU CỦ" -> {
-                        val cat = (item.category ?: "").lowercase()
-                        cat.contains("rau") || cat.contains("canh") || cat.contains("trái cây")
-                    }
-                    "WHEY", "BỔ SUNG" -> {
-                        val nameL = item.name.lowercase()
-                        nameL.contains("whey") || nameL.contains("sữa") || nameL.contains("protein")
-                    }
-                    else -> (item.category ?: "").equals(categoryChip, ignoreCase = true)
-                }
-
-                if (!matchCategory) return@filter false
-
-                if (qNorm.isEmpty()) return@filter true
-
-                val name = item.name.lowercase()
-                val nameNorm = removeVietnameseTones(name)
-                val nameEn = (item.nameEn ?: "").lowercase()
-                val cat = (item.category ?: "").lowercase()
-                val tags = (item.tags ?: emptyList()).joinToString(" ").lowercase()
-
-                name.contains(qRaw) ||
-                        nameNorm.contains(qNorm) ||
-                        nameEn.contains(qRaw) ||
-                        cat.contains(qRaw) ||
-                        removeVietnameseTones(cat).contains(qNorm) ||
-                        tags.contains(qRaw) ||
-                        removeVietnameseTones(tags).contains(qNorm)
-            }
-            .take(limit)
-            .toList()
-    }
-
-    private fun removeVietnameseTones(str: String): String {
-        val nfd = Normalizer.normalize(str, Normalizer.Form.NFD)
-        return nfd.replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
-            .replace('đ', 'd')
-            .replace('Đ', 'D')
-            .lowercase()
-            .trim()
     }
 
     companion object {
@@ -123,4 +135,3 @@ class FoodRepository private constructor(private val context: Context) {
         }
     }
 }
-

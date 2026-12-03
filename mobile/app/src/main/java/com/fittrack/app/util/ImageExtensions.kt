@@ -1,10 +1,12 @@
 package com.fittrack.app.util
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.util.LruCache
 import android.widget.ImageView
@@ -12,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
@@ -51,14 +55,41 @@ fun ImageView.loadUrl(url: String?, placeholderRes: Int? = null) {
 
     CoroutineScope(Dispatchers.IO).launch {
         try {
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.doInput = true
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
-            connection.connect()
+            val localFile = when {
+                url.startsWith("/") -> File(url)
+                url.startsWith("file://") -> File(url.removePrefix("file://"))
+                else -> null
+            }
+            val bytes = if (localFile != null && localFile.exists()) {
+                val lower = localFile.name.lowercase()
+                if (lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".webm") || lower.endsWith(".mkv")) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(localFile.absolutePath)
+                        val frame = retriever.getFrameAtTime(0)
+                        if (frame != null) {
+                            ByteArrayOutputStream().use { baos ->
+                                frame.compress(Bitmap.CompressFormat.JPEG, 88, baos)
+                                baos.toByteArray()
+                            }
+                        } else ByteArray(0)
+                    } finally {
+                        retriever.release()
+                    }
+                } else {
+                    localFile.readBytes()
+                }
+            } else {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                connection.doInput = true
+                connection.connectTimeout = 10000
+                connection.readTimeout = 10000
+                connection.connect()
 
-            val bytes = connection.inputStream.use { it.readBytes() }
-            connection.disconnect()
+                val netBytes = connection.inputStream.use { it.readBytes() }
+                connection.disconnect()
+                netBytes
+            }
 
             if (bytes.isNotEmpty()) {
                 byteMemoryCache.put(url, bytes)

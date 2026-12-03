@@ -75,13 +75,13 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/btn_close">
 
-            <!-- Quest Item 1 (Push Day) -->
+            <!-- Quest Item 1 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/item_quest_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_modal_quest_green"
+                android:background="@drawable/bg_modal_food_item"
                 android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
@@ -106,7 +106,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/modal_quests_q1_progress"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -116,13 +116,13 @@
                     android:id="@+id/badge_q1_xp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_modal_quest_badge_green"
+                    android:background="@drawable/bg_border_gray"
                     android:paddingStart="8dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="4dp"
                     android:text="@string/modal_quests_q1_xp"
-                    android:textColor="@color/modal_quest_badge_text"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -130,13 +130,13 @@
                     app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Quest Item 2 (AI Form) -->
+            <!-- Quest Item 2 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/item_quest_2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_modal_quest_green"
+                android:background="@drawable/bg_modal_food_item"
                 android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
@@ -161,7 +161,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/modal_quests_q2_progress"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -171,13 +171,13 @@
                     android:id="@+id/badge_q2_xp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_modal_quest_badge_green"
+                    android:background="@drawable/bg_border_gray"
                     android:paddingStart="8dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="4dp"
                     android:text="@string/modal_quests_q2_xp"
-                    android:textColor="@color/modal_quest_badge_text"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -185,7 +185,7 @@
                     app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Quest Item 3 (Water Intake) -->
+            <!-- Quest Item 3 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/item_quest_3"
                 android:layout_width="match_parent"
@@ -216,7 +216,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/modal_quests_q3_progress"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -232,7 +232,7 @@
                     android:paddingEnd="8dp"
                     android:paddingBottom="4dp"
                     android:text="@string/modal_quests_q3_xp"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -240,13 +240,13 @@
                     app:layout_constraintTop_toTopOf="parent" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Quest Item 4 (Body Measurement) -->
+            <!-- Quest Item 4 -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/item_quest_4"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_modal_quest_green"
+                android:background="@drawable/bg_modal_food_item"
                 android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
@@ -271,7 +271,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/modal_quests_q4_progress"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -281,13 +281,13 @@
                     android:id="@+id/badge_q4_xp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_modal_quest_badge_green"
+                    android:background="@drawable/bg_border_gray"
                     android:paddingStart="8dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="8dp"
                     android:paddingBottom="4dp"
                     android:text="@string/modal_quests_q4_xp"
-                    android:textColor="@color/modal_quest_badge_text"
+                    android:textColor="@color/text_slate"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="parent"

@@ -101,7 +101,7 @@
 
     <!-- 007. Guide Or Not -->
     <string name="onboarding_guide_title">Bạn muốn tự lập lịch tập hay được AI hướng dẫn?</string>
-    <string name="guide_option_self">Tôi muốn tự thiết kế giáo án tập</string>
+    <string name="guide_option_self">Tôi muốn tự thiết kế lịch tập</string>
     <string name="guide_option_guided">Tôi muốn có AI hướng dẫn chi tiết</string>
 
     <!-- 008. Select Frequency -->
@@ -121,7 +121,7 @@
 
     <!-- 010. Focus Muscle -->
     <string name="onboarding_muscle_title">Nhóm cơ bạn muốn tập trung phát triển?</string>
-    <string name="onboarding_muscle_subtitle">Giáo án vẫn đảm bảo cân đối toàn diện, nhưng bạn có thể ưu tiên thêm cho một nhóm cơ.</string>
+    <string name="onboarding_muscle_subtitle">Lịch tập vẫn đảm bảo cân đối toàn diện, nhưng bạn có thể ưu tiên thêm cho một nhóm cơ.</string>
     <string name="muscle_balanced">Toàn diện</string>
     <string name="muscle_core">Cơ trọng tâm</string>
     <string name="muscle_chest">Cơ Ngực</string>
@@ -159,8 +159,8 @@
     <string name="equip_dip_bar">Dip Bar (Xà kép)</string>
 
     <!-- 014. Loading Screen -->
-    <string name="onboarding_loading_title">Hệ thống đang chuẩn bị\ngiáo án cá nhân hóa cho bạn</string>
-    <string name="onboarding_loading_progress">99%</string>
+    <string name="onboarding_loading_title">Hệ thống đang chuẩn bị\nlịch tập cá nhân hóa cho bạn</string>
+    <string name="onboarding_loading_progress">0%</string>
     <string name="onboarding_loading_status">Đang phân tích hồ sơ thể chất và mục tiêu...</string>
 
     <!-- Core App Bottom Navigation -->
@@ -199,7 +199,7 @@
 
     <!-- 002. Workouts -->
     <string name="workouts_title">Kế hoạch &amp; Lịch tập</string>
-    <string name="workouts_subtitle">Lịch tuần &amp; Thư viện giáo án</string>
+    <string name="workouts_subtitle">Lịch tuần &amp; Thư mục bài tập</string>
     <string name="btn_create_routine">+ Tạo Routine</string>
     <string name="workouts_weekly_schedule_title">Lịch biểu luyện tập tuần này</string>
     <string name="workouts_status_legend">Đã tập  •  Hôm nay  •  Nghỉ</string>
@@ -246,9 +246,9 @@
     <string name="metric_fat_label">Tỷ lệ mỡ</string>
     <string name="metric_fat_val">--%</string>
     <string name="metric_fat_diff">Chưa có đối chiếu</string>
-    <string name="metric_trend_chart_title">Biểu đồ xu hướng cân nặng &amp; mỡ (12 tuần)</string>
-    <string name="metric_trend_chart_desc">Giảm đều từ 69.8kg xuống 68.4kg • Tỷ lệ mỡ giảm 1.8%</string>
-    <string name="metric_chart_placeholder">BIỂU ĐỒ TIẾN TRÌNH 12 TUẦN</string>
+    <string name="metric_trend_chart_title">Xu hướng cân nặng (kg)</string>
+    <string name="metric_trend_chart_desc">Chưa có dữ liệu</string>
+    <string name="metric_chart_placeholder">Xu hướng cân nặng</string>
     <string name="cd_chart">Biểu đồ</string>
 
     <!-- 005. Nutrition Tracker -->
@@ -274,7 +274,7 @@
     <string name="community_toast_routine_saved">Đã lưu lịch tập vào danh sách của bạn!</string>
     <string name="community_like_count">48</string>
     <string name="community_comment_count">12</string>
-    <string name="community_input_placeholder">Chia sẻ trải nghiệm buổi tập và giáo án...</string>
+    <string name="community_input_placeholder">Chia sẻ trải nghiệm buổi tập và lịch tập...</string>
     <string name="community_post_user">Quan Tran [Lv. 12] • 10 phút trước</string>
     <string name="community_post_content">Vừa hoàn thành Push Day! PR Bench Press 90kg thành công nhờ AI Coach canh nhịp thở chuẩn</string>
     <string name="community_post_stats">2.680 kg • 45 phút</string>
@@ -288,7 +288,7 @@
     <string name="profile_level_title">Cấp 1 • Hội viên</string>
     <string name="profile_stats">0 buổi tập    0 người theo dõi    0 đang theo dõi</string>
     <string name="btn_edit_profile">Chỉnh sửa hồ sơ</string>
-    <string name="profile_progress_title">Thống kê tiến trình tập (12 tuần)</string>
+    <string name="profile_progress_title">Thống kê tiến trình tập</string>
     <string name="profile_progress_desc">Chưa có buổi tập được ghi nhận</string>
 
     <!-- 008. Routine Detail -->
@@ -346,8 +346,8 @@
     <string name="active_workout_ex2_target">Cơ ngực trên &amp; Vai trước • Khối lượng đề xuất 24kg</string>
 
     <!-- 012. Create Routine -->
-    <string name="create_routine_screen_title">Tạo giáo án mới</string>
-    <string name="label_routine_name">TÊN GIÁO ÁN TẬP</string>
+    <string name="create_routine_screen_title">Tạo lịch tập mới</string>
+    <string name="label_routine_name">Tên lịch tập</string>
     <string name="hint_routine_name">Tăng cơ Ngực &amp; Vai</string>
     <string name="label_target_muscle">NHÓM CƠ MỤC TIÊU</string>
     <string name="btn_save_routine">Lưu vào Danh sách Luyện tập</string>
@@ -356,7 +356,7 @@
     <string name="chip_muscle_triceps">Tay sau</string>
     <string name="chip_muscle_shoulders">Vai</string>
     <string name="chip_muscle_legs">Đùi &amp; Mông</string>
-    <string name="label_exercises_in_routine">BÀI TẬP TRONG GIÁO ÁN</string>
+    <string name="label_exercises_in_routine">Danh sách bài tập</string>
     <string name="btn_add_exercise_to_routine">＋ Thêm bài tập</string>
     <string name="cd_reorder">Thay đổi thứ tự</string>
     <string name="cd_delete">Xóa</string>
@@ -415,7 +415,7 @@
 
     <!-- 016. Daily Quests Modal -->
     <string name="modal_quests_title">Nhiệm vụ hôm nay</string>
-    <string name="modal_quests_q1_title">Hoàn thành 1 bài tập Push Day</string>
+    <string name="modal_quests_q1_title">Hoàn thành 1 buổi tập</string>
     <string name="modal_quests_q1_progress">1/1</string>
     <string name="modal_quests_q1_xp">+100 XP</string>
     <string name="modal_quests_q2_title">Duy trì AI Form chuẩn &gt;90%</string>
@@ -563,7 +563,7 @@
     <string name="nutrition_meal_3_macro">280 kcal • 28g Đạm</string>
     <string name="nutrition_meal_4_name">Bữa tối: Salad cá hồi áp chảo</string>
     <string name="nutrition_meal_4_macro">470 kcal • 35g Đạm</string>
-    <string name="nutrition_combos_preset_title">Gợi ý combo món chuẩn macro:</string>
+    <string name="nutrition_combos_preset_title">Thư mục món ăn</string>
     <string name="nutrition_combo_1">Combo Tăng Cơ Chuẩn: Ức gà 200g + Khoai lang 150g</string>
     <string name="nutrition_combo_2">Combo Eat Clean: Salad cá ngừ + Bánh mì đen</string>
     <string name="nutrition_combo_3">Combo Giảm Mỡ Tối Đa: Cá hồi nướng 160g + Salad mè</string>

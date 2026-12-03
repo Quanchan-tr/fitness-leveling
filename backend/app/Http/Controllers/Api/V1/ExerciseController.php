@@ -18,43 +18,23 @@ class ExerciseController extends Controller
         $perPage = min(max((int) $request->query('per_page', 24), 1), 2000);
         $query = Exercise::where('status', 'active');
 
-        if ($request->filled('category')) {
-            $cat = strtolower(trim((string) $request->query('category')));
-            if ($cat !== 'all') {
-                $query->where(function ($q) use ($cat) {
-                    $q->whereRaw('LOWER(category) = ?', [$cat])
-                        ->orWhereRaw('LOWER(body_part) = ?', [$cat])
-                        ->orWhereRaw('LOWER(muscle_group) = ?', [$cat])
-                        ->orWhereRaw('LOWER(target_muscle) = ?', [$cat]);
-                });
-            }
-        } elseif ($request->filled('body_part')) {
-            $bp = strtolower(trim((string) $request->query('body_part')));
-            if ($bp !== 'all') {
-                $query->where(function ($q) use ($bp) {
-                    $q->whereRaw('LOWER(body_part) = ?', [$bp])
-                        ->orWhereRaw('LOWER(category) = ?', [$bp])
-                        ->orWhereRaw('LOWER(muscle_group) = ?', [$bp])
-                        ->orWhereRaw('LOWER(target_muscle) = ?', [$bp]);
-                });
-            }
-        } elseif ($request->filled('muscle_group')) {
-            $mg = strtolower(trim((string) $request->query('muscle_group')));
-            if ($mg !== 'all') {
-                $query->where(function ($q) use ($mg) {
-                    $q->whereRaw('LOWER(muscle_group) = ?', [$mg])
-                        ->orWhereRaw('LOWER(body_part) = ?', [$mg])
-                        ->orWhereRaw('LOWER(category) = ?', [$mg])
-                        ->orWhereRaw('LOWER(target_muscle) = ?', [$mg]);
-                });
-            }
+        $muscles = $this->parseMultiParam($request, ['muscle_groups', 'muscle_group', 'category', 'body_part']);
+        if ($muscles !== []) {
+            $query->where(function ($outer) use ($muscles) {
+                $outer->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(category)'), $muscles)
+                    ->orWhereIn(\Illuminate\Support\Facades\DB::raw('LOWER(body_part)'), $muscles)
+                    ->orWhereIn(\Illuminate\Support\Facades\DB::raw('LOWER(muscle_group)'), $muscles)
+                    ->orWhereIn(\Illuminate\Support\Facades\DB::raw('LOWER(target_muscle)'), $muscles);
+
+                foreach ($muscles as $muscle) {
+                    $outer->orWhereRaw('LOWER(CAST(secondary_muscles AS TEXT)) LIKE ?', ['%"' . $muscle . '"%']);
+                }
+            });
         }
 
-        if ($request->filled('equipment')) {
-            $eq = strtolower(trim((string) $request->query('equipment')));
-            if ($eq !== 'all') {
-                $query->whereRaw('LOWER(equipment) = ?', [$eq]);
-            }
+        $equipments = $this->parseMultiParam($request, ['equipment', 'equipments']);
+        if ($equipments !== []) {
+            $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(equipment)'), $equipments);
         }
 
         if ($request->boolean('has_ai') || $request->boolean('has_pose_check')) {
@@ -64,8 +44,18 @@ class ExerciseController extends Controller
         }
 
         if ($request->filled('q')) {
-            $searchTerm = '%' . strtolower(trim((string) $request->query('q'))) . '%';
-            $query->whereRaw('LOWER(name) LIKE ?', [$searchTerm]);
+            $tokens = array_values(array_filter(preg_split('/\s+/', strtolower(trim((string) $request->query('q')))) ?: []));
+            foreach ($tokens as $token) {
+                $like = '%' . $token . '%';
+                $query->where(function ($inner) use ($like) {
+                    $inner->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(equipment) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(muscle_group) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(target_muscle) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(body_part) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(CAST(secondary_muscles AS TEXT)) LIKE ?', [$like]);
+                });
+            }
         }
 
         $exercises = $query->orderBy('name', 'asc')->paginate($perPage);
@@ -83,6 +73,36 @@ class ExerciseController extends Controller
                 'last_page' => $exercises->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Parse comma-separated or array query parameters into unique lowercase tokens.
+     *
+     * @return list<string>
+     */
+    private function parseMultiParam(Request $request, array $keys): array
+    {
+        $rawValues = [];
+        foreach ($keys as $key) {
+            $val = $request->query($key);
+            if (is_array($val)) {
+                foreach ($val as $entry) {
+                    $rawValues[] = (string) $entry;
+                }
+            } elseif (is_string($val) && trim($val) !== '') {
+                $rawValues = array_merge($rawValues, explode(',', $val));
+            }
+        }
+
+        $normalized = [];
+        foreach ($rawValues as $item) {
+            $clean = strtolower(trim($item));
+            if ($clean !== '' && $clean !== 'all' && !in_array($clean, $normalized, true)) {
+                $normalized[] = $clean;
+            }
+        }
+
+        return $normalized;
     }
 
     public function show(string $id): JsonResponse

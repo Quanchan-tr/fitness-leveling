@@ -85,10 +85,11 @@ fun LayoutBottomNavBinding.setupBottomNav(
         scale = 0.94f
     )
 
-    fun navigateTo(targetClass: Class<*>, targetTab: BottomNavTab) {
+    fun navigateTo(targetTab: BottomNavTab) {
         if (activeTab == targetTab) return
-        val intent = Intent(activity, targetClass).apply {
-            flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        val intent = Intent(activity, MainHubActivity::class.java).apply {
+            putExtra(MainHubActivity.EXTRA_TAB, targetTab.name)
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         activity.startActivity(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -104,23 +105,29 @@ fun LayoutBottomNavBinding.setupBottomNav(
     }
 
     navItemDashboard.setOnClickListener {
-        navigateTo(DashboardActivity::class.java, BottomNavTab.DASHBOARD)
+        navigateTo(BottomNavTab.DASHBOARD)
     }
     navItemWorkouts.setOnClickListener {
-        navigateTo(WorkoutsActivity::class.java, BottomNavTab.WORKOUTS)
+        navigateTo(BottomNavTab.WORKOUTS)
     }
     navItemMetrics.setOnClickListener {
-        navigateTo(BodyMetricsActivity::class.java, BottomNavTab.METRICS)
+        navigateTo(BottomNavTab.METRICS)
     }
     navItemCommunity.setOnClickListener {
-        navigateTo(CommunityActivity::class.java, BottomNavTab.COMMUNITY)
+        navigateTo(BottomNavTab.COMMUNITY)
     }
     navItemProfile.setOnClickListener {
-        navigateTo(UserProfileActivity::class.java, BottomNavTab.PROFILE)
+        navigateTo(BottomNavTab.PROFILE)
     }
 
-    // Standard Android pattern: Back on secondary tabs returns smoothly to Dashboard
-    if (activeTab != BottomNavTab.DASHBOARD &&
+    val isSecondaryRootHub = activity is WorkoutsActivity ||
+        activity is BodyMetricsActivity ||
+        activity is CommunityActivity ||
+        activity is UserProfileActivity
+
+    // Standard Android pattern: Back on secondary root hubs returns smoothly to Dashboard; sub-activities pop normally
+    if (isSecondaryRootHub &&
+        activeTab != BottomNavTab.DASHBOARD &&
         activity.getTagRegisteredBackCallback() != true
     ) {
         activity.markBackCallbackRegistered()
@@ -128,7 +135,7 @@ fun LayoutBottomNavBinding.setupBottomNav(
             activity,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    navigateTo(DashboardActivity::class.java, BottomNavTab.DASHBOARD)
+                    navigateTo(BottomNavTab.DASHBOARD)
                 }
             }
         )
@@ -136,9 +143,9 @@ fun LayoutBottomNavBinding.setupBottomNav(
 }
 
 private fun AppCompatActivity.getTagRegisteredBackCallback(): Boolean {
-    return window?.decorView?.getTag(R.id.tag_initial_padding_top) == "back_cb_ok"
+    return window?.decorView?.getTag(R.id.tag_back_callback_registered) == "back_cb_ok"
 }
 
 private fun AppCompatActivity.markBackCallbackRegistered() {
-    window?.decorView?.setTag(R.id.tag_initial_padding_top, "back_cb_ok")
+    window?.decorView?.setTag(R.id.tag_back_callback_registered, "back_cb_ok")
 }

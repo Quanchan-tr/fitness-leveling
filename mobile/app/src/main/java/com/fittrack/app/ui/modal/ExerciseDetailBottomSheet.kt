@@ -24,6 +24,18 @@ class ExerciseDetailBottomSheet : BottomSheetDialogFragment() {
 
     private var exercise: ExerciseDto? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (exercise == null) {
+            val rawJson = arguments?.getString(ARG_EXERCISE_JSON)
+            if (!rawJson.isNullOrBlank()) {
+                exercise = runCatching {
+                    com.google.gson.Gson().fromJson(rawJson, ExerciseDto::class.java)
+                }.getOrNull()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -43,13 +55,14 @@ class ExerciseDetailBottomSheet : BottomSheetDialogFragment() {
         val ex = exercise ?: return
 
         binding.tvExerciseName.text = ex.name
-        binding.tvExerciseCategory.text = (ex.category ?: ex.bodyPart ?: "STRENGTH").uppercase()
+        val catLabel = ex.category ?: ex.bodyPart ?: "Thể hình"
+        binding.tvExerciseCategory.text = catLabel
 
         val muscle = ex.targetMuscle ?: ex.bodyPart ?: "Toàn thân"
-        binding.tvTargetMuscleBadge.text = "💪 $muscle"
+        binding.tvTargetMuscleBadge.text = "Nhóm cơ: $muscle"
 
         val equip = ex.equipment ?: "Tự do"
-        binding.tvEquipmentBadge.text = "🏋️ $equip"
+        binding.tvEquipmentBadge.text = "Dụng cụ: $equip"
 
         if (!ex.description.isNullOrBlank()) {
             binding.tvExerciseDesc.visibility = View.VISIBLE
@@ -58,7 +71,12 @@ class ExerciseDetailBottomSheet : BottomSheetDialogFragment() {
             binding.tvExerciseDesc.visibility = View.GONE
         }
 
-        val imageUrl = ex.gifUrl?.takeIf { it.isNotBlank() } ?: ex.thumbnailUrl
+        val sessionMedia = com.fittrack.app.data.session.SessionManager
+            .getInstance(requireContext())
+            .getCustomExerciseMediaPath(ex.id)
+        val imageUrl = ex.gifUrl?.takeIf { it.isNotBlank() }
+            ?: ex.thumbnailUrl?.takeIf { it.isNotBlank() }
+            ?: sessionMedia
         binding.ivExerciseImage.loadUrl(imageUrl, R.drawable.ic_dumbbell_solid)
 
         // Populate Steps
@@ -119,6 +137,7 @@ class ExerciseDetailBottomSheet : BottomSheetDialogFragment() {
             val startIndex = arguments?.getInt("START_EXERCISE_INDEX", 0) ?: 0
             val intent = Intent(requireContext(), ActiveWorkoutActivity::class.java).apply {
                 putExtra("START_EXERCISE_INDEX", startIndex)
+                putExtra("EXERCISE_ID", exercise?.id)
                 putExtra("EXERCISE_NAME", exercise?.name ?: "Bài tập thể hình")
                 putExtra("EXERCISE_IMAGE", exercise?.gifUrl ?: exercise?.thumbnailUrl.orEmpty())
                 putExtra("EXERCISE_TARGET", exercise?.targetMuscle ?: exercise?.bodyPart.orEmpty())
@@ -136,11 +155,14 @@ class ExerciseDetailBottomSheet : BottomSheetDialogFragment() {
     }
 
     companion object {
+        private const val ARG_EXERCISE_JSON = "ARG_EXERCISE_JSON"
+
         fun newInstance(exercise: ExerciseDto, startIndex: Int = 0): ExerciseDetailBottomSheet {
             return ExerciseDetailBottomSheet().apply {
                 this.exercise = exercise
                 arguments = Bundle().apply {
                     putInt("START_EXERCISE_INDEX", startIndex)
+                    putString(ARG_EXERCISE_JSON, com.google.gson.Gson().toJson(exercise))
                 }
             }
         }

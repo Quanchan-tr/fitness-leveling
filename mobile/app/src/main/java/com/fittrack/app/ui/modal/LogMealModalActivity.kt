@@ -31,9 +31,13 @@ class LogMealModalActivity : AppCompatActivity() {
     private lateinit var binding: ActivityModalLogMealBinding
     private lateinit var foodRepository: FoodRepository
     private val selectedMeals = mutableListOf<CreateNutritionLogRequest>()
+    private val selectedMealKeys = mutableMapOf<Int, String>()
+    private val syncedMealIndices = mutableSetOf<Int>()
     private val selectedFoodIds = mutableSetOf<String>()
+    private var lastOfflineWarningShown = false
 
     private var currentCategory = "ALL"
+    private var currentItemType: String? = null // null (ALL), "DISH", "RAW"
     private var currentMealType = "lunch" // breakfast, lunch, dinner, snack
     private var searchJob: Job? = null
 
@@ -52,6 +56,7 @@ class LogMealModalActivity : AppCompatActivity() {
         initDefaultMealType()
         setupListeners()
         setupMealTypeChips()
+        setupItemTypeTabs()
         setupCategoryChips()
         setupSearchInput()
 
@@ -59,6 +64,12 @@ class LogMealModalActivity : AppCompatActivity() {
     }
 
     private fun initDefaultMealType() {
+        val requested = intent.getStringExtra("MEAL_TYPE")?.lowercase(java.util.Locale.ROOT)
+        if (requested in listOf("breakfast", "lunch", "dinner", "snack")) {
+            currentMealType = requested!!
+            updateMealTypeChipStyles()
+            return
+        }
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         currentMealType = when (hour) {
             in 5..10 -> "breakfast"
@@ -99,13 +110,42 @@ class LogMealModalActivity : AppCompatActivity() {
 
         chips.forEach { (view, type) ->
             if (type == currentMealType) {
-                view.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_chip_orange)
-                view.setTextColor(ContextCompat.getColor(this, R.color.primary))
+                view.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
+                view.setTextColor(ContextCompat.getColor(this, R.color.white))
             } else {
                 view.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_food_item)
-                view.setTextColor(ContextCompat.getColor(this, R.color.modal_chip_gray_text))
+                view.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
             }
         }
+    }
+
+    private fun setupItemTypeTabs() {
+        val tabs = listOf(
+            binding.tabFoodTypeAll to null,
+            binding.tabFoodTypeDish to "DISH",
+            binding.tabFoodTypeRaw to "RAW"
+        )
+
+        fun updateTypeTabStyles(activeTab: TextView) {
+            tabs.forEach { (tab, _) ->
+                if (tab == activeTab) {
+                    tab.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.white))
+                } else {
+                    tab.background = null
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
+                }
+            }
+        }
+
+        tabs.forEach { (tab, type) ->
+            tab.setOnClickListener {
+                currentItemType = type
+                updateTypeTabStyles(tab)
+                loadFoodResults(binding.etSearchFood.text?.toString().orEmpty(), currentCategory)
+            }
+        }
+        updateTypeTabStyles(binding.tabFoodTypeAll)
     }
 
     private fun setupListeners() {
@@ -153,19 +193,35 @@ class LogMealModalActivity : AppCompatActivity() {
     private fun updateChipStyles(activeView: TextView, allViews: List<TextView>) {
         allViews.forEach { view ->
             if (view == activeView) {
-                view.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_chip_orange)
-                view.setTextColor(ContextCompat.getColor(this, R.color.primary))
+                view.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
+                view.setTextColor(ContextCompat.getColor(this, R.color.white))
             } else {
                 view.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_food_item)
-                view.setTextColor(ContextCompat.getColor(this, R.color.modal_chip_gray_text))
+                view.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
             }
         }
     }
 
     private fun loadFoodResults(query: String, category: String) {
         lifecycleScope.launch {
-            val results = foodRepository.searchFoods(query, category, limit = 40)
-            renderFoodList(results)
+            val result = foodRepository.searchFoodsWithMeta(
+                query = query,
+                category = category,
+                limit = 60,
+                itemType = currentItemType,
+                page = 1
+            )
+            if (result.fromOfflineFallback && !lastOfflineWarningShown) {
+                lastOfflineWarningShown = true
+                Toast.makeText(
+                    this@LogMealModalActivity,
+                    "Mất kết nối máy chủ (${result.errorMessage ?: "offline"}). Đang tra cứu dữ liệu ngoại tuyến.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else if (!result.fromOfflineFallback) {
+                lastOfflineWarningShown = false
+            }
+            renderFoodList(result.items)
         }
     }
 
@@ -202,8 +258,8 @@ class LogMealModalActivity : AppCompatActivity() {
                 rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.modal_chip_gray_text))
             } else {
                 rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_add_item)
-                rowBinding.btnAddFood.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_chip_orange)
-                rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.primary))
+                rowBinding.btnAddFood.background = ContextCompat.getDrawable(this, R.drawable.bg_primary_button)
+                rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.white))
             }
 
             rowBinding.btnAddFood.setOnClickListener {
@@ -327,27 +383,42 @@ class LogMealModalActivity : AppCompatActivity() {
 
         val session = SessionManager.getInstance(this)
         if (!session.isLoggedIn) {
-            setResult(RESULT_OK)
             Toast.makeText(
                 this,
-                "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!",
+                "Vui lòng đăng nhập để ghi nhận bữa ăn lên máy chủ.",
                 Toast.LENGTH_SHORT
             ).show()
-            finish()
             return
         }
 
         binding.btnConfirmAddMeal.isEnabled = false
         val api = ApiClient.getService(this)
         lifecycleScope.launch {
+            var awardedXp = 0
             val allSucceeded = try {
                 withContext(Dispatchers.IO) {
-                    selectedMeals.all { meal ->
-                        api.createNutritionLog(
-                            idempotencyKey = UUID.randomUUID().toString(),
+                    var okAll = true
+                    selectedMeals.forEachIndexed { idx, meal ->
+                        if (idx in syncedMealIndices) return@forEachIndexed
+                        val idemKey = selectedMealKeys.getOrPut(idx) { UUID.randomUUID().toString() }
+                        val res = api.createNutritionLog(
+                            idempotencyKey = idemKey,
                             request = meal
-                        ).isSuccessful
+                        )
+                        if (res.isSuccessful && res.body()?.data != null) {
+                            syncedMealIndices.add(idx)
+                            val dto = res.body()!!.data!!
+                            awardedXp += dto.xpAwarded
+                            dto.gamification?.let { gam ->
+                                session.userXp = gam.xp
+                                session.userLevel = gam.level
+                                session.userStreak = gam.currentStreak
+                            }
+                        } else {
+                            okAll = false
+                        }
                     }
+                    okAll
                 }
             } catch (_: Exception) {
                 false
@@ -355,9 +426,10 @@ class LogMealModalActivity : AppCompatActivity() {
 
             if (allSucceeded) {
                 setResult(RESULT_OK)
+                val xpSuffix = if (awardedXp > 0) " (+${awardedXp} XP)" else ""
                 Toast.makeText(
                     this@LogMealModalActivity,
-                    "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!",
+                    "✓ Đã ghi nhận ${selectedMeals.size} món ăn vào nhật ký dinh dưỡng!$xpSuffix",
                     Toast.LENGTH_SHORT
                 ).show()
                 finish()
@@ -365,7 +437,7 @@ class LogMealModalActivity : AppCompatActivity() {
                 binding.btnConfirmAddMeal.isEnabled = true
                 Toast.makeText(
                     this@LogMealModalActivity,
-                    "Không thể lưu món ăn lên máy chủ. Vui lòng thử lại.",
+                    "Không thể lưu đầy đủ món ăn lên máy chủ. Vui lòng thử lại.",
                     Toast.LENGTH_LONG
                 ).show()
             }

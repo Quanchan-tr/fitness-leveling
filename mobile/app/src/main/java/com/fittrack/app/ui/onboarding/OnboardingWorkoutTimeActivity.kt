@@ -21,6 +21,9 @@ class OnboardingWorkoutTimeActivity : AppCompatActivity() {
             binding.cardTime40m, binding.cardTime60m, binding.cardTime80m, binding.btnContinue
         )
 
+        val session = com.fittrack.app.data.session.SessionManager.getInstance(this)
+        selectedMinutes = session.obWorkoutTime
+
         val timeOptions = listOf(
             binding.cardTime40m to 40,
             binding.cardTime60m to 60,
@@ -28,14 +31,8 @@ class OnboardingWorkoutTimeActivity : AppCompatActivity() {
         )
 
         fun updateUI() {
-            val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-            val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
             timeOptions.forEach { (view, mins) ->
-                view.background = if (mins == selectedMinutes) activeBg else defaultBg
-                view.setTextColor(
-                    ContextCompat.getColor(this, if (mins == selectedMinutes) R.color.white else R.color.text_primary)
-                )
+                OnboardingStyleHelper.applySelectableCardStyle(view, mins == selectedMinutes)
             }
         }
 

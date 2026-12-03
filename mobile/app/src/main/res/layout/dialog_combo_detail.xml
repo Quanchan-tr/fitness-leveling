@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_modal_card_white"
@@ -12,7 +13,8 @@
         android:id="@+id/tv_dialog_combo_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🍗 Combo Tăng Cơ Chuẩn"
+        android:text=""
+        tools:text="Combo Tăng Cơ Chuẩn"
         android:textColor="@color/text_dark"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -34,7 +36,8 @@
         android:background="@drawable/bg_tag_chip"
         android:lineSpacingExtra="4dp"
         android:padding="12dp"
-        android:text="• 200g Ức gà áp chảo\n• 150g Cơm gạo lứt\n• 100g Bông cải xanh"
+        android:text=""
+        tools:text="• 200g Ức gà áp chảo\n• 150g Cơm gạo lứt"
         android:textColor="@color/text_dark"
         android:textSize="12.5sp" />
 
@@ -47,7 +50,8 @@
         android:background="@drawable/bg_card_selectable"
         android:gravity="center"
         android:padding="12dp"
-        android:text="⚡ 520 kcal  •  🍗 48g Đạm  •  🍚 55g Carb  •  🥑 12g Béo"
+        android:text=""
+        tools:text="520 kcal • 48g Đạm • 55g Carb • 12g Béo"
         android:textColor="@color/primary"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -108,6 +112,21 @@
             android:focusable="true"
             android:gravity="center"
             android:text="Tối"
+            android:textColor="@color/subtab_pill_inactive_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/chip_combo_snack"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_subtab_pill_inactive"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Bữa phụ"
             android:textColor="@color/subtab_pill_inactive_text"
             android:textSize="12sp"
             android:textStyle="bold" />

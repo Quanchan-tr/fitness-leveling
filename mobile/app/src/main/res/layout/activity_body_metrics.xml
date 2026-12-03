@@ -99,17 +99,26 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Scrollable Body Metrics Content -->
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/scroll_body_metrics"
+    <!-- Scrollable Body Metrics + Nutrition Container -->
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipe_refresh_metrics"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        android:scrollbars="none"
         app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layout_sub_tabs">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/scroll_body_metrics"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -276,7 +285,7 @@
                         android:id="@+id/btn_toggle_chart_view"
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
-                        android:background="@drawable/bg_tag_chip"
+                        android:background="@drawable/bg_primary_button"
                         android:clickable="true"
                         android:drawablePadding="5dp"
                         android:focusable="true"
@@ -284,11 +293,11 @@
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
                         android:text="Xem % Mỡ"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/white"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         app:drawableStartCompat="@drawable/ic_swap"
-                        app:drawableTint="@color/primary" />
+                        app:drawableTint="@color/white" />
                 </LinearLayout>
 
                 <!-- Real Weight Trend Chart View -->
@@ -299,15 +308,16 @@
                     android:layout_marginTop="12dp" />
 
                 <TextView
+                    android:id="@+id/tv_trend_chart_desc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="@string/metric_trend_chart_desc"
+                    android:text=""
                     android:textColor="@color/text_slate"
                     android:textSize="11sp" />
             </LinearLayout>
 
-            <!-- Card: Circumference Stats -->
+            <!-- Card: Circumference Stats (Empty state + manual local entry until B1 approved) -->
             <LinearLayout
                 android:id="@+id/card_circumference_stats"
                 android:layout_width="match_parent"
@@ -318,143 +328,124 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/metrics_circumference_title"
+                        android:textColor="@color/text_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/btn_edit_circumferences"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <TextView
+                        android:id="@+id/btn_edit_circumferences"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_subtab_pill_active"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:text="Nhập số đo vòng"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/metrics_circumference_title"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <!-- Row 0: Chest -->
-                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/tv_circumference_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_tag_chip"
+                    android:padding="12dp"
+                    android:text="Chưa có số đo vòng cơ thể. Nhấn &quot;Nhập số đo vòng&quot; để cập nhật vòng ngực, eo, tay và đùi."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/ll_circumference_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_circ_chest"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/metrics_chest_val"
+                        android:text="Ngực: --"
                         android:textColor="@color/text_dark"
-                        android:textSize="13sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:textSize="13sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@color/divider" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_circ_waist"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/metrics_chest_diff"
-                        android:textColor="@color/live_green"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/divider" />
-
-                <!-- Row 1: Waist -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metrics_waist_val"
+                        android:text="Eo: --"
                         android:textColor="@color/text_dark"
-                        android:textSize="13sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:textSize="13sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@color/divider" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_circ_arm"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/metrics_waist_diff"
-                        android:textColor="@color/live_green"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/divider" />
-
-                <!-- Row 2: Arm -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metrics_arm_val"
+                        android:text="Bắp tay: --"
                         android:textColor="@color/text_dark"
-                        android:textSize="13sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:textSize="13sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@color/divider" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_circ_thigh"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/metrics_arm_diff"
-                        android:textColor="@color/live_green"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:background="@color/divider" />
-
-                <!-- Row 3: Thigh -->
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metrics_thigh_val"
+                        android:text="Đùi: --"
                         android:textColor="@color/text_dark"
-                        android:textSize="13sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:textSize="13sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_circ_note"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/metrics_thigh_diff"
-                        android:textColor="@color/live_green"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                        android:layout_marginTop="8dp"
+                        android:text=""
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Card: Measurement History -->
@@ -483,59 +474,18 @@
                     android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
-                <!-- Hist 0 -->
-                <LinearLayout
-                    android:id="@+id/item_metric_history_1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metrics_history_1_date"
-                        android:textColor="@color/text_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/metrics_history_1_val"
-                        android:textColor="@color/text_slate"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Hist 1 -->
-                <LinearLayout
-                    android:id="@+id/item_metric_history_2"
+                <TextView
+                    android:id="@+id/tv_metric_history_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_tag_chip"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metrics_history_2_date"
-                        android:textColor="@color/text_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/metrics_history_2_val"
-                        android:textColor="@color/text_slate"
-                        android:textSize="11sp" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:padding="14dp"
+                    android:text="Chưa có lịch sử số đo. Hãy nhấn &quot;+ Ghi nhận chỉ số&quot; để thêm số đo đầu tiên."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
         </LinearLayout>
@@ -544,15 +494,11 @@
     <!-- Scrollable Nutrition Content (Toggled seamlessly inside tab) -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_nutrition"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:fillViewport="true"
         android:scrollbars="none"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layout_sub_tabs">
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -576,82 +522,101 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/nutrition_target_calories_title"
-                    android:textColor="@color/text_slate_light"
-                    android:textSize="11sp"
+                    android:text="Mục tiêu calo &amp; dinh dưỡng"
+                    android:textColor="@color/text_dark"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_calorie_goal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/nutrition_target_calories_val"
-                    android:textColor="@color/primary"
+                    android:layout_marginTop="4dp"
+                    android:text="0 / 0 kcal (0%)"
+                    android:textColor="#FF6D00"
                     android:textSize="22sp"
                     android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pb_calorie"
+                    style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="9dp"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/bg_progress_bar_custom"
+                    android:progressTint="#FF6D00" />
 
                 <!-- Macros Breakdown -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="vertical">
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
                     <TextView
                         android:id="@+id/tv_protein_macro"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/nutrition_macro_protein"
+                        android:text="Đạm: 0 / 0 g (0%)"
                         android:textColor="@color/text_dark"
-                        android:textSize="11sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <ProgressBar
                         android:id="@+id/pb_protein"
                         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="6dp"
-                        android:layout_marginTop="4dp"
-                        android:max="160"
-                        android:progress="135"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="5dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
                         android:progressTint="@color/primary" />
 
                     <TextView
                         android:id="@+id/tv_carb_macro"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/nutrition_macro_carb"
+                        android:layout_marginTop="10dp"
+                        android:text="Tinh bột: 0 / 0 g (0%)"
                         android:textColor="@color/text_dark"
-                        android:textSize="11sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <ProgressBar
                         android:id="@+id/pb_carb"
                         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="6dp"
-                        android:layout_marginTop="4dp"
-                        android:max="240"
-                        android:progress="180"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="5dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
                         android:progressTint="@color/primary_blue" />
 
                     <TextView
                         android:id="@+id/tv_fat_macro"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/nutrition_macro_fat"
+                        android:layout_marginTop="10dp"
+                        android:text="Chất béo: 0 / 0 g (0%)"
                         android:textColor="@color/text_dark"
-                        android:textSize="11sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <ProgressBar
                         android:id="@+id/pb_fat"
                         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="6dp"
-                        android:layout_marginTop="4dp"
-                        android:max="65"
-                        android:progress="48"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="5dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/bg_progress_bar_custom"
                         android:progressTint="@color/warning" />
                 </LinearLayout>
 
@@ -710,189 +675,262 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🍽 BỮA ĂN ĐÃ NẠP HÔM NAY"
+                    android:text="Bữa ăn đã nạp"
                     android:textColor="@color/text_dark"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <!-- Container: Breakfast -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="BỮA SÁNG"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
+                <!-- Long-press Multi-select Delete Bar for Meal Logs -->
                 <LinearLayout
-                    android:id="@+id/ll_container_breakfast"
+                    android:id="@+id/layout_meal_delete_bar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="8dp"
+                    android:visibility="gone">
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/item_meal_breakfast_1"
+                    <TextView
+                        android:id="@+id/tv_meal_delete_count"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Đã chọn 0 món"
+                        android:textColor="@color/text_dark"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_meal_delete_cancel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="6dp"
+                        android:text="Hủy"
+                        android:textColor="@color/text_slate"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_meal_delete_confirm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_subtab_pill_active"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="5dp"
+                        android:text="Xóa món"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Container: Breakfast -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Bữa sáng"
+                            android:textColor="@color/text_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_add_breakfast"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="4dp"
+                            android:text="+ Thêm món"
+                            android:textColor="@color/white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_container_breakfast"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_card_selectable"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:id="@+id/tv_breakfast_name"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="Trứng luộc 2 quả + Bánh mì đen"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toStartOf="@+id/tv_breakfast_macro"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_breakfast_macro"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="310 kcal • 18g P"
-                            android:textColor="@color/primary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                        android:orientation="vertical" />
                 </LinearLayout>
 
                 <!-- Container: Lunch -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="BỮA TRƯA"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <LinearLayout
-                    android:id="@+id/ll_container_lunch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/item_meal_lunch_1"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Bữa trưa"
+                            android:textColor="@color/text_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_add_lunch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="4dp"
+                            android:text="+ Thêm món"
+                            android:textColor="@color/white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_container_lunch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_card_selectable"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:id="@+id/tv_lunch_name"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="Ức gà 200g + Cơm gạo lứt 150g"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toStartOf="@+id/tv_lunch_macro"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_lunch_macro"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="520 kcal • 48g P"
-                            android:textColor="@color/primary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                        android:orientation="vertical" />
                 </LinearLayout>
 
                 <!-- Container: Dinner -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="BỮA TỐI"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <LinearLayout
-                    android:id="@+id/ll_container_dinner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:id="@+id/item_meal_dinner_1"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Bữa tối"
+                            android:textColor="@color/text_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_add_dinner"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="4dp"
+                            android:text="+ Thêm món"
+                            android:textColor="@color/white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_container_dinner"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_card_selectable"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:padding="10dp">
-
-                        <TextView
-                            android:id="@+id/tv_dinner_name"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="Cá hồi áp chảo 150g + Khoai lang luộc"
-                            android:textColor="@color/text_dark"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toStartOf="@+id/tv_dinner_macro"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <TextView
-                            android:id="@+id/tv_dinner_macro"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="460 kcal • 38g P"
-                            android:textColor="@color/primary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                        android:orientation="vertical" />
                 </LinearLayout>
 
                 <!-- Container: Snack -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="BỮA PHỤ"
-                    android:textColor="@color/text_muted"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <LinearLayout
-                    android:id="@+id/ll_container_snack"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Bữa phụ"
+                            android:textColor="@color/text_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_add_snack"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="10dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="4dp"
+                            android:text="+ Thêm món"
+                            android:textColor="@color/white"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/ll_container_snack"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
 
             </LinearLayout>
 
-            <!-- Card: Preset Combos -->
+            <!-- Card: User Food Combos (Thư mục món ăn) -->
             <LinearLayout
                 android:id="@+id/card_preset_combos"
                 android:layout_width="match_parent"
@@ -906,10 +944,62 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/nutrition_combos_preset_title"
+                    android:text="Thư mục món ăn"
                     android:textColor="@color/text_dark"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
+
+                <!-- Long-press Multi-select Delete Bar for Combos -->
+                <LinearLayout
+                    android:id="@+id/layout_combo_delete_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card_selectable"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="8dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_combo_delete_count"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Đã chọn 0 combo"
+                        android:textColor="@color/text_dark"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_combo_delete_cancel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="6dp"
+                        android:text="Hủy"
+                        android:textColor="@color/text_slate"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_combo_delete_confirm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_subtab_pill_active"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="5dp"
+                        android:text="Xóa combo"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/ll_saved_combos_container"
@@ -919,43 +1009,16 @@
                     android:orientation="vertical" />
 
                 <TextView
-                    android:id="@+id/btn_combo_1"
+                    android:id="@+id/tv_combos_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/bg_tag_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="10dp"
-                    android:text="@string/nutrition_combo_1"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btn_combo_2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="10dp"
-                    android:text="@string/nutrition_combo_2"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btn_combo_3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:padding="10dp"
-                    android:text="@string/nutrition_combo_3"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11sp" />
+                    android:padding="12dp"
+                    android:text="Chưa có combo nào. Nhấn &quot;Tạo combo món ăn&quot; để thêm combo đầu tiên."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:visibility="visible" />
             </LinearLayout>
 
             <!-- Card: Nutrition Calories History -->
@@ -979,9 +1042,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="📜 LỊCH SỬ CALO NẠP VÀO"
+                        android:text="Lịch sử calo nạp vào"
                         android:textColor="@color/text_dark"
-                        android:textSize="13sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -989,13 +1052,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_outline_button"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:paddingStart="10dp"
-                        android:paddingTop="4dp"
+                        android:paddingTop="5dp"
                         android:paddingEnd="10dp"
-                        android:paddingBottom="4dp"
-                        android:text="Chi tiết 🔍"
+                        android:paddingBottom="5dp"
+                        android:text="Chi tiết"
                         android:textColor="@color/primary"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -1009,6 +1074,8 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- Bottom Navigation Bar -->
     <include

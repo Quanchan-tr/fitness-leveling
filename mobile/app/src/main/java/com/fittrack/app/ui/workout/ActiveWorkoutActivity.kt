@@ -4,33 +4,33 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.fittrack.app.R
+import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityActiveWorkoutBinding
 import com.fittrack.app.ui.modal.AiCalibrationModalActivity
 import com.fittrack.app.ui.modal.WorkoutSummaryModalActivity
+import com.fittrack.app.util.FitTrackDialogHelper
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.RestAlarmPlayer
 import com.fittrack.app.util.WindowInsetsHelper
+import com.fittrack.app.util.WorkoutExerciseHelper
 import com.fittrack.app.util.loadUrl
-import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
 
 data class ActiveWorkoutSet(
     var setNum: Int,
-    var weightKg: Float,
-    var reps: Int,
+    var weightKg: Float? = null,
+    var reps: Int? = null,
     var isCompleted: Boolean = false,
     var exerciseId: String? = null
 )
@@ -41,7 +41,8 @@ data class ActiveExerciseItem(
     val imageUrl: String,
     val steps: List<String>,
     val defaultSets: List<ActiveWorkoutSet>,
-    val exerciseId: String? = null
+    val exerciseId: String? = null,
+    val equipment: String = ""
 )
 
 class ActiveWorkoutActivity : AppCompatActivity() {
@@ -52,88 +53,15 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     private var restTimeSeconds: Int = 60
     private var restTimer: CountDownTimer? = null
     private var isTimerRunning: Boolean = false
+    private var isTimerPaused: Boolean = false
+    private var isBetweenExerciseRestMode: Boolean = false
+    private var remainingRestMs: Long = 0L
+    private var totalRestRunMs: Long = 0L
     private val sessionStartMs: Long = System.currentTimeMillis()
 
     private var currentExerciseIndex = 0
-    private var workoutExercises = mutableListOf(
-        ActiveExerciseItem(
-            name = "Nằm đẩy tạ đòn",
-            target = "Cơ ngực (Ngực giữa)",
-            imageUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp",
-            steps = listOf(
-                "Nằm phẳng trên ghế tập, hai chân đặt chắc chắn trên sàn, mắt nhìn thẳng lên thanh đòn.",
-                "Cầm thanh đòn rộng hơn vai một chút, nhấc tạ ra khỏi giá và giữ thăng bằng trên ngực.",
-                "Hít sâu, từ từ hạ thanh đòn có kiểm soát xuống chạm nhẹ vào phần giữa ngực.",
-                "Thở ra dứt khoát, dùng lực cơ ngực đẩy thanh đòn về vị trí ban đầu và siết chặt cơ ở đỉnh."
-            ),
-            defaultSets = listOf(
-                ActiveWorkoutSet(1, 60.0f, 10, false),
-                ActiveWorkoutSet(2, 65.0f, 10, false),
-                ActiveWorkoutSet(3, 70.0f, 8, false),
-                ActiveWorkoutSet(4, 75.0f, 6, false)
-            )
-        ),
-        ActiveExerciseItem(
-            name = "Đẩy ngực trên với tạ đơn",
-            target = "Cơ ngực trên & Vai trước",
-            imageUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0314-ns0SIbU.webp",
-            steps = listOf(
-                "Chỉnh ghế dốc góc 30-45 độ, hai tay cầm tạ đơn đặt trên đùi rồi dùng gối trợ lực hất lên ngang vai.",
-                "Ưỡn ngực, mở rộng lồng ngực và hạ tạ có kiểm soát sao cho cẳng tay luôn vuông góc sàn.",
-                "Thở ra và đẩy hai quả tạ hướng lên theo hình vòng cung nhẹ, tránh chạm tạ vào nhau."
-            ),
-            defaultSets = listOf(
-                ActiveWorkoutSet(1, 20.0f, 12, false),
-                ActiveWorkoutSet(2, 22.5f, 10, false),
-                ActiveWorkoutSet(3, 24.0f, 8, false)
-            )
-        ),
-        ActiveExerciseItem(
-            name = "Ép ngực cáp",
-            target = "Cơ ngực trong & viền ngực",
-            imageUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/1262-w4dLzSx.webp",
-            steps = listOf(
-                "Đứng giữa giàn cáp kép, hai tay nắm tay cầm, một chân bước lên trước để tạo thế đứng vững.",
-                "Hơi khuỵu khuỷu tay cố định, thở ra và ép hai cánh tay về phía trước ngực như đang ôm thân cây.",
-                "Giữ điểm ép căng nhất 1 giây, hít vào rồi từ từ mở rộng cánh tay về lại vị trí bắt đầu."
-            ),
-            defaultSets = listOf(
-                ActiveWorkoutSet(1, 15.0f, 12, false),
-                ActiveWorkoutSet(2, 17.5f, 12, false),
-                ActiveWorkoutSet(3, 20.0f, 10, false)
-            )
-        ),
-        ActiveExerciseItem(
-            name = "Kéo cáp tay sau",
-            target = "Cơ tay sau (Triceps)",
-            imageUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0172-1PK5Uo3.webp",
-            steps = listOf(
-                "Đứng thẳng trước máy kéo cáp, hai tay nắm tay cầm ngang ngực, ép chặt khuỷu tay vào sát hai bên mạn sườn.",
-                "Thở ra, ghì cánh tay duỗi thẳng xuống phía dưới cho đến khi cơ tay sau căng hết cỡ.",
-                "Hít vào và từ từ đưa cẳng tay nâng lên góc 90 độ mà không di chuyển khuỷu tay."
-            ),
-            defaultSets = listOf(
-                ActiveWorkoutSet(1, 25.0f, 12, false),
-                ActiveWorkoutSet(2, 30.0f, 10, false),
-                ActiveWorkoutSet(3, 30.0f, 10, false)
-            )
-        ),
-        ActiveExerciseItem(
-            name = "Xà kép tay sau & ngực dưới",
-            target = "Ngực dưới & Tay sau",
-            imageUrl = "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0009-PAgTVaK.webp",
-            steps = listOf(
-                "Nhảy lên thanh xà kép, duỗi thẳng tay, siết cơ bụng và hơi nghiêng phần thân trên về phía trước.",
-                "Hít sâu, từ từ gập khuỷu tay hạ thấp người xuống cho đến khi cánh tay đạt góc 90 độ.",
-                "Thở ra, dồn lực ngực dưới và tay sau đẩy mạnh toàn bộ cơ thể trở lại vị trí ban đầu."
-            ),
-            defaultSets = listOf(
-                ActiveWorkoutSet(1, 0.0f, 12, false),
-                ActiveWorkoutSet(2, 0.0f, 10, false),
-                ActiveWorkoutSet(3, 0.0f, 8, false)
-            )
-        )
-    )
+    private var currentRoutineId: String? = null
+    private var workoutExercises = mutableListOf<ActiveExerciseItem>()
 
     private val completedSetsHistory = mutableListOf<ActiveWorkoutSet>()
     private val setsList = mutableListOf<ActiveWorkoutSet>()
@@ -164,30 +92,50 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         // Mark active workout session
         session.isWorkoutActive = true
         val routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
-        val routineTitle = intent.getStringExtra("ROUTINE_TITLE") ?: "Buổi tập: Ngực & Tay sau"
+        currentRoutineId = routineId.takeIf { it.isNotBlank() }
+        val routineTitle = intent.getStringExtra("ROUTINE_TITLE") ?: "Buổi tập hôm nay"
         session.activeWorkoutName = routineTitle
 
-        // Load custom exercises from routine if saved in SessionManager
-        val savedRoutineExercises = if (routineId.isNotBlank()) session.getRoutineExercises(routineId) else emptyList()
+        // Load real exercises from routine cache or server routine data
+        val savedRoutineExercises = if (routineId.isNotBlank()) {
+            session.getRoutineExercises(routineId).ifEmpty {
+                session.getUserRoutinesList()
+                    .find { it.id == routineId }
+                    ?.let { extractRoutineExercises(it.routineData) }
+                    .orEmpty()
+            }
+        } else {
+            emptyList()
+        }
         if (savedRoutineExercises.isNotEmpty()) {
             workoutExercises = savedRoutineExercises.map { ex ->
                 val sets = if (ex.sets.isNotEmpty()) {
-                    ex.sets.mapIndexed { idx, s -> ActiveWorkoutSet(idx + 1, s.weightKg, s.reps, false, ex.exerciseId) }
+                    ex.sets.mapIndexed { idx, s ->
+                        ActiveWorkoutSet(idx + 1, s.weightKg, s.reps, false, ex.exerciseId)
+                    }
                 } else {
                     (1..ex.setsCount.coerceAtLeast(1)).map { idx ->
-                        ActiveWorkoutSet(idx, ex.weightKg, ex.reps, false, ex.exerciseId)
+                        ActiveWorkoutSet(
+                            idx,
+                            ex.weightKg.takeIf { it > 0f },
+                            ex.reps.takeIf { it > 0 },
+                            false,
+                            ex.exerciseId
+                        )
                     }
                 }
                 ActiveExerciseItem(
                     name = ex.name,
-                    target = ex.targetMuscle,
-                    imageUrl = ex.gifUrl ?: "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp",
+                    target = ex.targetMuscle.ifBlank { "Cơ bắp toàn thân" },
+                    imageUrl = ex.gifUrl?.takeIf { it.isNotBlank() }
+                        ?: session.getCustomExerciseMediaPath(ex.exerciseId).orEmpty(),
                     steps = if (ex.instructions.isNotEmpty()) ex.instructions else listOf(
                         "Thực hiện bài tập với tư thế chuẩn, giữ vững trọng tâm cơ thể.",
                         "Hít thở đều đặn và kiểm soát chuyển động cơ bắp suốt hiệp tập."
                     ),
                     defaultSets = sets,
-                    exerciseId = ex.exerciseId
+                    exerciseId = ex.exerciseId,
+                    equipment = ex.equipment
                 )
             }.toMutableList()
         }
@@ -197,7 +145,10 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         if (!customName.isNullOrBlank()) {
             val customExId = intent.getStringExtra("EXERCISE_ID")
             val customTarget = intent.getStringExtra("EXERCISE_TARGET") ?: "Cơ bắp toàn thân"
-            val customImg = intent.getStringExtra("EXERCISE_IMAGE") ?: "https://raw.githubusercontent.com/Quanchan-tr/fitness-leveling/main/media/exercises/0025-EIeI8Vf.webp"
+            val customEquipment = intent.getStringExtra("EXERCISE_EQUIPMENT").orEmpty()
+            val customImg = intent.getStringExtra("EXERCISE_IMAGE").orEmpty().ifBlank {
+                customExId?.let { session.getCustomExerciseMediaPath(it) }.orEmpty()
+            }
             val customSteps = intent.getStringArrayListExtra("EXERCISE_STEPS") ?: arrayListOf()
             val singleItem = ActiveExerciseItem(
                 name = customName,
@@ -208,17 +159,17 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                     "Hít thở đều đặn và kiểm soát chuyển động cơ bắp suốt hiệp tập."
                 ),
                 defaultSets = listOf(
-                    ActiveWorkoutSet(1, 0f, 12, false, customExId),
-                    ActiveWorkoutSet(2, 0f, 10, false, customExId),
-                    ActiveWorkoutSet(3, 0f, 8, false, customExId)
+                    ActiveWorkoutSet(1, null, null, false, customExId)
                 ),
-                exerciseId = customExId
+                exerciseId = customExId,
+                equipment = customEquipment
             )
             workoutExercises = mutableListOf(singleItem)
             session.activeWorkoutName = customName
         }
 
         if (workoutExercises.isEmpty()) {
+            session.isWorkoutActive = false
             Toast.makeText(this, "Chưa có bài tập nào trong buổi tập này.", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -234,8 +185,8 @@ class ActiveWorkoutActivity : AppCompatActivity() {
 
         binding.btnAddSet.setOnClickListener {
             val last = setsList.lastOrNull()
-            val nextWeight = last?.weightKg ?: 60f
-            val nextReps = last?.reps ?: 10
+            val nextWeight = last?.weightKg
+            val nextReps = last?.reps
             val exId = workoutExercises.getOrNull(currentExerciseIndex)?.exerciseId
             setsList.add(ActiveWorkoutSet(setsList.size + 1, nextWeight, nextReps, false, exId))
             renderSets()
@@ -291,40 +242,39 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             } else {
                 "Bạn chưa đánh dấu hoàn thành hiệp tập nào. Bạn có chắc muốn hoàn thành buổi tập không?"
             }
-            AlertDialog.Builder(this)
-                .setTitle("Chưa ghi nhận hiệp tập")
-                .setMessage(message)
-                .setPositiveButton("Tiếp tục chuyển") { _, _ ->
-                    proceedToNextOrFinish()
-                }
-                .setNegativeButton("Ở lại tập tiếp", null)
-                .show()
+            FitTrackDialogHelper.showConfirmDialog(
+                context = this,
+                title = "Chưa ghi nhận hiệp tập",
+                message = message,
+                positiveText = "Tiếp tục chuyển",
+                negativeText = "Ở lại tập tiếp"
+            ) {
+                proceedToNextOrFinish()
+            }
         } else {
             proceedToNextOrFinish()
         }
     }
 
     private fun proceedToNextOrFinish() {
-        // Collect completed sets for summary
         completedSetsHistory.addAll(setsList.filter { it.isCompleted })
 
         if (currentExerciseIndex < workoutExercises.size - 1) {
-            stopRestTimer()
             loadExercise(currentExerciseIndex + 1)
-            Toast.makeText(this, "Đã chuyển sang: ${workoutExercises[currentExerciseIndex].name}", Toast.LENGTH_SHORT).show()
+            startRestTimer(session.defaultBetweenExerciseRestSeconds, isTransition = true)
         } else {
             finishWorkout()
         }
     }
 
     private fun setupTimer() {
-        updateTimerDisplay(restTimeSeconds)
-        binding.pbRestCountdown.progress = 0
+        isBetweenExerciseRestMode = false
+        updateTimerUiIdle()
 
         MotionHelper.attachPressScale(
-            binding.btnRestMinus15,
-            binding.btnRestPlus15,
+            binding.btnEditRestDuration,
             binding.btnTriggerRest,
+            binding.btnSkipRest,
             binding.btnStopRestAlarm,
             binding.btnExtendRest30,
             binding.btnNextExercise
@@ -334,21 +284,28 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             showRestDurationPicker()
         }
 
-        binding.btnRestMinus15.setOnClickListener {
-            adjustRestSeconds(-15)
-        }
-
-        binding.btnRestPlus15.setOnClickListener {
-            adjustRestSeconds(15)
+        binding.btnEditRestDuration.setOnClickListener {
+            showRestDurationPicker()
         }
 
         binding.btnTriggerRest.setOnClickListener {
             dismissRestAlarmBanner()
-            if (isTimerRunning) {
-                stopRestTimer()
-            } else {
-                startRestTimer(restTimeSeconds)
+            when {
+                isTimerRunning -> pauseRestTimer()
+                isTimerPaused && remainingRestMs > 0L -> resumeRestTimer()
+                else -> {
+                    val durationSec = if (isBetweenExerciseRestMode) {
+                        session.defaultBetweenExerciseRestSeconds
+                    } else {
+                        restTimeSeconds
+                    }
+                    startRestTimer(durationSec, isTransition = isBetweenExerciseRestMode)
+                }
             }
+        }
+
+        binding.btnSkipRest.setOnClickListener {
+            stopRestTimer()
         }
 
         binding.btnStopRestAlarm.setOnClickListener {
@@ -357,34 +314,44 @@ class ActiveWorkoutActivity : AppCompatActivity() {
 
         binding.btnExtendRest30.setOnClickListener {
             dismissRestAlarmBanner()
-            startRestTimer(30)
+            startRestTimer(30, isTransition = isBetweenExerciseRestMode)
         }
     }
 
-    private fun adjustRestSeconds(delta: Int) {
-        dismissRestAlarmBanner()
-        restTimeSeconds = (restTimeSeconds + delta).coerceIn(15, 300)
-        if (isTimerRunning) {
-            startRestTimer(restTimeSeconds)
-        } else {
-            updateTimerDisplay(restTimeSeconds)
-        }
+    private fun updateTimerUiIdle() {
+        binding.tvRestModeLabel.text = if (isBetweenExerciseRestMode) "Nghỉ chuyển bài" else "Nghỉ giữa hiệp"
+        val idleSec = if (isBetweenExerciseRestMode) session.defaultBetweenExerciseRestSeconds else restTimeSeconds
+        updateTimerDisplay(idleSec)
+        binding.pbRestCountdown.progress = 0
+        binding.btnTriggerRest.text = "Bắt đầu nghỉ"
+        binding.btnSkipRest.isEnabled = false
+        binding.btnSkipRest.alpha = 0.5f
     }
 
     private fun showRestDurationPicker() {
-        val options = arrayOf("30 giây", "60 giây (Mặc định)", "90 giây", "120 giây (2 phút)", "180 giây (3 phút)")
-        val seconds = arrayOf(30, 60, 90, 120, 180)
+        val secondsList = listOf(15, 30, 45, 60, 90, 120, 150, 180)
+        val labels = secondsList.map { sec ->
+            if (sec >= 60 && sec % 60 == 0) "$sec giây (${sec / 60} phút)" else "$sec giây"
+        }
+        val currentSec = if (isBetweenExerciseRestMode) session.defaultBetweenExerciseRestSeconds else restTimeSeconds
+        val title = if (isBetweenExerciseRestMode) "Thời gian nghỉ chuyển bài" else "Thời gian nghỉ giữa hiệp"
 
-        AlertDialog.Builder(this)
-            .setTitle("Chọn thời gian nghỉ giữa hiệp")
-            .setItems(options) { _, which ->
-                restTimeSeconds = seconds[which]
-                stopRestTimer()
-                updateTimerDisplay(restTimeSeconds)
-                Snackbar.make(binding.root, "Đã chỉnh thời gian nghỉ: ${options[which]}", Snackbar.LENGTH_SHORT).show()
+        FitTrackDialogHelper.showSingleChoiceDialog(
+            context = this,
+            title = title,
+            items = labels,
+            selectedIndex = secondsList.indexOf(currentSec),
+            closeText = "Đóng"
+        ) { which ->
+            val picked = secondsList[which]
+            if (isBetweenExerciseRestMode) {
+                session.defaultBetweenExerciseRestSeconds = picked
+            } else {
+                restTimeSeconds = picked
+                session.defaultRestSeconds = picked
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+            stopRestTimer()
+        }
     }
 
     private fun updateTimerDisplay(totalSeconds: Int) {
@@ -393,27 +360,61 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         binding.tvRestTimer.text = String.format(java.util.Locale.US, "%02d:%02d", m, s)
     }
 
-    private fun startRestTimer(seconds: Int) {
-        stopRestTimer()
+    private fun startRestTimer(seconds: Int, isTransition: Boolean = false) {
+        restTimer?.cancel()
+        restTimer = null
         dismissRestAlarmBanner()
+        isBetweenExerciseRestMode = isTransition
         isTimerRunning = true
-        binding.btnTriggerRest.text = "Dừng nghỉ"
-        val totalMs = (seconds * 1000L).coerceAtLeast(1000L)
-        binding.pbRestCountdown.progress = 1000
+        isTimerPaused = false
+        binding.tvRestModeLabel.text = if (isTransition) "Nghỉ chuyển bài" else "Nghỉ giữa hiệp"
+        binding.btnTriggerRest.text = "Tạm dừng"
+        binding.btnSkipRest.isEnabled = true
+        binding.btnSkipRest.alpha = 1f
 
-        restTimer = object : CountDownTimer(totalMs, 250) {
+        val totalMs = (seconds * 1000L).coerceAtLeast(1000L)
+        totalRestRunMs = totalMs
+        remainingRestMs = totalMs
+        binding.pbRestCountdown.progress = 1000
+        runCountDown(totalMs)
+    }
+
+    private fun pauseRestTimer() {
+        restTimer?.cancel()
+        restTimer = null
+        isTimerRunning = false
+        isTimerPaused = true
+        binding.btnTriggerRest.text = "Tiếp tục"
+        binding.btnSkipRest.isEnabled = true
+        binding.btnSkipRest.alpha = 1f
+    }
+
+    private fun resumeRestTimer() {
+        val resumeMs = remainingRestMs.coerceAtLeast(1000L)
+        isTimerRunning = true
+        isTimerPaused = false
+        binding.btnTriggerRest.text = "Tạm dừng"
+        binding.btnSkipRest.isEnabled = true
+        binding.btnSkipRest.alpha = 1f
+        runCountDown(resumeMs)
+    }
+
+    private fun runCountDown(millisToRun: Long) {
+        val denominator = totalRestRunMs.coerceAtLeast(millisToRun).toFloat()
+        restTimer = object : CountDownTimer(millisToRun, 250) {
             override fun onTick(millisUntilFinished: Long) {
+                remainingRestMs = millisUntilFinished
                 val secLeft = ((millisUntilFinished + 999) / 1000).toInt()
                 updateTimerDisplay(secLeft)
-                val progress = ((millisUntilFinished.toFloat() / totalMs) * 1000f).toInt().coerceIn(0, 1000)
+                val progress = ((millisUntilFinished.toFloat() / denominator) * 1000f).toInt().coerceIn(0, 1000)
                 binding.pbRestCountdown.progress = progress
             }
 
             override fun onFinish() {
                 isTimerRunning = false
-                binding.pbRestCountdown.progress = 0
-                updateTimerDisplay(restTimeSeconds)
-                binding.btnTriggerRest.text = "Bắt đầu nghỉ"
+                isTimerPaused = false
+                remainingRestMs = 0L
+                updateTimerUiIdle()
                 showRestAlarmBanner()
                 RestAlarmPlayer.startAlarm(this@ActiveWorkoutActivity) {
                     runOnUiThread { dismissRestAlarmBanner() }
@@ -440,18 +441,24 @@ class ActiveWorkoutActivity : AppCompatActivity() {
         restTimer?.cancel()
         restTimer = null
         isTimerRunning = false
+        isTimerPaused = false
+        remainingRestMs = 0L
         dismissRestAlarmBanner()
-        binding.pbRestCountdown.progress = 0
-        binding.btnTriggerRest.text = "Bắt đầu nghỉ"
-        updateTimerDisplay(restTimeSeconds)
+        updateTimerUiIdle()
     }
 
     private fun renderSets() {
         binding.llSetsContainer.removeAllViews()
+        val currentEx = workoutExercises.getOrNull(currentExerciseIndex)
+        val isBodyweight = WorkoutExerciseHelper.isBodyweightExercise(currentEx?.equipment, currentEx?.name)
+        binding.tvColHeaderKg.visibility = if (isBodyweight) View.GONE else View.VISIBLE
+
         val padV = WindowInsetsHelper.dpToPx(this, 10f)
         val padH = WindowInsetsHelper.dpToPx(this, 8f)
         val rowMarginTop = WindowInsetsHelper.dpToPx(this, 8f)
         val setColWidth = WindowInsetsHelper.dpToPx(this, 44f)
+        val doneBtnWidth = WindowInsetsHelper.dpToPx(this, 82f)
+        val doneBtnHeight = WindowInsetsHelper.dpToPx(this, 36f)
         val checkSize = WindowInsetsHelper.dpToPx(this, 42f)
 
         setsList.forEach { setItem ->
@@ -484,9 +491,21 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 gravity = Gravity.CENTER
                 minHeight = checkSize
-                text = "${setItem.weightKg} kg"
+                visibility = if (isBodyweight) View.GONE else View.VISIBLE
+                val w = setItem.weightKg
+                text = if (w != null) {
+                    val formatted = if (w % 1f == 0f) "${w.toInt()}" else String.format(java.util.Locale.US, "%.1f", w)
+                    "$formatted kg"
+                } else {
+                    "Nhập kg"
+                }
                 textSize = 14f
-                setTextColor(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_dark))
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@ActiveWorkoutActivity,
+                        if (w != null) R.color.text_dark else R.color.text_muted
+                    )
+                )
                 setOnClickListener {
                     promptEditWeight(setItem)
                 }
@@ -496,38 +515,42 @@ class ActiveWorkoutActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 gravity = Gravity.CENTER
                 minHeight = checkSize
-                text = "${setItem.reps} reps"
+                val r = setItem.reps
+                text = if (r != null) "$r reps" else "Nhập reps"
                 textSize = 14f
-                setTextColor(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_dark))
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@ActiveWorkoutActivity,
+                        if (r != null) R.color.text_dark else R.color.text_muted
+                    )
+                )
                 setOnClickListener {
                     promptEditReps(setItem)
                 }
             }
 
-            val btnDone = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(checkSize, checkSize)
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                val p = WindowInsetsHelper.dpToPx(this@ActiveWorkoutActivity, 9f)
-                setPadding(p, p, p, p)
+            val btnDone = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(doneBtnWidth, doneBtnHeight)
+                gravity = Gravity.CENTER
+                text = if (setItem.isCompleted) "✓ Xong" else "Xong"
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                background = ContextCompat.getDrawable(
+                    this@ActiveWorkoutActivity,
+                    if (setItem.isCompleted) R.drawable.bg_primary_button else R.drawable.bg_tag_chip
+                )
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@ActiveWorkoutActivity,
+                        if (setItem.isCompleted) R.color.white else R.color.text_dark
+                    )
+                )
                 contentDescription = "Hoàn thành hiệp ${setItem.setNum}"
-
-                if (setItem.isCompleted) {
-                    setImageResource(R.drawable.ic_check_solid)
-                    setColorFilter(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.success))
-                } else {
-                    setImageResource(R.drawable.ic_check)
-                    setColorFilter(ContextCompat.getColor(this@ActiveWorkoutActivity, R.color.text_muted))
-                }
 
                 setOnClickListener { view ->
                     setItem.isCompleted = !setItem.isCompleted
                     if (setItem.isCompleted) {
-                        startRestTimer(restTimeSeconds)
-                        Snackbar.make(
-                            binding.root,
-                            "Hoàn thành Hiệp ${setItem.setNum} • Nghỉ ${restTimeSeconds}s",
-                            Snackbar.LENGTH_SHORT
-                        ).show()
+                        startRestTimer(restTimeSeconds, isTransition = false)
                     }
                     renderSets()
                     MotionHelper.pop(view)
@@ -535,7 +558,7 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             }
 
             row.addView(tvSetNum)
-            row.addView(tvWeight)
+            if (!isBodyweight) row.addView(tvWeight)
             row.addView(tvReps)
             row.addView(btnDone)
             binding.llSetsContainer.addView(row)
@@ -543,37 +566,39 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     }
 
     private fun promptEditWeight(setItem: ActiveWorkoutSet) {
-        val input = EditText(this).apply {
-            setText(setItem.weightKg.toString())
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        val current = setItem.weightKg?.let {
+            if (it % 1f == 0f) it.toInt().toString() else it.toString()
+        }.orEmpty()
+        FitTrackDialogHelper.showInputDialog(
+            context = this,
+            title = "Mức tạ (kg) - Hiệp ${setItem.setNum}",
+            hint = "Nhập kg (vd: 20)",
+            initialValue = current,
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+            positiveText = "Lưu",
+            negativeText = "Hủy"
+        ) { rawInput ->
+            val raw = rawInput.trim().replace(',', '.')
+            setItem.weightKg = if (raw.isEmpty()) null else raw.toFloatOrNull()?.coerceAtLeast(0f) ?: setItem.weightKg
+            renderSets()
         }
-        AlertDialog.Builder(this)
-            .setTitle("Nhập mức tạ (kg) - Hiệp ${setItem.setNum}")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val w = input.text.toString().toFloatOrNull() ?: setItem.weightKg
-                setItem.weightKg = w
-                renderSets()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
     }
 
     private fun promptEditReps(setItem: ActiveWorkoutSet) {
-        val input = EditText(this).apply {
-            setText(setItem.reps.toString())
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        val current = setItem.reps?.toString().orEmpty()
+        FitTrackDialogHelper.showInputDialog(
+            context = this,
+            title = "Số lần lặp (reps) - Hiệp ${setItem.setNum}",
+            hint = "Nhập reps (vd: 10)",
+            initialValue = current,
+            inputType = InputType.TYPE_CLASS_NUMBER,
+            positiveText = "Lưu",
+            negativeText = "Hủy"
+        ) { rawInput ->
+            val raw = rawInput.trim()
+            setItem.reps = if (raw.isEmpty()) null else raw.toIntOrNull()?.coerceAtLeast(1) ?: setItem.reps
+            renderSets()
         }
-        AlertDialog.Builder(this)
-            .setTitle("Nhập số lần lặp (reps) - Hiệp ${setItem.setNum}")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val r = input.text.toString().toIntOrNull() ?: setItem.reps
-                setItem.reps = r
-                renderSets()
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
     }
 
     private fun renderSteps(steps: List<String>) {
@@ -623,31 +648,36 @@ class ActiveWorkoutActivity : AppCompatActivity() {
     }
 
     private fun confirmExit() {
-        AlertDialog.Builder(this)
-            .setTitle("Dừng buổi tập?")
-            .setMessage("Bạn có chắc chắn muốn thoát buổi tập hiện tại? Tiến trình buổi tập sẽ bị hủy.")
-            .setPositiveButton("Thoát buổi tập") { _, _ ->
-                stopRestTimer()
-                session.isWorkoutActive = false
-                finish()
-            }
-            .setNegativeButton("Tiếp tục tập", null)
-            .show()
+        FitTrackDialogHelper.showConfirmDialog(
+            context = this,
+            title = "Dừng buổi tập?",
+            message = "Bạn có chắc chắn muốn thoát buổi tập hiện tại? Tiến trình buổi tập sẽ bị hủy.",
+            positiveText = "Thoát buổi tập",
+            negativeText = "Tiếp tục tập",
+            isDestructive = true
+        ) {
+            stopRestTimer()
+            session.isWorkoutActive = false
+            finish()
+        }
     }
 
     private fun finishWorkout() {
         stopRestTimer()
         session.isWorkoutActive = false
 
-        val totalVolumeKg = completedSetsHistory.sumOf { (it.weightKg * it.reps).toDouble() }.toInt()
+        val totalVolumeKg = completedSetsHistory.sumOf { ((it.weightKg ?: 0f) * (it.reps ?: 0)).toDouble() }.toInt()
         val totalSetsCount = completedSetsHistory.size
-        val elapsedMin = ((System.currentTimeMillis() - sessionStartMs) / 60000L).coerceAtLeast(1L)
+        val elapsedSec = ((System.currentTimeMillis() - sessionStartMs) / 1000L).coerceIn(1L, 86400L).toInt()
+        val elapsedMin = (elapsedSec / 60).coerceAtLeast(1)
         val workoutTitle = session.activeWorkoutName
         val formattedVol = String.format(java.util.Locale.US, "%,d", totalVolumeKg).replace(",", ".")
         val shareText = "Vừa hoàn thành $workoutTitle: $totalSetsCount hiệp, tổng khối lượng $formattedVol kg trong $elapsedMin phút!"
 
         val intent = Intent(this, WorkoutSummaryModalActivity::class.java).apply {
             putExtra("TOTAL_TIME", "$elapsedMin phút")
+            putExtra("DURATION_SEC", elapsedSec)
+            currentRoutineId?.let { putExtra("ROUTINE_ID", it) }
             putExtra("TOTAL_VOLUME", "$formattedVol kg")
             putExtra("TOTAL_SETS", "$totalSetsCount hiệp")
             putExtra("ROUTINE_TITLE", workoutTitle)

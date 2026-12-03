@@ -57,22 +57,8 @@ class OnboardingGoalActivity : AppCompatActivity() {
     }
 
     private fun updateSelectionUI() {
-        val activeBg = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-        val defaultBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selectable)
-
-        binding.cardBuildMuscle.background = if (selectedGoal == "gain_muscle") activeBg else defaultBg
-        binding.tvGoalBuildMuscle.setTextColor(
-            ContextCompat.getColor(this, if (selectedGoal == "gain_muscle") R.color.white else R.color.text_primary)
-        )
-
-        binding.cardGainStrength.background = if (selectedGoal == "gain_strength") activeBg else defaultBg
-        binding.tvGoalGainStrength.setTextColor(
-            ContextCompat.getColor(this, if (selectedGoal == "gain_strength") R.color.white else R.color.text_primary)
-        )
-
-        binding.cardFatLoss.background = if (selectedGoal == "lose_weight") activeBg else defaultBg
-        binding.tvGoalFatLoss.setTextColor(
-            ContextCompat.getColor(this, if (selectedGoal == "lose_weight") R.color.white else R.color.text_primary)
-        )
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardBuildMuscle, selectedGoal == "gain_muscle")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardGainStrength, selectedGoal == "gain_strength")
+        OnboardingStyleHelper.applySelectableCardStyle(binding.cardFatLoss, selectedGoal == "lose_weight")
     }
 }

@@ -11,6 +11,7 @@ use App\Services\Gamification\GamificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 
 class WorkoutLogController extends Controller
 {
@@ -44,8 +45,10 @@ class WorkoutLogController extends Controller
 
         $log = WorkoutLog::create([
             'user_id' => $user->id,
+            'routine_id' => $validated['routine_id'] ?? null,
             'log_date' => $validated['log_date'],
             'notes' => $validated['notes'] ?? null,
+            'duration_sec' => $validated['duration_sec'] ?? null,
             'idempotency_key' => $request->header('Idempotency-Key'),
         ]);
 
@@ -77,8 +80,14 @@ class WorkoutLogController extends Controller
 
         $set = $log->sets()->create($request->validated());
 
-        // Award bonus XP for logged set
-        $gamification = $this->gamificationService->addXp($user, GamificationService::SET_BONUS_XP);
+        // Award bonus XP idempotently for logged set
+        $gamification = $this->gamificationService->grantXpOnce(
+            $user,
+            "workout_set:{$set->id}",
+            GamificationService::SET_BONUS_XP,
+            'workout_set',
+            $set->id
+        );
 
         return response()->json([
             'data' => [
@@ -95,7 +104,35 @@ class WorkoutLogController extends Controller
             ->where('user_id', $user->id)
             ->findOrFail($id);
 
-        $gamification = $this->gamificationService->getGamificationSummary($user);
+        $validated = $request->validate([
+            'duration_sec' => 'nullable|integer|min:0|max:86400',
+            'notes' => 'nullable|string|max:1000',
+            'routine_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('workout_routines', 'id')
+                    ->where('user_id', $user->id)
+                    ->whereNull('deleted_at'),
+            ],
+        ]);
+
+        $updates = [
+            'completed_at' => $log->completed_at ?? now(),
+        ];
+        if (array_key_exists('duration_sec', $validated) && $validated['duration_sec'] !== null) {
+            $updates['duration_sec'] = $validated['duration_sec'];
+        }
+        if (array_key_exists('notes', $validated)) {
+            $updates['notes'] = $validated['notes'];
+        }
+        if (array_key_exists('routine_id', $validated) && $validated['routine_id'] !== null) {
+            $updates['routine_id'] = $validated['routine_id'];
+        }
+
+        $log->update($updates);
+        $log = $log->fresh(['sets.exercise']);
+
+        $gamification = $this->gamificationService->getGamificationSummary($user->fresh() ?? $user);
 
         return response()->json([
             'data' => [

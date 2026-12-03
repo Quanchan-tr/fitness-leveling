@@ -2,18 +2,27 @@ package com.fittrack.app.ui.workout
 
 import android.os.Bundle
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
-import com.fittrack.app.data.models.CreateRoutineRequest
+import com.fittrack.app.data.models.ApplyAiScheduleRequest
+import com.fittrack.app.data.models.ApplyAiScheduleRoutineItem
+import com.fittrack.app.data.models.ExerciseDto
 import com.fittrack.app.data.models.GenerateAiPlanRequest
-import com.fittrack.app.data.models.extractRoutineExercises
+import com.fittrack.app.data.models.RoutineExerciseLocal
+import com.fittrack.app.data.models.RoutineSetLocal
+import com.fittrack.app.data.models.WorkoutRoutineDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityAiWorkoutPlannerBinding
+import com.fittrack.app.util.AiScheduleHelper
+import com.fittrack.app.util.ApiErrorParser
+import com.fittrack.app.util.FitTrackDialogHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +41,8 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
     private var selectedPplSessions = 3
     private var selectedDuration = 60
     private val selectedInjuries = mutableSetOf<String>()
+    private var isApplyingSchedule = false
+    private var pendingApplyIdempotencyKey: String? = null
 
     // Calendar Days
     private val allDays = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
@@ -50,9 +61,22 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         allDays.indexOf(a).compareTo(allDays.indexOf(b))
     })
 
-    // Generated schedule map: DayKey -> Pair<RoutineName, List<ExerciseString>>
-    private val generatedScheduleMap = mutableMapOf<String, Pair<String, List<String>>>()
-    private var lastGeneratedPlanData: Map<String, Any>? = null
+    private data class AiPlannedExercise(
+        val rawName: String,
+        val sets: Int,
+        val repsText: String,
+        val restSec: Int,
+        val matched: ExerciseDto?
+    )
+
+    private data class AiSessionPlanned(
+        val title: String,
+        val exercises: List<AiPlannedExercise>
+    )
+
+    // Generated schedule map: DayKey ("T2".."CN") -> AiSessionPlanned
+    private val generatedScheduleMap = mutableMapOf<String, AiSessionPlanned>()
+    private var exerciseCatalog: List<ExerciseDto> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -246,7 +270,11 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         binding.btnGeneratePlan.setOnClickListener {
             val target = getRequiredDaysCount()
             if (selectedDays.size != target) {
-                Toast.makeText(this, "Vui lòng chọn đúng $target thứ trong tuần để tập (hiện có ${selectedDays.size} ngày)!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Vui lòng chọn đúng $target thứ trong tuần để tập (hiện có ${selectedDays.size} ngày)!",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
 
@@ -261,8 +289,19 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
                         "full_gym", "" -> "all"
                         else -> session.obEquipment
                     }
-                    val response = withContext(Dispatchers.IO) {
-                        api.generateExercisePlan(
+
+                    val (planResponse, catalog) = withContext(Dispatchers.IO) {
+                        val exercisesList = if (exerciseCatalog.isNotEmpty()) {
+                            exerciseCatalog
+                        } else {
+                            try {
+                                val exRes = api.getExercises(perPage = 2000)
+                                exRes.body()?.data.orEmpty()
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
+                        }
+                        val planRes = api.generateExercisePlan(
                             idempotencyKey = UUID.randomUUID().toString(),
                             request = GenerateAiPlanRequest(
                                 goal = session.userGoal,
@@ -278,107 +317,235 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
                                 targetDays = selectedDays.map { dayNames[it] ?: it }
                             )
                         )
+                        Pair(planRes, exercisesList)
+                    }
+                    if (catalog.isNotEmpty()) {
+                        exerciseCatalog = catalog
                     }
 
                     binding.layoutAiLoading.visibility = View.GONE
                     binding.btnGeneratePlan.isEnabled = true
 
-                    if (response.isSuccessful && response.body()?.data != null) {
+                    if (planResponse.isSuccessful && planResponse.body()?.data != null) {
                         binding.layoutPlanResult.visibility = View.VISIBLE
-                        renderPlanResults(response.body()!!.data)
-                        Toast.makeText(this@AiWorkoutPlannerActivity, "Đã sinh giáo án luyện tập từ AI!", Toast.LENGTH_SHORT).show()
+                        renderPlanResults(planResponse.body()!!.data)
+                        Toast.makeText(
+                            this@AiWorkoutPlannerActivity,
+                            "Đã tạo lịch tập từ AI!",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     } else {
-                        Toast.makeText(this@AiWorkoutPlannerActivity, "Không thể tạo giáo án (${response.code()}). Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            this@AiWorkoutPlannerActivity,
+                            "Không thể tạo lịch tập (${planResponse.code()}). Vui lòng thử lại.",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 } catch (_: Exception) {
                     binding.layoutAiLoading.visibility = View.GONE
                     binding.btnGeneratePlan.isEnabled = true
-                    Toast.makeText(this@AiWorkoutPlannerActivity, "Không thể kết nối máy chủ AI. Vui lòng thử lại sau.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this@AiWorkoutPlannerActivity,
+                        "Không thể kết nối máy chủ AI. Vui lòng thử lại sau.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
 
-        // Apply Schedule & Save to Weekly Calendar
+        // Apply Schedule & Save 1 routine per day atomically to Weekly Calendar
         binding.btnApplySchedule.setOnClickListener {
+            if (isApplyingSchedule) return@setOnClickListener
             val target = getRequiredDaysCount()
             if (selectedDays.size != target) {
-                Toast.makeText(this, "Vui lòng chọn đúng $target ngày trước khi áp dụng!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "Vui lòng chọn đúng $target ngày trước khi áp dụng!",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            if (generatedScheduleMap.isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Chưa có lịch tập AI để áp dụng.",
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@setOnClickListener
             }
 
+            isApplyingSchedule = true
             binding.btnApplySchedule.isEnabled = false
+            pendingApplyIdempotencyKey = pendingApplyIdempotencyKey ?: UUID.randomUUID().toString()
             lifecycleScope.launch {
                 try {
-                    // Update SessionManager weekly schedule for each of the 7 days
-                    allDays.forEach { dayKey ->
-                        val routine = generatedScheduleMap[dayKey]
-                        if (routine != null) {
-                            session.setScheduleForDay(dayKey, listOf(routine.first))
-                        } else {
-                            session.setScheduleForDay(dayKey, emptyList())
-                        }
-                    }
-
-                    // Sync to VPS backend routines if connected
-                    val daysList = selectedDays.map { dayKey ->
-                        when (dayKey) {
-                            "T2" -> "monday"
-                            "T3" -> "tuesday"
-                            "T4" -> "wednesday"
-                            "T5" -> "thursday"
-                            "T6" -> "friday"
-                            "T7" -> "saturday"
-                            "CN" -> "sunday"
-                            else -> "monday"
-                        }
-                    }
-
-                    val splitName = when (selectedSplit) {
-                        "PPL" -> "PPL $selectedPplSessions buổi"
-                        "UL" -> "Upper/Lower 4 buổi"
-                        else -> "Full Body 3 buổi"
-                    }
-
-                    var cloudSynced = false
-                    withContext(Dispatchers.IO) {
-                        try {
-                            val createRes = ApiClient.getService(this@AiWorkoutPlannerActivity).createRoutine(
-                                idempotencyKey = UUID.randomUUID().toString(),
-                                request = CreateRoutineRequest(
-                                    title = "Giáo án AI ($splitName)",
-                                    description = "Giáo án tự động tạo bởi FitTrack AI cho thời lượng $selectedDuration phút",
-                                    targetSplit = selectedSplit.lowercase(),
-                                    scheduleDays = daysList,
-                                    routineData = lastGeneratedPlanData,
-                                    isActive = true
-                                )
-                            )
-                            val savedId = createRes.body()?.data?.id
-                            if (createRes.isSuccessful && savedId != null) {
-                                val parsed = extractRoutineExercises(lastGeneratedPlanData)
-                                if (parsed.isNotEmpty()) {
-                                    session.saveRoutineExercises(savedId, parsed)
-                                }
-                                cloudSynced = true
-                            }
-                        } catch (_: Exception) {
-                            cloudSynced = false
-                        }
-                    }
-
-                    val chosenDayLabels = selectedDays.map { dayNames[it] ?: it }.joinToString(", ")
-                    val msg = if (cloudSynced) {
-                        "✓ Đã lưu và áp dụng giáo án $splitName vào $chosenDayLabels!"
+                    val api = ApiClient.getService(this@AiWorkoutPlannerActivity)
+                    val routinesRes = withContext(Dispatchers.IO) { api.getRoutines() }
+                    val existingRoutines = if (routinesRes.isSuccessful && routinesRes.body()?.data != null) {
+                        routinesRes.body()?.data.orEmpty()
                     } else {
-                        "Đã lưu lịch tuần cục bộ, nhưng chưa đồng bộ được lên Cloud."
+                        session.getUserRoutinesList()
                     }
-                    Toast.makeText(this@AiWorkoutPlannerActivity, msg, Toast.LENGTH_LONG).show()
-                } catch (_: Exception) {
-                    Toast.makeText(this@AiWorkoutPlannerActivity, "✓ Đã áp dụng giáo án vào lịch tuần!", Toast.LENGTH_SHORT).show()
-                } finally {
-                    finish()
+
+                    val targetServerDays = generatedScheduleMap.keys.map { dayKeyToIso(it) }.toSet()
+                    val conflictingRoutines = existingRoutines.filter { routine ->
+                        val days = routine.scheduleDays.orEmpty().mapNotNull { normalizeDayToIso(it) }.toSet()
+                        days.any { it in targetServerDays }
+                    }
+
+                    if (conflictingRoutines.isNotEmpty()) {
+                        isApplyingSchedule = false
+                        binding.btnApplySchedule.isEnabled = true
+                        showConflictConfirmDialog(conflictingRoutines, targetServerDays)
+                    } else {
+                        executeApplySchedule()
+                    }
+                } catch (e: Exception) {
+                    isApplyingSchedule = false
+                    binding.btnApplySchedule.isEnabled = true
+                    Toast.makeText(
+                        this@AiWorkoutPlannerActivity,
+                        "Không thể kiểm tra lịch hiện tại: ${e.message ?: "lỗi mạng"}",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
+        }
+    }
+
+    private fun showConflictConfirmDialog(
+        conflictingRoutines: List<WorkoutRoutineDto>,
+        targetServerDays: Set<String>
+    ) {
+        val conflictLines = conflictingRoutines.joinToString("\n") { r ->
+            val overlapDays = r.scheduleDays.orEmpty()
+                .mapNotNull { normalizeDayToIso(it) }
+                .filter { it in targetServerDays }
+                .distinct()
+                .joinToString(", ") { isoToVietnameseLabel(it) }
+            "• ${r.title} ($overlapDays)"
+        }
+
+        FitTrackDialogHelper.showConfirmDialog(
+            context = this,
+            title = "Phát hiện trùng lịch tập",
+            message = "Các ngày mới trùng với lịch hiện có:\n\n$conflictLines\n\nBạn có muốn thay thế các ngày trùng bằng lịch tập AI mới không?",
+            positiveText = "Ghi đè lịch trùng",
+            negativeText = "Hủy",
+            isDestructive = true
+        ) {
+            if (isApplyingSchedule) return@showConfirmDialog
+            isApplyingSchedule = true
+            binding.btnApplySchedule.isEnabled = false
+            lifecycleScope.launch {
+                executeApplySchedule()
+            }
+        }
+    }
+
+    private suspend fun executeApplySchedule() {
+        val api = ApiClient.getService(this)
+        val idempotencyKey = pendingApplyIdempotencyKey ?: UUID.randomUUID().toString().also {
+            pendingApplyIdempotencyKey = it
+        }
+        try {
+            val routineItems = generatedScheduleMap.entries.map { (dayKey, sessionPlan) ->
+                val serverDay = dayKeyToIso(dayKey)
+                val exercisesPayload = sessionPlan.exercises.map { ex ->
+                    val repsInt = parseFirstRepsInt(ex.repsText)
+                    val setsMaps = (1..ex.sets.coerceAtLeast(1)).map { setIdx ->
+                        mapOf(
+                            "setNumber" to setIdx,
+                            "weightKg" to null,
+                            "reps" to repsInt
+                        )
+                    }
+                    mapOf(
+                        "exerciseId" to (ex.matched?.id ?: ""),
+                        "name" to (ex.matched?.name ?: ex.rawName),
+                        "targetMuscle" to (ex.matched?.targetMuscle
+                            ?: ex.matched?.muscleGroup ?: ""),
+                        "gifUrl" to (ex.matched?.gifUrl ?: ex.matched?.thumbnailUrl),
+                        "instructions" to (ex.matched?.instructions ?: emptyList<String>()),
+                        "restSeconds" to ex.restSec,
+                        "sets" to setsMaps
+                    )
+                }
+
+                val routineData = mapOf<String, Any>(
+                    "source" to "ai_planner",
+                    "split" to selectedSplit.lowercase(),
+                    "duration_minutes" to selectedDuration,
+                    "is_rest_day" to false,
+                    "exercises" to exercisesPayload
+                )
+
+                ApplyAiScheduleRoutineItem(
+                    title = sessionPlan.title,
+                    description = "Lịch tập AI (${selectedDuration} phút)",
+                    targetSplit = selectedSplit.lowercase(),
+                    scheduleDays = listOf(serverDay),
+                    routineData = routineData,
+                    isActive = true
+                )
+            }
+
+            val applyResult = withContext(Dispatchers.IO) {
+                api.applyAiSchedule(
+                    idempotencyKey = idempotencyKey,
+                    request = ApplyAiScheduleRequest(
+                        conflictStrategy = "overwrite",
+                        routines = routineItems
+                    )
+                )
+            }
+
+            if (applyResult.isSuccessful && applyResult.body()?.data != null) {
+                pendingApplyIdempotencyKey = null
+                val created = applyResult.body()!!.data!!.created
+                created.forEach { routine ->
+                    val parsed = com.fittrack.app.data.models.extractRoutineExercises(routine.routineData)
+                    if (parsed.isNotEmpty()) {
+                        session.saveRoutineExercises(routine.id, parsed)
+                    }
+                }
+
+                withContext(Dispatchers.IO) {
+                    val freshRes = api.getRoutines()
+                    if (freshRes.isSuccessful && freshRes.body()?.data != null) {
+                        session.saveUserRoutines(freshRes.body()?.data.orEmpty())
+                    }
+                }
+
+                isApplyingSchedule = false
+                binding.btnApplySchedule.isEnabled = true
+                val chosenDayLabels = generatedScheduleMap.keys
+                    .sortedBy { allDays.indexOf(it) }
+                    .joinToString(", ") { dayNames[it] ?: it }
+                Toast.makeText(
+                    this,
+                    "Đã lưu ${created.size} buổi tập AI ($chosenDayLabels)!",
+                    Toast.LENGTH_LONG
+                ).show()
+                setResult(RESULT_OK)
+                finish()
+            } else {
+                isApplyingSchedule = false
+                binding.btnApplySchedule.isEnabled = true
+                val errMsg = ApiErrorParser.extractMessage(
+                    applyResult,
+                    "Không thể lưu lịch tập lên máy chủ (${applyResult.code()}). Lịch cũ của bạn vẫn được giữ nguyên."
+                )
+                Toast.makeText(this, errMsg, Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            isApplyingSchedule = false
+            binding.btnApplySchedule.isEnabled = true
+            Toast.makeText(
+                this,
+                "Lỗi đồng bộ máy chủ: ${e.message ?: "không xác định"}. Lịch cũ không bị thay đổi.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -412,12 +579,6 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         binding.llGeneratedSessionsContainer.removeAllViews()
 
         val gson = Gson()
-        lastGeneratedPlanData = try {
-            val mapType = object : TypeToken<Map<String, Any>>() {}.type
-            gson.fromJson<Map<String, Any>>(gson.toJson(data), mapType)
-        } catch (_: Exception) {
-            null
-        }
         val jsonObj = try {
             com.google.gson.JsonParser.parseString(gson.toJson(data)).asJsonObject
         } catch (_: Exception) {
@@ -432,14 +593,14 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
         }
         binding.tvResultSummary.text = "$splitName • $selectedDuration phút/buổi"
 
-        val apiSessions = mutableListOf<Pair<String, List<String>>>()
+        val apiSessions = mutableListOf<AiSessionPlanned>()
         val sessionsJson = jsonObj?.getAsJsonArray("sessions")
         sessionsJson?.forEach { elem ->
             val obj = elem.asJsonObject
             val isRest = obj.get("is_rest")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
             if (!isRest) {
                 val title = obj.get("session_title")?.takeIf { !it.isJsonNull }?.asString ?: "Buổi tập"
-                val exList = mutableListOf<String>()
+                val exList = mutableListOf<AiPlannedExercise>()
                 obj.getAsJsonArray("exercises")?.forEach { exElem ->
                     val exObj = exElem.asJsonObject
                     val exName = exObj.get("name")?.takeIf { !it.isJsonNull }?.asString
@@ -448,9 +609,10 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
                     val sets = exObj.get("sets")?.takeIf { !it.isJsonNull }?.asInt ?: 3
                     val reps = exObj.get("reps")?.takeIf { !it.isJsonNull }?.asString ?: "10-12"
                     val restSec = exObj.get("rest_seconds")?.takeIf { !it.isJsonNull }?.asInt ?: 60
-                    exList.add("$exName ($sets hiệp x $reps reps • Nghỉ ${restSec}s)")
+                    val matched = findCatalogMatch(exName)
+                    exList.add(AiPlannedExercise(exName, sets, reps, restSec, matched))
                 }
-                apiSessions.add(Pair(title, exList))
+                apiSessions.add(AiSessionPlanned(title, exList))
             }
         }
 
@@ -463,40 +625,67 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
             }
         }
 
-        // Render cards for all 7 days of the week
+        // Render each day in its own clear rounded card
+        val density = resources.displayMetrics.density
+        val pad = (14 * density).toInt()
+        val gap = (10 * density).toInt()
+
         allDays.forEach { dayKey ->
             val dayName = dayNames[dayKey] ?: dayKey
-            val routine = generatedScheduleMap[dayKey]
-            val isRest = routine == null
+            val sessionPlan = generatedScheduleMap[dayKey]
+            val isRest = sessionPlan == null
 
-            val card = android.widget.LinearLayout(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 8 }
-                orientation = android.widget.LinearLayout.VERTICAL
-                background = ContextCompat.getDrawable(this@AiWorkoutPlannerActivity, R.drawable.bg_tag_chip)
-                setPadding(20, 16, 20, 16)
+            val card = LinearLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = gap }
+                orientation = LinearLayout.VERTICAL
+                background = ContextCompat.getDrawable(this@AiWorkoutPlannerActivity, R.drawable.bg_card_selectable)
+                setPadding(pad, pad, pad, pad)
             }
 
-            val tvDayHeader = TextView(this).apply {
-                text = if (isRest) "🛌 $dayName: Nghỉ ngơi & Phục hồi" else "🏋️ $dayName: ${routine!!.first} ($selectedDuration phút)"
-                setTextColor(ContextCompat.getColor(this@AiWorkoutPlannerActivity, if (isRest) R.color.text_slate else R.color.text_dark))
+            val tvBadge = TextView(this).apply {
+                text = if (isRest) "$dayName • Ngày nghỉ" else "$dayName • ${sessionPlan!!.title}"
                 textSize = 12.5f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setPadding((10 * density).toInt(), (4 * density).toInt(), (10 * density).toInt(), (4 * density).toInt())
+                if (isRest) {
+                    background = ContextCompat.getDrawable(this@AiWorkoutPlannerActivity, R.drawable.bg_tag_chip)
+                    setTextColor(ContextCompat.getColor(this@AiWorkoutPlannerActivity, R.color.text_slate))
+                } else {
+                    background = ContextCompat.getDrawable(this@AiWorkoutPlannerActivity, R.drawable.bg_subtab_pill_active)
+                    setTextColor(ContextCompat.getColor(this@AiWorkoutPlannerActivity, R.color.white))
+                }
             }
-            card.addView(tvDayHeader)
+            card.addView(tvBadge)
 
-            if (!isRest) {
-                routine!!.second.forEach { exText ->
+            if (isRest) {
+                card.addView(TextView(this).apply {
+                    text = "Nghỉ ngơi & phục hồi cơ bắp"
+                    textSize = 11.5f
+                    setTextColor(ContextCompat.getColor(this@AiWorkoutPlannerActivity, R.color.text_muted))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (6 * density).toInt() }
+                })
+            } else {
+                sessionPlan!!.exercises.forEach { ex ->
+                    val statusTag = if (ex.matched == null) " [Chưa khớp thư viện]" else ""
                     val tvEx = TextView(this).apply {
-                        text = "• $exText"
-                        setTextColor(ContextCompat.getColor(this@AiWorkoutPlannerActivity, R.color.text_dark))
+                        text = "• ${ex.rawName} (${ex.sets} hiệp × ${ex.repsText} reps • Nghỉ ${ex.restSec}s)$statusTag"
+                        setTextColor(
+                            ContextCompat.getColor(
+                                this@AiWorkoutPlannerActivity,
+                                if (ex.matched == null) R.color.error else R.color.text_dark
+                            )
+                        )
                         textSize = 11.5f
-                        layoutParams = android.widget.LinearLayout.LayoutParams(
-                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = 4 }
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (5 * density).toInt() }
                     }
                     card.addView(tvEx)
                 }
@@ -505,4 +694,50 @@ class AiWorkoutPlannerActivity : AppCompatActivity() {
             binding.llGeneratedSessionsContainer.addView(card)
         }
     }
+
+    private fun findCatalogMatch(rawName: String): ExerciseDto? {
+        if (exerciseCatalog.isEmpty()) return null
+        val target = normalizeName(rawName)
+        if (target.isBlank()) return null
+
+        // 1. Exact normalized match
+        exerciseCatalog.firstOrNull { normalizeName(it.name) == target }?.let { return it }
+        // 2. Contains match (preferring shortest name diff)
+        val candidates = exerciseCatalog.filter {
+            val norm = normalizeName(it.name)
+            norm.contains(target) || target.contains(norm)
+        }
+        if (candidates.isNotEmpty()) {
+            return candidates.minByOrNull { kotlin.math.abs(it.name.length - rawName.length) }
+        }
+        // 3. Token overlap >= 60%
+        val tokens = target.split(" ").filter { it.length >= 3 }.toSet()
+        if (tokens.isNotEmpty()) {
+            return exerciseCatalog.maxByOrNull { dto ->
+                val dtoTokens = normalizeName(dto.name).split(" ").filter { it.length >= 3 }.toSet()
+                tokens.intersect(dtoTokens).size
+            }?.takeIf { dto ->
+                val dtoTokens = normalizeName(dto.name).split(" ").filter { it.length >= 3 }.toSet()
+                tokens.intersect(dtoTokens).size >= kotlin.math.max(1, (tokens.size * 2) / 3)
+            }
+        }
+        return null
+    }
+
+    private fun normalizeName(s: String): String =
+        s.lowercase(java.util.Locale.ROOT)
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    private fun parseFirstRepsInt(repsText: String): Int {
+        val m = Regex("\\d+").find(repsText)
+        return m?.value?.toIntOrNull()?.coerceIn(1, 200) ?: 10
+    }
+
+    private fun dayKeyToIso(dayKey: String): String = AiScheduleHelper.dayKeyToServerDay(dayKey)
+
+    private fun normalizeDayToIso(raw: String): String? = AiScheduleHelper.normalizeToServerDay(raw)
+
+    private fun isoToVietnameseLabel(iso: String): String = AiScheduleHelper.serverDayToVietnameseLabel(iso)
 }

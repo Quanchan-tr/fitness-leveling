@@ -5,9 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -18,6 +16,7 @@ import com.fittrack.app.data.models.LoginRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityLoginBinding
 import com.fittrack.app.ui.dashboard.DashboardActivity
+import com.fittrack.app.util.FitTrackDialogHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,29 +77,23 @@ class LoginFragment : Fragment() {
 
     private fun showServerConfigDialog() {
         val session = SessionManager.getInstance(requireContext())
-        val input = EditText(requireContext()).apply {
-            setText(session.baseUrl)
-            setSelection(text.length)
-            hint = SessionManager.DEFAULT_BASE_URL
-        }
-
-        AlertDialog.Builder(requireContext())
-            .setTitle("⚙️ Cấu hình API Base URL")
-            .setMessage("Máy chủ Production mặc định:\n${SessionManager.DEFAULT_BASE_URL}")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val newUrl = input.text.toString().trim()
-                if (newUrl.isNotBlank()) {
-                    session.baseUrl = if (newUrl.endsWith("/")) newUrl else "$newUrl/"
-                    Toast.makeText(requireContext(), "Đã cập nhật API Base URL!", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNeutralButton("Khôi phục mặc định") { _, _ ->
+        FitTrackDialogHelper.showInputDialog(
+            context = requireContext(),
+            title = "Cấu hình API Base URL",
+            hint = "Nhập URL máy chủ (để trống = mặc định)",
+            initialValue = session.baseUrl,
+            positiveText = "Lưu",
+            negativeText = "Hủy"
+        ) { rawUrl ->
+            val newUrl = rawUrl.trim()
+            if (newUrl.isEmpty()) {
                 session.baseUrl = SessionManager.DEFAULT_BASE_URL
                 Toast.makeText(requireContext(), "Đã đặt lại máy chủ mặc định", Toast.LENGTH_SHORT).show()
+            } else {
+                session.baseUrl = if (newUrl.endsWith("/")) newUrl else "$newUrl/"
+                Toast.makeText(requireContext(), "Đã cập nhật API Base URL!", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Hủy", null)
-            .show()
+        }
     }
 
     private fun handleLogin() {
@@ -138,6 +131,7 @@ class LoginFragment : Fragment() {
                         streak = authData.user.currentStreak,
                         role = authData.user.role
                     )
+                    session.hydrateFromUserDto(authData.user)
 
                     Toast.makeText(
                         requireContext(),
@@ -177,8 +171,10 @@ class LoginFragment : Fragment() {
                         binding.btnLogin.text = originalText
                     }
                 } else {
-                    val errMsg = response.body()?.error?.message 
-                        ?: "Đăng nhập thất bại (Mã lỗi HTTP ${response.code()}). Vui lòng kiểm tra lại tài khoản."
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        response,
+                        "Đăng nhập thất bại (Mã lỗi HTTP ${response.code()}). Vui lòng kiểm tra lại tài khoản."
+                    )
                     Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
                     binding.btnLogin.isEnabled = true
                     binding.btnLogin.text = originalText
@@ -188,14 +184,15 @@ class LoginFragment : Fragment() {
                 binding.btnLogin.text = originalText
 
                 if (BuildConfig.DEBUG) {
-                    AlertDialog.Builder(requireContext())
-                        .setTitle("Không thể kết nối máy chủ")
-                        .setMessage("Không thể kết nối đến: ${session.baseUrl}\n\nKiểm tra kết nối mạng hoặc đổi Base URL.")
-                        .setPositiveButton("Đổi Base URL") { _, _ ->
-                            showServerConfigDialog()
-                        }
-                        .setNegativeButton("Đóng", null)
-                        .show()
+                    FitTrackDialogHelper.showConfirmDialog(
+                        context = requireContext(),
+                        title = "Không thể kết nối máy chủ",
+                        message = "Không thể kết nối đến: ${session.baseUrl}\n\nKiểm tra kết nối mạng hoặc đổi Base URL.",
+                        positiveText = "Đổi Base URL",
+                        negativeText = "Đóng"
+                    ) {
+                        showServerConfigDialog()
+                    }
                 } else {
                     Toast.makeText(
                         requireContext(),

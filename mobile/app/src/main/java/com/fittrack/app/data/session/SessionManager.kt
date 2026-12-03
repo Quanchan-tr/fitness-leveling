@@ -135,12 +135,42 @@ class SessionManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_BASE_URL, value).apply()
 
     var userWeight: Float
-        get() = prefs.getFloat(KEY_USER_WEIGHT, 70.0f)
-        set(value) = prefs.edit().putFloat(KEY_USER_WEIGHT, value).apply()
+        get() = userWeightKg.toFloat()
+        set(value) {
+            userWeightKg = value.toDouble()
+        }
+
+    var userWeightKg: Double
+        get() {
+            val raw = prefs.getString("user_weight_exact", null)
+            return raw?.toDoubleOrNull() ?: prefs.getFloat(KEY_USER_WEIGHT, 70.0f).toDouble()
+        }
+        set(value) {
+            val rounded = kotlin.math.round(value * 10.0) / 10.0
+            prefs.edit()
+                .putString("user_weight_exact", String.format(Locale.US, "%.1f", rounded))
+                .putFloat(KEY_USER_WEIGHT, rounded.toFloat())
+                .apply()
+        }
 
     var userHeight: Float
-        get() = prefs.getFloat(KEY_USER_HEIGHT, 175.0f)
-        set(value) = prefs.edit().putFloat(KEY_USER_HEIGHT, value).apply()
+        get() = userHeightCm.toFloat()
+        set(value) {
+            userHeightCm = value.toDouble()
+        }
+
+    var userHeightCm: Double
+        get() {
+            val raw = prefs.getString("user_height_exact", null)
+            return raw?.toDoubleOrNull() ?: prefs.getFloat(KEY_USER_HEIGHT, 175.0f).toDouble()
+        }
+        set(value) {
+            val rounded = kotlin.math.round(value * 10.0) / 10.0
+            prefs.edit()
+                .putString("user_height_exact", String.format(Locale.US, "%.1f", rounded))
+                .putFloat(KEY_USER_HEIGHT, rounded.toFloat())
+                .apply()
+        }
 
     var userGoal: String
         get() = prefs.getString(KEY_USER_GOAL, "Tăng cơ") ?: "Tăng cơ"
@@ -174,12 +204,42 @@ class SessionManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_OB_BIRTH_DATE, value).apply()
 
     var obWeight: Float
-        get() = prefs.getFloat(KEY_OB_WEIGHT, 70.0f)
-        set(value) = prefs.edit().putFloat(KEY_OB_WEIGHT, value).apply()
+        get() = obWeightKg.toFloat()
+        set(value) {
+            obWeightKg = value.toDouble()
+        }
+
+    var obWeightKg: Double
+        get() {
+            val raw = prefs.getString("ob_weight_exact", null)
+            return raw?.toDoubleOrNull() ?: prefs.getFloat(KEY_OB_WEIGHT, 70.0f).toDouble()
+        }
+        set(value) {
+            val rounded = kotlin.math.round(value * 10.0) / 10.0
+            prefs.edit()
+                .putString("ob_weight_exact", String.format(Locale.US, "%.1f", rounded))
+                .putFloat(KEY_OB_WEIGHT, rounded.toFloat())
+                .apply()
+        }
 
     var obHeight: Float
-        get() = prefs.getFloat(KEY_OB_HEIGHT, 175.0f)
-        set(value) = prefs.edit().putFloat(KEY_OB_HEIGHT, value).apply()
+        get() = obHeightCm.toFloat()
+        set(value) {
+            obHeightCm = value.toDouble()
+        }
+
+    var obHeightCm: Double
+        get() {
+            val raw = prefs.getString("ob_height_exact", null)
+            return raw?.toDoubleOrNull() ?: prefs.getFloat(KEY_OB_HEIGHT, 175.0f).toDouble()
+        }
+        set(value) {
+            val rounded = kotlin.math.round(value * 10.0) / 10.0
+            prefs.edit()
+                .putString("ob_height_exact", String.format(Locale.US, "%.1f", rounded))
+                .putFloat(KEY_OB_HEIGHT, rounded.toFloat())
+                .apply()
+        }
 
     var obGoal: String
         get() = prefs.getString(KEY_OB_GOAL, "gain_muscle") ?: "gain_muscle"
@@ -283,6 +343,36 @@ class SessionManager(context: Context) {
         get() = prefs.getInt("default_rest_seconds", 60).coerceIn(15, 300)
         set(value) = prefs.edit().putInt("default_rest_seconds", value.coerceIn(15, 300)).apply()
 
+    var defaultBetweenExerciseRestSeconds: Int
+        get() = prefs.getInt("default_between_exercise_rest_seconds", 90).coerceIn(15, 300)
+        set(value) = prefs.edit().putInt("default_between_exercise_rest_seconds", value.coerceIn(15, 300)).apply()
+
+    var cachedAvatarOutfitJson: String?
+        get() = prefs.getString("cached_avatar_outfit_json", null)
+        set(value) {
+            if (value.isNullOrBlank()) {
+                prefs.edit().remove("cached_avatar_outfit_json").apply()
+            } else {
+                prefs.edit().putString("cached_avatar_outfit_json", value).apply()
+            }
+        }
+
+    var hiddenSuggestedAthleteIds: Set<String>
+        get() = prefs.getStringSet("hidden_suggested_athlete_ids", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("hidden_suggested_athlete_ids", value).apply()
+
+    fun saveCustomExerciseMediaPath(exerciseId: String, localPath: String?) {
+        val key = "custom_exercise_media_$exerciseId"
+        if (localPath.isNullOrBlank()) {
+            prefs.edit().remove(key).apply()
+        } else {
+            prefs.edit().putString(key, localPath).apply()
+        }
+    }
+
+    fun getCustomExerciseMediaPath(exerciseId: String): String? =
+        prefs.getString("custom_exercise_media_$exerciseId", null)
+
     /** "PRESET_BELL", "PRESET_BEEP", "PRESET_CHIME", or "SYSTEM_URI" */
     var restRingtoneMode: String
         get() = prefs.getString("rest_ringtone_mode", "PRESET_BELL") ?: "PRESET_BELL"
@@ -300,31 +390,7 @@ class SessionManager(context: Context) {
     // ── Local Notification Center Store ──────────────────────
     fun getNotifications(): MutableList<AppNotificationLocal> {
         val json = prefs.getString("app_notifications_json", null)
-        val seeded = prefs.getBoolean("app_notifications_seeded", false)
         if (json.isNullOrBlank()) {
-            if (!seeded) {
-                val initial = mutableListOf(
-                    AppNotificationLocal(
-                        id = UUID.randomUUID().toString(),
-                        title = "Sẵn sàng buổi tập hôm nay",
-                        message = "Mở mục Luyện tập để chọn lịch hoặc khởi chạy buổi tập trực tiếp.",
-                        timeLabel = "Hôm nay",
-                        category = "workout",
-                        read = false
-                    ),
-                    AppNotificationLocal(
-                        id = UUID.randomUUID().toString(),
-                        title = "Tùy chỉnh chuông báo nghỉ",
-                        message = "Bạn có thể chọn nhạc chuông báo hết giờ nghỉ ngay trong Cài đặt.",
-                        timeLabel = "Hệ thống",
-                        category = "system",
-                        read = true
-                    )
-                )
-                saveNotifications(initial)
-                prefs.edit().putBoolean("app_notifications_seeded", true).apply()
-                return initial
-            }
             return mutableListOf()
         }
         return try {
@@ -354,6 +420,24 @@ class SessionManager(context: Context) {
                 read = false
             )
         )
+        saveNotifications(current)
+    }
+
+    fun markNotificationRead(id: String) {
+        val current = getNotifications()
+        var changed = false
+        current.forEach {
+            if (it.id == id && !it.read) {
+                it.read = true
+                changed = true
+            }
+        }
+        if (changed) saveNotifications(current)
+    }
+
+    fun deleteNotificationsByIds(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        val current = getNotifications().filterNot { it.id in ids }
         saveNotifications(current)
     }
 
@@ -392,6 +476,20 @@ class SessionManager(context: Context) {
         prefs.edit().putString("routine_exercises_$routineId", gson.toJson(exercises)).apply()
     }
 
+    fun getUserRoutinesList(): List<com.fittrack.app.data.models.WorkoutRoutineDto> {
+        val json = prefs.getString("cached_user_routines_json", null) ?: return emptyList()
+        return try {
+            val type = object : com.google.gson.reflect.TypeToken<List<com.fittrack.app.data.models.WorkoutRoutineDto>>() {}.type
+            gson.fromJson(json, type) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveUserRoutines(routines: List<com.fittrack.app.data.models.WorkoutRoutineDto>) {
+        prefs.edit().putString("cached_user_routines_json", gson.toJson(routines)).apply()
+    }
+
     fun getSavedCombos(): MutableList<com.fittrack.app.data.models.SavedComboLocal> {
         val json = prefs.getString("saved_combos_json", null) ?: return mutableListOf()
         return try {
@@ -414,6 +512,34 @@ class SessionManager(context: Context) {
         val next = getHiddenMetricIds()
         next.add(id)
         prefs.edit().putStringSet("hidden_metric_ids", next).apply()
+    }
+
+    fun saveBodyCircumferences(
+        chestCm: Float?,
+        waistCm: Float?,
+        armCm: Float?,
+        thighCm: Float?,
+        updatedDate: String
+    ) {
+        val map = mapOf(
+            "chest" to chestCm,
+            "waist" to waistCm,
+            "arm" to armCm,
+            "thigh" to thighCm,
+            "date" to updatedDate
+        )
+        prefs.edit().putString("body_circumferences_json", com.google.gson.Gson().toJson(map)).apply()
+    }
+
+    fun getBodyCircumferences(): Map<String, String> {
+        val raw = prefs.getString("body_circumferences_json", null) ?: return emptyMap()
+        return try {
+            val type = object : com.google.gson.reflect.TypeToken<Map<String, Any?>>() {}.type
+            val map = com.google.gson.Gson().fromJson<Map<String, Any?>>(raw, type) ?: emptyMap()
+            map.mapNotNull { (k, v) -> if (v != null) k to v.toString() else null }.toMap()
+        } catch (_: Exception) {
+            emptyMap()
+        }
     }
 
     // Weekly routine schedule preferences (Day -> Routine title list)
@@ -453,31 +579,47 @@ class SessionManager(context: Context) {
         editor.apply()
     }
 
+    fun hydrateFromUserDto(user: com.fittrack.app.data.models.UserDto) {
+        userName = user.name
+        userEmail = user.email
+        userLevel = user.level
+        userXp = user.xp
+        userStreak = user.currentStreak
+        if (!user.role.isNullOrBlank()) userRole = user.role
+        if (!user.gender.isNullOrBlank()) userGender = user.gender
+        if (!user.birthDate.isNullOrBlank()) userBirthDate = user.birthDate
+        if (!user.goal.isNullOrBlank()) {
+            userGoal = com.fittrack.app.ui.onboarding.OnboardingInputValidator.normalizeGoalForApi(user.goal)
+        }
+        user.weightKg?.takeIf { it > 0.0 }?.let { userWeightKg = it }
+        user.heightCm?.takeIf { it > 0.0 }?.let { userHeightCm = it }
+    }
+
+    fun hydrateFromUserProfile(me: com.fittrack.app.data.models.UserProfileDto) {
+        userId = me.id
+        userName = me.name
+        userEmail = me.email
+        if (!me.role.isNullOrBlank()) userRole = me.role
+        if (!me.gender.isNullOrBlank()) userGender = me.gender
+        if (!me.birthDate.isNullOrBlank()) userBirthDate = me.birthDate
+        if (!me.goal.isNullOrBlank()) {
+            userGoal = com.fittrack.app.ui.onboarding.OnboardingInputValidator.normalizeGoalForApi(me.goal)
+        }
+        me.weightKg?.takeIf { it > 0.0 }?.let { userWeightKg = it }
+        me.heightCm?.takeIf { it > 0.0 }?.let { userHeightCm = it }
+        val gam = me.gamification
+        userLevel = gam?.level ?: me.level ?: userLevel
+        userXp = gam?.xp ?: me.xp ?: userXp
+        userStreak = gam?.currentStreak ?: me.currentStreak ?: userStreak
+    }
+
     fun clearSession() {
         val editor = prefs.edit()
-            .remove(KEY_AUTH_TOKEN)
-            .remove(KEY_USER_ID)
-            .remove(KEY_USER_NAME)
-            .remove(KEY_USER_EMAIL)
-            .remove(KEY_USER_LEVEL)
-            .remove(KEY_USER_XP)
-            .remove(KEY_USER_STREAK)
-            .remove(KEY_USER_ROLE)
-            .remove("user_followers_count")
-            .remove("user_following_count")
-            .remove("user_total_workouts")
-            .remove(KEY_WATER_ML)
-            .remove("logged_calories")
-            .remove("logged_protein")
-            .remove("logged_carbs")
-            .remove("logged_fat")
-            .remove("nutrition_history_raw")
-            .remove("daily_nutrition_date")
-            .remove("is_workout_active")
-            .remove("active_workout_name")
-            .remove("is_dark_mode")
-        listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach {
-            editor.remove("weekly_schedule_$it")
+        val preserved = setOf(KEY_BASE_URL, "is_dark_mode")
+        for (key in prefs.all.keys) {
+            if (key !in preserved) {
+                editor.remove(key)
+            }
         }
         editor.apply()
     }

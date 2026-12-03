@@ -8,11 +8,14 @@ use App\Http\Requests\RealtimePoseResultRequest;
 use App\Http\Requests\UploadPoseCheckRequest;
 use App\Jobs\ProcessPoseCheckJob;
 use App\Models\PoseCheckSession;
+use App\Services\Gamification\GamificationService;
 use App\Services\Pose\PrivateVideoStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Pose Check Controller.
@@ -25,7 +28,7 @@ use Illuminate\Support\Str;
  *    individual camera frames. Summary is persisted and returned 201.
  *
  * 2. Upload video (asynchronous):
- *    POST /api/v1/pose-check/sessions
+ *    POST /api/v1/pose-check/upload
  *    → Video saved to private local storage (storage/app/private/)
  *    → PoseCheckSession created with status=PENDING
  *    → ProcessPoseCheckJob dispatched to the Database Queue
@@ -40,7 +43,8 @@ use Illuminate\Support\Str;
 class PoseCheckController extends Controller
 {
     public function __construct(
-        private readonly PrivateVideoStorageService $storage
+        private readonly PrivateVideoStorageService $storage,
+        private readonly GamificationService $gamificationService = new GamificationService()
     ) {}
 
     // -------------------------------------------------------------------------
@@ -50,9 +54,10 @@ class PoseCheckController extends Controller
     public function realtimeResult(RealtimePoseResultRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
 
         $session = PoseCheckSession::create([
-            'user_id'       => $request->user()->id,
+            'user_id'       => $user->id,
             'exercise_id'   => $validated['exercise_id'],
             'mode'          => 'realtime',
             'status'        => 'completed',
@@ -62,13 +67,20 @@ class PoseCheckController extends Controller
             'completed_at'  => now(),
         ]);
 
+        $xpResult = $this->gamificationService->recordPoseCheckQuest($user, $session->id);
+        $gamification = $this->gamificationService->getGamificationSummary($user->fresh() ?? $user);
+
         return response()->json([
-            'data' => $session,
+            'data' => [
+                ...$session->toArray(),
+                'xp_awarded' => $xpResult['xp_earned'],
+                'gamification' => $gamification,
+            ],
         ], 201);
     }
 
     // -------------------------------------------------------------------------
-    // POST /api/v1/pose-check/sessions
+    // POST /api/v1/pose-check/upload
     // -------------------------------------------------------------------------
 
     public function upload(UploadPoseCheckRequest $request): JsonResponse
@@ -82,18 +94,23 @@ class PoseCheckController extends Controller
         $videoPath = $this->storage->store($file, $userId, $sessionId);
         $hash      = $this->storage->hash($videoPath);
 
-        $session = new PoseCheckSession([
-            'user_id'     => $userId,
-            'exercise_id' => $request->input('exercise_id'),
-            'mode'        => 'upload',
-            'video_path'  => $videoPath,
-            'mime'        => $file->getMimeType(),
-            'size'        => $file->getSize(),
-            'hash'        => $hash,
-            'status'      => 'pending',
-        ]);
-        $session->id = $sessionId;
-        $session->save();
+        try {
+            $session = new PoseCheckSession([
+                'user_id'     => $userId,
+                'exercise_id' => $request->input('exercise_id'),
+                'mode'        => 'upload',
+                'video_path'  => $videoPath,
+                'mime'        => $file->getMimeType(),
+                'size'        => $file->getSize(),
+                'hash'        => $hash,
+                'status'      => 'pending',
+            ]);
+            $session->id = $sessionId;
+            $session->save();
+        } catch (Throwable $e) {
+            Storage::disk('private')->delete($videoPath);
+            throw $e;
+        }
 
         // Dispatch to the PostgreSQL-backed database queue.
         ProcessPoseCheckJob::dispatch($session->id);

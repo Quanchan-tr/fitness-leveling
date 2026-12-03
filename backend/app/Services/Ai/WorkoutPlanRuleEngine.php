@@ -400,12 +400,11 @@ class WorkoutPlanRuleEngine
 
             $reps = $item['reps'];
             $rest = $item['rest'];
-            if ($goal === 'strength' && str_contains($reps, 'reps')) {
-                $reps = '5-6 reps';
-                $rest = max(90, $rest);
-            } elseif ($goal === 'lose_fat' && str_contains($reps, 'reps')) {
+            if ($goal === 'lose_weight' && str_contains($reps, 'reps')) {
                 $reps = '12-15 reps';
                 $rest = min(60, $rest);
+            } elseif ($goal === 'gain_muscle' && str_contains($reps, 'reps')) {
+                $rest = max(75, $rest);
             }
 
             /** @var Exercise|null $matched */

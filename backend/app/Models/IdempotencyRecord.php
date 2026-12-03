@@ -34,6 +34,7 @@ class IdempotencyRecord extends Model
 
     protected $fillable = [
         'key',
+        'request_hash',
         'status',
         'http_status',
         'response_body',

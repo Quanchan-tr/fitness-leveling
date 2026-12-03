@@ -5,13 +5,12 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_modal_card_white"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="18dp">
 
-    <!-- Title -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🍱 Tạo combo dinh dưỡng mới"
+        android:text="Tạo combo món ăn mới"
         android:textColor="@color/text_dark"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -19,51 +18,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Chọn món từ dataset hoặc tự nhập tay món ăn của bạn"
-        android:textColor="@color/text_slate"
-        android:textSize="11.5sp" />
-
-    <!-- Mode Switcher Tabs -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_tag_chip"
-        android:orientation="horizontal"
-        android:padding="3dp">
-
-        <TextView
-            android:id="@+id/tab_mode_dataset"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/bg_subtab_pill_active"
-            android:gravity="center"
-            android:text="Chọn từ dataset"
-            android:textColor="@color/white"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tab_mode_manual"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/bg_subtab_pill_inactive"
-            android:gravity="center"
-            android:text="Tự nhập"
-            android:textColor="@color/subtab_pill_inactive_text"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Name input (Shared) -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Tên combo:"
+        android:layout_marginTop="10dp"
+        android:text="Tên combo món ăn"
         android:textColor="@color/text_dark"
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -71,20 +27,58 @@
     <EditText
         android:id="@+id/et_new_combo_name"
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="40dp"
         android:layout_marginTop="4dp"
         android:background="@drawable/bg_tag_chip"
-        android:hint="Ví dụ: Bữa trưa Eat-clean Tăng cơ"
+        android:hint="Ví dụ: Bữa trưa tăng cơ chuẩn"
+        android:inputType="text"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:singleLine="true"
         android:textColor="@color/text_dark"
         android:textColorHint="@color/text_slate_light"
-        android:textSize="12.5sp" />
+        android:textSize="13sp" />
 
-    <!-- Mode 1: Dataset Ingredients Selection List -->
+    <!-- Mode Selector: Có sẵn vs Tự nhập -->
     <LinearLayout
-        android:id="@+id/layout_dataset_selection"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_tag_chip"
+        android:orientation="horizontal"
+        android:padding="2dp">
+
+        <TextView
+            android:id="@+id/tab_combo_dataset"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_subtab_pill_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Có sẵn"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tab_combo_manual"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Tự nhập"
+            android:textColor="@color/text_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Mode 1: Có sẵn (Real Server Foods + Ingredients Picker) -->
+    <LinearLayout
+        android:id="@+id/layout_dataset_picker"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
@@ -94,104 +88,134 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tích chọn nguyên liệu từ thực đơn mẫu:"
+            android:text="Chọn nguyên liệu / Món ăn"
             android:textColor="@color/text_dark"
             android:textSize="12sp"
             android:textStyle="bold" />
 
+        <!-- Search + DISH / RAW toggle -->
+        <EditText
+            android:id="@+id/et_combo_food_search"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_tag_chip"
+            android:hint="Tìm món ăn hoặc nguyên liệu..."
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/text_dark"
+            android:textColorHint="@color/text_slate_light"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="30dp"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chip_combo_type_all"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_subtab_pill_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Tất cả"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chip_combo_type_dish"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_subtab_pill_inactive"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Món ăn"
+                android:textColor="@color/text_dark"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chip_combo_type_raw"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_subtab_pill_inactive"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Nguyên liệu"
+                android:textColor="@color/text_dark"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="170dp"
+            android:layout_height="145dp"
             android:layout_marginTop="6dp"
-            android:background="@drawable/bg_card_selectable"
-            android:padding="8dp">
+            android:background="@drawable/bg_tag_chip"
+            android:padding="6dp">
 
             <LinearLayout
-                android:id="@+id/ll_dataset_items"
+                android:id="@+id/ll_combo_food_results"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <CheckBox
-                    android:id="@+id/cb_item_chicken"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="🍗 Ức gà áp chảo (100g • 165 kcal • 31g Đạm)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_egg"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="🥚 Trứng gà luộc (1 quả • 78 kcal • 6g Đạm)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_brown_rice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="🍚 Cơm gạo lứt (150g • 165 kcal • 35g Carb)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_beef"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🥩 Thịt bò nạc xào (150g • 250 kcal • 39g Đạm • 10g Béo)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_sweet_potato"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🍠 Khoai lang luộc (150g • 130 kcal • 30g Carb)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_avocado"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🥑 Quả bơ sáp (50g • 80 kcal • 7g Béo)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_banana"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🍌 Chuối tiêu (1 quả • 105 kcal • 27g Carb)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_whey"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🥛 Whey Protein Isolate (1 muỗng • 120 kcal • 25g Đạm)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-
-                <CheckBox
-                    android:id="@+id/cb_item_veggies"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="🥦 Bông cải xanh luộc (150g • 50 kcal • 3g Đạm • 8g Carb)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
+                android:orientation="vertical" />
         </androidx.core.widget.NestedScrollView>
+
+        <!-- Multiplier 1.0x .. 2.0x Slider (integer tenths 10..20 stepSize=1) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Khẩu phần combo:"
+                android:textColor="@color/text_dark"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_combo_multiplier_val"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="1.0x"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/slider_combo_multiplier"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:stepSize="1"
+            android:value="10"
+            android:valueFrom="5"
+            android:valueTo="20"
+            app:labelBehavior="gone"
+            app:thumbColor="@color/primary"
+            app:trackColorActive="@color/primary"
+            app:trackColorInactive="@color/border_card" />
     </LinearLayout>
 
-    <!-- Mode 2: Manual Ingredients & Macros Input -->
+    <!-- Mode 2: Tự nhập -->
     <LinearLayout
         android:id="@+id/layout_manual_input"
         android:layout_width="match_parent"
@@ -203,7 +227,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Thành phần món ăn:"
+            android:text="Thành phần món ăn"
             android:textColor="@color/text_dark"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -222,7 +246,6 @@
             android:textColorHint="@color/text_slate_light"
             android:textSize="12.5sp" />
 
-        <!-- Macros Row: Calo, Protein, Carbs, Fat -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -238,7 +261,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⚡ Calo"
+                    android:text="Kcal"
                     android:textColor="@color/text_slate"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -250,7 +273,7 @@
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_tag_chip"
                     android:gravity="center"
-                    android:hint="550"
+                    android:hint="500"
                     android:inputType="number"
                     android:textColor="@color/text_dark"
                     android:textColorHint="@color/text_slate_light"
@@ -267,7 +290,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🍗 Đạm (g)"
+                    android:text="Đạm (g)"
                     android:textColor="@color/text_slate"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -279,8 +302,8 @@
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_tag_chip"
                     android:gravity="center"
-                    android:hint="45"
-                    android:inputType="number"
+                    android:hint="40"
+                    android:inputType="numberDecimal"
                     android:textColor="@color/text_dark"
                     android:textColorHint="@color/text_slate_light"
                     android:textSize="12sp" />
@@ -296,7 +319,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🍚 Carb (g)"
+                    android:text="Carb (g)"
                     android:textColor="@color/text_slate"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -309,7 +332,7 @@
                     android:background="@drawable/bg_tag_chip"
                     android:gravity="center"
                     android:hint="50"
-                    android:inputType="number"
+                    android:inputType="numberDecimal"
                     android:textColor="@color/text_dark"
                     android:textColorHint="@color/text_slate_light"
                     android:textSize="12sp" />
@@ -325,7 +348,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🥑 Béo (g)"
+                    android:text="Béo (g)"
                     android:textColor="@color/text_slate"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -338,7 +361,7 @@
                     android:background="@drawable/bg_tag_chip"
                     android:gravity="center"
                     android:hint="12"
-                    android:inputType="number"
+                    android:inputType="numberDecimal"
                     android:textColor="@color/text_dark"
                     android:textColorHint="@color/text_slate_light"
                     android:textSize="12sp" />
@@ -346,15 +369,24 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Computed Summary Banner -->
+    <!-- Live Macro Breakdown Table -->
+    <LinearLayout
+        android:id="@+id/ll_combo_macro_table"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card_selectable"
+        android:orientation="vertical"
+        android:padding="10dp" />
+
     <TextView
         android:id="@+id/tv_combo_calculated_summary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:background="@color/error_bg"
-        android:padding="10dp"
-        android:text="⚡ Tổng combo: 458 kcal • 40g Đạm • 43g Carb • 9g Béo"
+        android:padding="8dp"
+        android:text="Tổng: 0 kcal • 0g Đạm • 0g Carb • 0g Béo"
         android:textColor="@color/primary"
         android:textSize="11.5sp"
         android:textStyle="bold" />
@@ -363,7 +395,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton

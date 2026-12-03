@@ -125,8 +125,10 @@ class VerifyEmailFragment : Fragment() {
                             email = authData.user.email,
                             level = authData.user.level,
                             xp = authData.user.xp,
-                            streak = authData.user.currentStreak
+                            streak = authData.user.currentStreak,
+                            role = authData.user.role
                         )
+                        session.hydrateFromUserDto(authData.user)
                     }
 
                     Toast.makeText(
@@ -140,7 +142,10 @@ class VerifyEmailFragment : Fragment() {
                     startActivity(intent)
                     requireActivity().finish()
                 } else {
-                    val errMsg = response.body()?.error?.message ?: "Mã xác thực không hợp lệ hoặc đã hết hạn."
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        response,
+                        "Mã xác thực không hợp lệ hoặc đã hết hạn."
+                    )
                     Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
                     binding.btnVerify.isEnabled = true
                     binding.btnVerify.text = originalText
@@ -182,7 +187,10 @@ class VerifyEmailFragment : Fragment() {
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
-                    val msg = response.body()?.error?.message ?: "Gửi lại mã thất bại. Vui lòng thử lại sau."
+                    val msg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        response,
+                        "Gửi lại mã thất bại. Vui lòng thử lại sau."
+                    )
                     Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                 }
             } catch (_: Exception) {

@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.DailyQuestDto
 import com.fittrack.app.data.session.SessionManager
@@ -40,12 +42,44 @@ class DailyQuestsModalActivity : AppCompatActivity() {
         binding.btnClaimAll.setOnClickListener { finish() }
     }
 
+    private var statusView: TextView? = null
+
+    private fun showStatusMessage(message: String, isError: Boolean = false) {
+        bindEmptyOrLoadingState()
+        val tv = statusView ?: TextView(this).apply {
+            textSize = 13f
+            setPadding(12, 24, 12, 24)
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        }.also {
+            statusView = it
+            binding.layoutQuestsList.addView(it, 0)
+        }
+        tv.text = message
+        tv.setTextColor(
+            ContextCompat.getColor(this, if (isError) R.color.error else R.color.text_slate)
+        )
+        tv.visibility = View.VISIBLE
+        if (isError) {
+            tv.setOnClickListener {
+                showStatusMessage("Đang tải nhiệm vụ hôm nay...")
+                loadQuestsFromBackend()
+            }
+        } else {
+            tv.setOnClickListener(null)
+        }
+    }
+
     private fun bindEmptyOrLoadingState() {
         val slots = listOf(binding.itemQuest1, binding.itemQuest2, binding.itemQuest3, binding.itemQuest4)
         slots.forEach { it.visibility = View.GONE }
     }
 
     private fun bindQuestsFromBackend(quests: List<DailyQuestDto>) {
+        if (quests.isEmpty()) {
+            showStatusMessage("Chưa có nhiệm vụ hằng ngày nào hôm nay.")
+            return
+        }
+        statusView?.visibility = View.GONE
         val rows: List<Quadruple<View, TextView, TextView, TextView>> = listOf(
             Quadruple(binding.itemQuest1, binding.tvQ1Title, binding.tvQ1Progress, binding.badgeQ1Xp),
             Quadruple(binding.itemQuest2, binding.tvQ2Title, binding.tvQ2Progress, binding.badgeQ2Xp),
@@ -63,14 +97,29 @@ class DailyQuestsModalActivity : AppCompatActivity() {
                 val statusLabel = if (q.completed) "Đã hoàn thành" else "Đang thực hiện"
                 tvProgress.text = "${q.current}/${q.target} • $statusLabel"
                 tvBadge.text = if (q.completed) "✓ +${q.xpReward} XP" else "+${q.xpReward} XP"
-                tvBadge.alpha = if (q.completed) 1.0f else 0.7f
+                tvBadge.alpha = 1.0f
+                if (q.completed) {
+                    container.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_quest_green)
+                    tvProgress.setTextColor(ContextCompat.getColor(this, R.color.success))
+                    tvBadge.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_quest_badge_green)
+                    tvBadge.setTextColor(ContextCompat.getColor(this, R.color.modal_quest_badge_text))
+                } else {
+                    container.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_food_item)
+                    tvProgress.setTextColor(ContextCompat.getColor(this, R.color.text_slate))
+                    tvBadge.background = ContextCompat.getDrawable(this, R.drawable.bg_border_gray)
+                    tvBadge.setTextColor(ContextCompat.getColor(this, R.color.text_slate))
+                }
             }
         }
     }
 
     private fun loadQuestsFromBackend() {
         val session = SessionManager.getInstance(this)
-        if (!session.isLoggedIn) return
+        if (!session.isLoggedIn) {
+            showStatusMessage("Vui lòng đăng nhập để xem nhiệm vụ hằng ngày.")
+            return
+        }
+        showStatusMessage("Đang tải nhiệm vụ hôm nay...")
 
         lifecycleScope.launch {
             try {
@@ -83,9 +132,11 @@ class DailyQuestsModalActivity : AppCompatActivity() {
                     session.userXp = gamification.xp
                     session.userStreak = gamification.currentStreak
                     bindQuestsFromBackend(gamification.dailyQuests)
+                } else {
+                    showStatusMessage("Không thể tải nhiệm vụ (${res.code()}). Chạm để thử lại.", isError = true)
                 }
             } catch (_: Exception) {
-                // Keep empty/offline state cleanly without fabricating XP
+                showStatusMessage("Lỗi kết nối máy chủ. Chạm để thử lại.", isError = true)
             }
         }
     }

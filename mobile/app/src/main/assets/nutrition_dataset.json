@@ -127370,5 +127370,4933 @@
       "Đồ uống",
       "Whisky liqueur"
     ]
+  },
+  {
+    "id": "dish_9001",
+    "name": "Phở Tái",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 520,
+    "base_calories": 420,
+    "calories": 420,
+    "base_macros": {
+      "protein": 25.0,
+      "carbs": 54.0,
+      "fat": 11.0
+    },
+    "protein": 25.0,
+    "carbs": 54.0,
+    "fat": 11.0,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Phở bò tái chín với bánh phở mềm và nước dùng hầm xương",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "phở tái"
+    ]
+  },
+  {
+    "id": "dish_9002",
+    "name": "Phở Bò Viên",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 520,
+    "base_calories": 435,
+    "calories": 435,
+    "base_macros": {
+      "protein": 23.0,
+      "carbs": 54.0,
+      "fat": 14.0
+    },
+    "protein": 23.0,
+    "carbs": 54.0,
+    "fat": 14.0,
+    "fiber": 1.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Phở bò viên dai giòn kèm rau giá",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "phở bò viên"
+    ]
+  },
+  {
+    "id": "dish_9003",
+    "name": "Bún Chả",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 480,
+    "base_calories": 540,
+    "calories": 540,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 62.0,
+      "fat": 20.0
+    },
+    "protein": 26.0,
+    "carbs": 62.0,
+    "fat": 20.0,
+    "fiber": 3.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún chả Hà Nội gồm chả nướng, bún tươi và nước mắm chua ngọt",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "bún chả"
+    ]
+  },
+  {
+    "id": "dish_9004",
+    "name": "Bún Riêu",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 520,
+    "base_calories": 410,
+    "calories": 410,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 52.0,
+      "fat": 12.0
+    },
+    "protein": 22.0,
+    "carbs": 52.0,
+    "fat": 12.0,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún riêu cua đồng cà chua đậu hũ",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "bún riêu"
+    ]
+  },
+  {
+    "id": "dish_9005",
+    "name": "Bún Đậu Mắm Tôm",
+    "category": "Món đặc sản",
+    "item_type": "DISH",
+    "base_serving": "1 mẹt",
+    "serving_size": "1 mẹt",
+    "serving_weight_g": 500,
+    "base_calories": 660,
+    "calories": 660,
+    "base_macros": {
+      "protein": 29.0,
+      "carbs": 64.0,
+      "fat": 31.0
+    },
+    "protein": 29.0,
+    "carbs": 64.0,
+    "fat": 31.0,
+    "fiber": 3.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún lá, đậu rán giòn, chả cốm, thịt luộc kèm mắm tôm",
+    "tags": [
+      "Món đặc sản",
+      "Món ăn Việt Nam",
+      "bún đậu mắm tôm"
+    ]
+  },
+  {
+    "id": "dish_9006",
+    "name": "Bún Mọc",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 500,
+    "base_calories": 415,
+    "calories": 415,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 52.0,
+      "fat": 13.0
+    },
+    "protein": 22.0,
+    "carbs": 52.0,
+    "fat": 13.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún mọc giò sống thanh đạm dễ tiêu",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "bún mọc"
+    ]
+  },
+  {
+    "id": "dish_9007",
+    "name": "Bún Hải Sản",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 520,
+    "base_calories": 430,
+    "calories": 430,
+    "base_macros": {
+      "protein": 27.0,
+      "carbs": 52.0,
+      "fat": 12.0
+    },
+    "protein": 27.0,
+    "carbs": 52.0,
+    "fat": 12.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún tôm mực chả cá nước dùng chua cay",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "bún hải sản"
+    ]
+  },
+  {
+    "id": "dish_9008",
+    "name": "Cao Lầu",
+    "category": "Món trộn",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 430,
+    "base_calories": 470,
+    "calories": 470,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 58.0,
+      "fat": 16.0
+    },
+    "protein": 22.0,
+    "carbs": 58.0,
+    "fat": 16.0,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cao lầu Hội An với thịt xá xíu và tóp mỡ giòn",
+    "tags": [
+      "Món trộn",
+      "Món ăn Việt Nam",
+      "cao lầu"
+    ]
+  },
+  {
+    "id": "dish_9009",
+    "name": "Mì Hoành Thánh",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 480,
+    "base_calories": 430,
+    "calories": 430,
+    "base_macros": {
+      "protein": 20.0,
+      "carbs": 56.0,
+      "fat": 13.5
+    },
+    "protein": 20.0,
+    "carbs": 56.0,
+    "fat": 13.5,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Mì trứng tươi ăn kèm hoành thánh nhân tôm thịt",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "mì hoành thánh"
+    ]
+  },
+  {
+    "id": "dish_9010",
+    "name": "Miến Gà",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 480,
+    "base_calories": 330,
+    "calories": 330,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 42.0,
+      "fat": 8.0
+    },
+    "protein": 22.0,
+    "carbs": 42.0,
+    "fat": 8.0,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Miến dong nấu thịt gà xé ít tinh bột",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "miến gà"
+    ]
+  },
+  {
+    "id": "dish_9011",
+    "name": "Miến Lươn",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 tô vừa",
+    "serving_size": "1 tô vừa",
+    "serving_weight_g": 450,
+    "base_calories": 370,
+    "calories": 370,
+    "base_macros": {
+      "protein": 21.0,
+      "carbs": 44.0,
+      "fat": 12.0
+    },
+    "protein": 21.0,
+    "carbs": 44.0,
+    "fat": 12.0,
+    "fiber": 1.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Miến dong ăn cùng lươn đồng giòn thơm",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "miến lươn"
+    ]
+  },
+  {
+    "id": "dish_9012",
+    "name": "Phở Xào Bò",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 400,
+    "base_calories": 555,
+    "calories": 555,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 58.0,
+      "fat": 24.0
+    },
+    "protein": 26.0,
+    "carbs": 58.0,
+    "fat": 24.0,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh phở áp chảo xào thịt bò cải ngọt",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "phở xào bò"
+    ]
+  },
+  {
+    "id": "dish_9013",
+    "name": "Phở Gà Trộn",
+    "category": "Món trộn",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 420,
+    "base_calories": 455,
+    "calories": 455,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 54.0,
+      "fat": 14.5
+    },
+    "protein": 26.0,
+    "carbs": 54.0,
+    "fat": 14.5,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Phở trộn sốt xì dầu cùng gà xé, hành phi và đậu phộng",
+    "tags": [
+      "Món trộn",
+      "Món ăn Việt Nam",
+      "phở gà trộn"
+    ]
+  },
+  {
+    "id": "dish_9014",
+    "name": "Cơm Tấm Sườn",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 450,
+    "base_calories": 625,
+    "calories": 625,
+    "base_macros": {
+      "protein": 29.0,
+      "carbs": 74.0,
+      "fat": 23.0
+    },
+    "protein": 29.0,
+    "carbs": 74.0,
+    "fat": 23.0,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm tấm gạo dẻo cùng sườn heo nướng mật ong",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm tấm sườn"
+    ]
+  },
+  {
+    "id": "dish_9015",
+    "name": "Cơm Tấm Sườn Bì Chả",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 520,
+    "base_calories": 760,
+    "calories": 760,
+    "base_macros": {
+      "protein": 36.0,
+      "carbs": 78.0,
+      "fat": 33.0
+    },
+    "protein": 36.0,
+    "carbs": 78.0,
+    "fat": 33.0,
+    "fiber": 2.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm tấm đặc biệt sườn nướng, bì thính và chả trứng",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm tấm sườn bì chả"
+    ]
+  },
+  {
+    "id": "dish_9016",
+    "name": "Cơm Tấm Bì Chả",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 420,
+    "base_calories": 560,
+    "calories": 560,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 74.0,
+      "fat": 19.0
+    },
+    "protein": 22.0,
+    "carbs": 74.0,
+    "fat": 19.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm tấm kèm bì thính và chả trứng hấp",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm tấm bì chả"
+    ]
+  },
+  {
+    "id": "dish_9017",
+    "name": "Cơm Gà Hội An",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 420,
+    "base_calories": 540,
+    "calories": 540,
+    "base_macros": {
+      "protein": 29.0,
+      "carbs": 68.0,
+      "fat": 16.5
+    },
+    "protein": 29.0,
+    "carbs": 68.0,
+    "fat": 16.5,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm nấu nước luộc gà ăn kèm gà xé phay",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm gà hội an"
+    ]
+  },
+  {
+    "id": "dish_9018",
+    "name": "Cơm Gà Luộc",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 400,
+    "base_calories": 495,
+    "calories": 495,
+    "base_macros": {
+      "protein": 33.0,
+      "carbs": 64.0,
+      "fat": 11.5
+    },
+    "protein": 33.0,
+    "carbs": 64.0,
+    "fat": 11.5,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng cùng ức hoặc đùi gà luộc ít dầu mỡ",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm gà luộc"
+    ]
+  },
+  {
+    "id": "dish_9019",
+    "name": "Cơm Chiên Hải Sản",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 380,
+    "base_calories": 535,
+    "calories": 535,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 66.0,
+      "fat": 20.0
+    },
+    "protein": 22.0,
+    "carbs": 66.0,
+    "fat": 20.0,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm chiên thơm tơi cùng tôm mực",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm chiên hải sản"
+    ]
+  },
+  {
+    "id": "dish_9020",
+    "name": "Cơm Bò Lúc Lắc",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 430,
+    "base_calories": 590,
+    "calories": 590,
+    "base_macros": {
+      "protein": 30.0,
+      "carbs": 64.0,
+      "fat": 23.0
+    },
+    "protein": 30.0,
+    "carbs": 64.0,
+    "fat": 23.0,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm nóng ăn cùng thịt bò thăn xào ớt chuông hành tây",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm bò lúc lắc"
+    ]
+  },
+  {
+    "id": "dish_9021",
+    "name": "Cơm Cá Kho Tộ",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 420,
+    "base_calories": 520,
+    "calories": 520,
+    "base_macros": {
+      "protein": 27.0,
+      "carbs": 66.0,
+      "fat": 16.0
+    },
+    "protein": 27.0,
+    "carbs": 66.0,
+    "fat": 16.0,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng ăn cùng cá lóc kho tiêu đậm vị",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm cá kho tộ"
+    ]
+  },
+  {
+    "id": "dish_9022",
+    "name": "Cơm Thịt Kho Trứng",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 430,
+    "base_calories": 585,
+    "calories": 585,
+    "base_macros": {
+      "protein": 25.0,
+      "carbs": 66.0,
+      "fat": 24.5
+    },
+    "protein": 25.0,
+    "carbs": 66.0,
+    "fat": 24.5,
+    "fiber": 1.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng cùng thịt kho nước dừa và trứng vịt",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm thịt kho trứng"
+    ]
+  },
+  {
+    "id": "dish_9023",
+    "name": "Cơm Sườn Rim Mặn Ngọt",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 430,
+    "base_calories": 610,
+    "calories": 610,
+    "base_macros": {
+      "protein": 27.0,
+      "carbs": 69.0,
+      "fat": 24.0
+    },
+    "protein": 27.0,
+    "carbs": 69.0,
+    "fat": 24.0,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng cùng sườn heo non rim nước mắm",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm sườn rim mặn ngọt"
+    ]
+  },
+  {
+    "id": "dish_9024",
+    "name": "Cơm Đậu Phụ Sốt Cà",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 400,
+    "base_calories": 475,
+    "calories": 475,
+    "base_macros": {
+      "protein": 19.0,
+      "carbs": 68.0,
+      "fat": 14.0
+    },
+    "protein": 19.0,
+    "carbs": 68.0,
+    "fat": 14.0,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng ăn kèm đậu phụ rán sốt cà chua",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm đậu phụ sốt cà"
+    ]
+  },
+  {
+    "id": "dish_9025",
+    "name": "Cơm Gạo Lứt Ức Gà",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 380,
+    "base_calories": 440,
+    "calories": 440,
+    "base_macros": {
+      "protein": 38.0,
+      "carbs": 50.0,
+      "fat": 9.0
+    },
+    "protein": 38.0,
+    "carbs": 50.0,
+    "fat": 9.0,
+    "fiber": 4.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm gạo lứt cùng ức gà áp chảo và bông cải luộc",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "cơm gạo lứt ức gà"
+    ]
+  },
+  {
+    "id": "dish_9026",
+    "name": "Cơm Chay Thập Cẩm",
+    "category": "Món chay",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 380,
+    "base_calories": 430,
+    "calories": 430,
+    "base_macros": {
+      "protein": 14.0,
+      "carbs": 72.0,
+      "fat": 9.5
+    },
+    "protein": 14.0,
+    "carbs": 72.0,
+    "fat": 9.5,
+    "fiber": 5.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cơm trắng ăn cùng đậu hũ, nấm kho và rau luộc",
+    "tags": [
+      "Món chay",
+      "Món ăn Việt Nam",
+      "cơm chay thập cẩm"
+    ]
+  },
+  {
+    "id": "dish_9027",
+    "name": "Cơm Trắng Nấu Chín",
+    "category": "Món cơm",
+    "item_type": "DISH",
+    "base_serving": "1 chén vừa (150g)",
+    "serving_size": "1 chén vừa (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 195,
+    "calories": 195,
+    "base_macros": {
+      "protein": 4.0,
+      "carbs": 42.5,
+      "fat": 0.4
+    },
+    "protein": 4.0,
+    "carbs": 42.5,
+    "fat": 0.4,
+    "fiber": 0.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "1 chén cơm trắng nấu chín thông thường",
+    "tags": [
+      "Món cơm",
+      "Món ăn Việt Nam",
+      "cơm trắng nấu chín"
+    ]
+  },
+  {
+    "id": "dish_9028",
+    "name": "Cơm Gạo Lứt Nấu Chín",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 chén vừa (150g)",
+    "serving_size": "1 chén vừa (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 175,
+    "calories": 175,
+    "base_macros": {
+      "protein": 4.2,
+      "carbs": 37.0,
+      "fat": 1.4
+    },
+    "protein": 4.2,
+    "carbs": 37.0,
+    "fat": 1.4,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "1 chén cơm gạo lứt nấu chín dẻo thơm",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "cơm gạo lứt nấu chín"
+    ]
+  },
+  {
+    "id": "dish_9029",
+    "name": "Bánh Mì Thịt",
+    "category": "Món bánh",
+    "item_type": "DISH",
+    "base_serving": "1 ổ",
+    "serving_size": "1 ổ",
+    "serving_weight_g": 220,
+    "base_calories": 460,
+    "calories": 460,
+    "base_macros": {
+      "protein": 19.0,
+      "carbs": 50.0,
+      "fat": 20.0
+    },
+    "protein": 19.0,
+    "carbs": 50.0,
+    "fat": 20.0,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh mì giòn kẹp thịt nguội, chả lụa, pate và đồ chua",
+    "tags": [
+      "Món bánh",
+      "Món ăn Việt Nam",
+      "bánh mì thịt"
+    ]
+  },
+  {
+    "id": "dish_9030",
+    "name": "Bánh Mì Ốp La",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 ổ",
+    "serving_size": "1 ổ",
+    "serving_weight_g": 190,
+    "base_calories": 385,
+    "calories": 385,
+    "base_macros": {
+      "protein": 16.0,
+      "carbs": 46.0,
+      "fat": 15.0
+    },
+    "protein": 16.0,
+    "carbs": 46.0,
+    "fat": 15.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh mì kẹp 2 trứng ốp la, xì dầu và dưa leo",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh mì ốp la"
+    ]
+  },
+  {
+    "id": "dish_9031",
+    "name": "Bánh Mì Gà Xé",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 ổ",
+    "serving_size": "1 ổ",
+    "serving_weight_g": 210,
+    "base_calories": 410,
+    "calories": 410,
+    "base_macros": {
+      "protein": 24.0,
+      "carbs": 48.0,
+      "fat": 13.0
+    },
+    "protein": 24.0,
+    "carbs": 48.0,
+    "fat": 13.0,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh mì kẹp ức gà xé và sốt bơ nhẹ",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh mì gà xé"
+    ]
+  },
+  {
+    "id": "dish_9032",
+    "name": "Bánh Mì Chảo",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 320,
+    "base_calories": 570,
+    "calories": 570,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 52.0,
+      "fat": 28.0
+    },
+    "protein": 26.0,
+    "carbs": 52.0,
+    "fat": 28.0,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Chảo bò né, trứng ốp la, pate ăn kèm bánh mì nóng",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh mì chảo"
+    ]
+  },
+  {
+    "id": "dish_9033",
+    "name": "Bánh Cuốn",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 300,
+    "base_calories": 370,
+    "calories": 370,
+    "base_macros": {
+      "protein": 15.0,
+      "carbs": 50.0,
+      "fat": 12.0
+    },
+    "protein": 15.0,
+    "carbs": 50.0,
+    "fat": 12.0,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh cuốn nóng nhân thịt băm mộc nhĩ kèm chả lụa",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh cuốn"
+    ]
+  },
+  {
+    "id": "dish_9034",
+    "name": "Bánh Ướt Chả Lụa",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 280,
+    "base_calories": 350,
+    "calories": 350,
+    "base_macros": {
+      "protein": 14.0,
+      "carbs": 52.0,
+      "fat": 9.5
+    },
+    "protein": 14.0,
+    "carbs": 52.0,
+    "fat": 9.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh ướt mềm dẻo ăn kèm chả lụa và giá trụng",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh ướt chả lụa"
+    ]
+  },
+  {
+    "id": "dish_9035",
+    "name": "Bánh Khọt",
+    "category": "Món đặc sản",
+    "item_type": "DISH",
+    "base_serving": "6 cái",
+    "serving_size": "6 cái",
+    "serving_weight_g": 240,
+    "base_calories": 390,
+    "calories": 390,
+    "base_macros": {
+      "protein": 14.0,
+      "carbs": 38.0,
+      "fat": 20.0
+    },
+    "protein": 14.0,
+    "carbs": 38.0,
+    "fat": 20.0,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh khọt tôm tươi ăn kèm rau sống",
+    "tags": [
+      "Món đặc sản",
+      "Món ăn Việt Nam",
+      "bánh khọt"
+    ]
+  },
+  {
+    "id": "dish_9036",
+    "name": "Bánh Giò Nóng",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 cái",
+    "serving_size": "1 cái",
+    "serving_weight_g": 220,
+    "base_calories": 345,
+    "calories": 345,
+    "base_macros": {
+      "protein": 12.0,
+      "carbs": 44.0,
+      "fat": 13.5
+    },
+    "protein": 12.0,
+    "carbs": 44.0,
+    "fat": 13.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh giò bột gạo nhân thịt băm mộc nhĩ",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh giò nóng"
+    ]
+  },
+  {
+    "id": "dish_9037",
+    "name": "Bánh Bao Thịt Trứng",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 cái",
+    "serving_size": "1 cái",
+    "serving_weight_g": 160,
+    "base_calories": 330,
+    "calories": 330,
+    "base_macros": {
+      "protein": 13.0,
+      "carbs": 44.0,
+      "fat": 11.0
+    },
+    "protein": 13.0,
+    "carbs": 44.0,
+    "fat": 11.0,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh bao nhân thịt băm miến trứng cút",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "bánh bao thịt trứng"
+    ]
+  },
+  {
+    "id": "dish_9038",
+    "name": "Bánh Tét Nhân Chuối",
+    "category": "Món truyền thống",
+    "item_type": "DISH",
+    "base_serving": "1 khoanh (150g)",
+    "serving_size": "1 khoanh (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 290,
+    "calories": 290,
+    "base_macros": {
+      "protein": 5.0,
+      "carbs": 58.0,
+      "fat": 4.0
+    },
+    "protein": 5.0,
+    "carbs": 58.0,
+    "fat": 4.0,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh tét nếp nhân chuối sứ",
+    "tags": [
+      "Món truyền thống",
+      "Món ăn Việt Nam",
+      "bánh tét nhân chuối"
+    ]
+  },
+  {
+    "id": "dish_9039",
+    "name": "Xôi Mặn",
+    "category": "Món sáng",
+    "item_type": "DISH",
+    "base_serving": "1 hộp",
+    "serving_size": "1 hộp",
+    "serving_weight_g": 280,
+    "base_calories": 545,
+    "calories": 545,
+    "base_macros": {
+      "protein": 21.0,
+      "carbs": 66.0,
+      "fat": 21.5
+    },
+    "protein": 21.0,
+    "carbs": 66.0,
+    "fat": 21.5,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Xôi chả lụa lạp xưởng trứng cút ruốc bông",
+    "tags": [
+      "Món sáng",
+      "Món ăn Việt Nam",
+      "xôi mặn"
+    ]
+  },
+  {
+    "id": "dish_9040",
+    "name": "Cháo Gà",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 450,
+    "base_calories": 310,
+    "calories": 310,
+    "base_macros": {
+      "protein": 20.0,
+      "carbs": 40.0,
+      "fat": 7.5
+    },
+    "protein": 20.0,
+    "carbs": 40.0,
+    "fat": 7.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo gạo tẻ hầm gà xé gừng hành dễ tiêu hóa",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo gà"
+    ]
+  },
+  {
+    "id": "dish_9041",
+    "name": "Cháo Bò",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 450,
+    "base_calories": 325,
+    "calories": 325,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 39.0,
+      "fat": 8.5
+    },
+    "protein": 22.0,
+    "carbs": 39.0,
+    "fat": 8.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo thịt bò băm nóng hổi giàu sắt và đạm",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo bò"
+    ]
+  },
+  {
+    "id": "dish_9042",
+    "name": "Cháo Lòng",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 450,
+    "base_calories": 380,
+    "calories": 380,
+    "base_macros": {
+      "protein": 21.0,
+      "carbs": 40.0,
+      "fat": 15.0
+    },
+    "protein": 21.0,
+    "carbs": 40.0,
+    "fat": 15.0,
+    "fiber": 1.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo huyết lòng non dồi sụn ăn kèm giá hẹ",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo lòng"
+    ]
+  },
+  {
+    "id": "dish_9043",
+    "name": "Cháo Hải Sản",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 450,
+    "base_calories": 320,
+    "calories": 320,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 41.0,
+      "fat": 7.0
+    },
+    "protein": 22.0,
+    "carbs": 41.0,
+    "fat": 7.0,
+    "fiber": 1.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo tôm mực nấm rơm thanh ngọt",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo hải sản"
+    ]
+  },
+  {
+    "id": "dish_9044",
+    "name": "Cháo Cá Lóc",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 440,
+    "base_calories": 305,
+    "calories": 305,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 40.0,
+      "fat": 6.0
+    },
+    "protein": 22.0,
+    "carbs": 40.0,
+    "fat": 6.0,
+    "fiber": 1.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo cá lóc hành lá tiêu xanh",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo cá lóc"
+    ]
+  },
+  {
+    "id": "dish_9045",
+    "name": "Cháo Trứng Bắc Thảo",
+    "category": "Món cháo",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 430,
+    "base_calories": 320,
+    "calories": 320,
+    "base_macros": {
+      "protein": 15.0,
+      "carbs": 40.0,
+      "fat": 10.5
+    },
+    "protein": 15.0,
+    "carbs": 40.0,
+    "fat": 10.5,
+    "fiber": 0.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cháo thịt băm trứng bắc thảo mịn thơm",
+    "tags": [
+      "Món cháo",
+      "Món ăn Việt Nam",
+      "cháo trứng bắc thảo"
+    ]
+  },
+  {
+    "id": "dish_9046",
+    "name": "Gỏi Cuốn",
+    "category": "Món khai vị",
+    "item_type": "DISH",
+    "base_serving": "2 cuốn",
+    "serving_size": "2 cuốn",
+    "serving_weight_g": 200,
+    "base_calories": 185,
+    "calories": 185,
+    "base_macros": {
+      "protein": 12.0,
+      "carbs": 26.0,
+      "fat": 3.5
+    },
+    "protein": 12.0,
+    "carbs": 26.0,
+    "fat": 3.5,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh tráng cuốn tôm thịt bún rau thơm kèm tương đậu",
+    "tags": [
+      "Món khai vị",
+      "Món ăn Việt Nam",
+      "gỏi cuốn"
+    ]
+  },
+  {
+    "id": "dish_9047",
+    "name": "Chả Giò Rán",
+    "category": "Món khai vị",
+    "item_type": "DISH",
+    "base_serving": "3 cuốn",
+    "serving_size": "3 cuốn",
+    "serving_weight_g": 150,
+    "base_calories": 320,
+    "calories": 320,
+    "base_macros": {
+      "protein": 11.0,
+      "carbs": 26.0,
+      "fat": 19.0
+    },
+    "protein": 11.0,
+    "carbs": 26.0,
+    "fat": 19.0,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nem rán giòn nhân thịt băm miến mộc nhĩ",
+    "tags": [
+      "Món khai vị",
+      "Món ăn Việt Nam",
+      "chả giò rán"
+    ]
+  },
+  {
+    "id": "dish_9048",
+    "name": "Bò Kho Bánh Mì",
+    "category": "Món nước",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 480,
+    "base_calories": 540,
+    "calories": 540,
+    "base_macros": {
+      "protein": 28.0,
+      "carbs": 52.0,
+      "fat": 24.0
+    },
+    "protein": 28.0,
+    "carbs": 52.0,
+    "fat": 24.0,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bò kho gân sả quế ăn cùng bánh mì giòn",
+    "tags": [
+      "Món nước",
+      "Món ăn Việt Nam",
+      "bò kho bánh mì"
+    ]
+  },
+  {
+    "id": "dish_9049",
+    "name": "Canh Cải Xanh Thịt Băm",
+    "category": "Món canh",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 300,
+    "base_calories": 145,
+    "calories": 145,
+    "base_macros": {
+      "protein": 11.0,
+      "carbs": 7.0,
+      "fat": 8.0
+    },
+    "protein": 11.0,
+    "carbs": 7.0,
+    "fat": 8.0,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Canh rau cải xanh gừng thịt nạc băm",
+    "tags": [
+      "Món canh",
+      "Món ăn Việt Nam",
+      "canh cải xanh thịt băm"
+    ]
+  },
+  {
+    "id": "dish_9050",
+    "name": "Canh Rau Ngót Thịt Băm",
+    "category": "Món canh",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 300,
+    "base_calories": 145,
+    "calories": 145,
+    "base_macros": {
+      "protein": 11.5,
+      "carbs": 8.0,
+      "fat": 7.5
+    },
+    "protein": 11.5,
+    "carbs": 8.0,
+    "fat": 7.5,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Canh rau bồ ngót nấu thịt nạc băm",
+    "tags": [
+      "Món canh",
+      "Món ăn Việt Nam",
+      "canh rau ngót thịt băm"
+    ]
+  },
+  {
+    "id": "dish_9051",
+    "name": "Canh Mồng Tơi Nấu Tôm",
+    "category": "Món canh",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 300,
+    "base_calories": 110,
+    "calories": 110,
+    "base_macros": {
+      "protein": 10.5,
+      "carbs": 7.5,
+      "fat": 4.0
+    },
+    "protein": 10.5,
+    "carbs": 7.5,
+    "fat": 4.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Canh rau mồng tơi mướp nấu tôm tươi",
+    "tags": [
+      "Món canh",
+      "Món ăn Việt Nam",
+      "canh mồng tơi nấu tôm"
+    ]
+  },
+  {
+    "id": "dish_9052",
+    "name": "Canh Bí Xanh Tôm Khô",
+    "category": "Món canh",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 320,
+    "base_calories": 115,
+    "calories": 115,
+    "base_macros": {
+      "protein": 8.0,
+      "carbs": 10.0,
+      "fat": 4.5
+    },
+    "protein": 8.0,
+    "carbs": 10.0,
+    "fat": 4.5,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Canh bí đao nấu tôm khô thanh nhiệt",
+    "tags": [
+      "Món canh",
+      "Món ăn Việt Nam",
+      "canh bí xanh tôm khô"
+    ]
+  },
+  {
+    "id": "dish_9053",
+    "name": "Canh Rong Biển Đậu Hũ",
+    "category": "Món canh",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 300,
+    "base_calories": 120,
+    "calories": 120,
+    "base_macros": {
+      "protein": 9.0,
+      "carbs": 10.0,
+      "fat": 5.0
+    },
+    "protein": 9.0,
+    "carbs": 10.0,
+    "fat": 5.0,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Canh rong biển nấu đậu hũ non thanh đạm",
+    "tags": [
+      "Món canh",
+      "Món ăn Việt Nam",
+      "canh rong biển đậu hũ"
+    ]
+  },
+  {
+    "id": "dish_9054",
+    "name": "Súp Gà Ngô Non",
+    "category": "Món khai vị",
+    "item_type": "DISH",
+    "base_serving": "1 chén",
+    "serving_size": "1 chén",
+    "serving_weight_g": 250,
+    "base_calories": 165,
+    "calories": 165,
+    "base_macros": {
+      "protein": 12.0,
+      "carbs": 18.0,
+      "fat": 4.5
+    },
+    "protein": 12.0,
+    "carbs": 18.0,
+    "fat": 4.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Súp thịt gà xé bắp ngọt nấm hương",
+    "tags": [
+      "Món khai vị",
+      "Món ăn Việt Nam",
+      "súp gà ngô non"
+    ]
+  },
+  {
+    "id": "dish_9055",
+    "name": "Cá Kho Tộ",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "1 phần (150g)",
+    "serving_size": "1 phần (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 235,
+    "calories": 235,
+    "base_macros": {
+      "protein": 24.0,
+      "carbs": 7.0,
+      "fat": 12.0
+    },
+    "protein": 24.0,
+    "carbs": 7.0,
+    "fat": 12.0,
+    "fiber": 0.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá lóc hoặc cá basa kho nước màu tiêu tỏi",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "cá kho tộ"
+    ]
+  },
+  {
+    "id": "dish_9056",
+    "name": "Cá Hồi Áp Chảo",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 phần (150g)",
+    "serving_size": "1 phần (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 310,
+    "calories": 310,
+    "base_macros": {
+      "protein": 30.0,
+      "carbs": 1.0,
+      "fat": 20.5
+    },
+    "protein": 30.0,
+    "carbs": 1.0,
+    "fat": 20.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Phi lê cá hồi áp chảo ít dầu giàu omega-3",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "cá hồi áp chảo"
+    ]
+  },
+  {
+    "id": "dish_9057",
+    "name": "Cá Lóc Nướng Trui",
+    "category": "Món đặc sản",
+    "item_type": "DISH",
+    "base_serving": "1 phần (180g)",
+    "serving_size": "1 phần (180g)",
+    "serving_weight_g": 180,
+    "base_calories": 230,
+    "calories": 230,
+    "base_macros": {
+      "protein": 34.0,
+      "carbs": 2.0,
+      "fat": 9.0
+    },
+    "protein": 34.0,
+    "carbs": 2.0,
+    "fat": 9.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá lóc nướng nguyên con không dầu",
+    "tags": [
+      "Món đặc sản",
+      "Món ăn Việt Nam",
+      "cá lóc nướng trui"
+    ]
+  },
+  {
+    "id": "dish_9058",
+    "name": "Ức Gà Áp Chảo",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 phần (150g)",
+    "serving_size": "1 phần (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 210,
+    "calories": 210,
+    "base_macros": {
+      "protein": 35.0,
+      "carbs": 1.5,
+      "fat": 6.5
+    },
+    "protein": 35.0,
+    "carbs": 1.5,
+    "fat": 6.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ức gà ướp tiêu tỏi áp chảo cho người tập gym",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "ức gà áp chảo"
+    ]
+  },
+  {
+    "id": "dish_9059",
+    "name": "Ức Gà Luộc",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 phần (150g)",
+    "serving_size": "1 phần (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 195,
+    "calories": 195,
+    "base_macros": {
+      "protein": 36.0,
+      "carbs": 0.0,
+      "fat": 4.5
+    },
+    "protein": 36.0,
+    "carbs": 0.0,
+    "fat": 4.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ức gà luộc gừng sả thuần đạm ít béo",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "ức gà luộc"
+    ]
+  },
+  {
+    "id": "dish_9060",
+    "name": "Gà Kho Gừng",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 160,
+    "base_calories": 265,
+    "calories": 265,
+    "base_macros": {
+      "protein": 25.0,
+      "carbs": 6.0,
+      "fat": 15.5
+    },
+    "protein": 25.0,
+    "carbs": 6.0,
+    "fat": 15.5,
+    "fiber": 0.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt gà chặt miếng kho gừng sả đậm đà",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "gà kho gừng"
+    ]
+  },
+  {
+    "id": "dish_9061",
+    "name": "Gà Nướng Mật Ong",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "1 phần (180g)",
+    "serving_size": "1 phần (180g)",
+    "serving_weight_g": 180,
+    "base_calories": 330,
+    "calories": 330,
+    "base_macros": {
+      "protein": 31.0,
+      "carbs": 12.0,
+      "fat": 17.5
+    },
+    "protein": 31.0,
+    "carbs": 12.0,
+    "fat": 17.5,
+    "fiber": 0.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đùi gà tẩm mật ong nướng vàng",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "gà nướng mật ong"
+    ]
+  },
+  {
+    "id": "dish_9062",
+    "name": "Thịt Kho Tàu",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 180,
+    "base_calories": 340,
+    "calories": 340,
+    "base_macros": {
+      "protein": 18.0,
+      "carbs": 8.0,
+      "fat": 26.0
+    },
+    "protein": 18.0,
+    "carbs": 8.0,
+    "fat": 26.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt ba rọi kho trứng nước dừa",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "thịt kho tàu"
+    ]
+  },
+  {
+    "id": "dish_9063",
+    "name": "Thịt Heo Luộc Cuốn Bánh Tráng",
+    "category": "Món đặc sản",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 320,
+    "base_calories": 450,
+    "calories": 450,
+    "base_macros": {
+      "protein": 24.0,
+      "carbs": 36.0,
+      "fat": 23.0
+    },
+    "protein": 24.0,
+    "carbs": 36.0,
+    "fat": 23.0,
+    "fiber": 3.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt ba chỉ luộc cuốn bánh tráng rau sống mắm nêm",
+    "tags": [
+      "Món đặc sản",
+      "Món ăn Việt Nam",
+      "thịt heo luộc cuốn bánh tráng"
+    ]
+  },
+  {
+    "id": "dish_9064",
+    "name": "Thịt Bò Xào Bông Cải",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 240,
+    "base_calories": 275,
+    "calories": 275,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 12.0,
+      "fat": 13.5
+    },
+    "protein": 26.0,
+    "carbs": 12.0,
+    "fat": 13.5,
+    "fiber": 3.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt bò thăn xào bông cải xanh giòn ngọt",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "thịt bò xào bông cải"
+    ]
+  },
+  {
+    "id": "dish_9065",
+    "name": "Thịt Bò Xào Cần Tỏi",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 240,
+    "base_calories": 265,
+    "calories": 265,
+    "base_macros": {
+      "protein": 25.0,
+      "carbs": 9.0,
+      "fat": 14.0
+    },
+    "protein": 25.0,
+    "carbs": 9.0,
+    "fat": 14.0,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt bò xào cần tây cà chua hành tây",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "thịt bò xào cần tỏi"
+    ]
+  },
+  {
+    "id": "dish_9066",
+    "name": "Thịt Bò Cuộn Nấm Kim Châm",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 phần (180g)",
+    "serving_size": "1 phần (180g)",
+    "serving_weight_g": 180,
+    "base_calories": 260,
+    "calories": 260,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 8.0,
+      "fat": 15.5
+    },
+    "protein": 22.0,
+    "carbs": 8.0,
+    "fat": 15.5,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ba chỉ bò Mỹ cuộn nấm kim châm áp chảo",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "thịt bò cuộn nấm kim châm"
+    ]
+  },
+  {
+    "id": "dish_9067",
+    "name": "Mực Xào Thập Cẩm",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 240,
+    "base_calories": 240,
+    "calories": 240,
+    "base_macros": {
+      "protein": 22.0,
+      "carbs": 12.0,
+      "fat": 11.5
+    },
+    "protein": 22.0,
+    "carbs": 12.0,
+    "fat": 11.5,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Mực tươi xào thơm cà chua cần tây",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "mực xào thập cẩm"
+    ]
+  },
+  {
+    "id": "dish_9068",
+    "name": "Tôm Rim Mặn Ngọt",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "1 phần (150g)",
+    "serving_size": "1 phần (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 215,
+    "calories": 215,
+    "base_macros": {
+      "protein": 24.0,
+      "carbs": 11.0,
+      "fat": 8.5
+    },
+    "protein": 24.0,
+    "carbs": 11.0,
+    "fat": 8.5,
+    "fiber": 0.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Tôm sú rim nước mắm tiêu",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "tôm rim mặn ngọt"
+    ]
+  },
+  {
+    "id": "dish_9069",
+    "name": "Trứng Chiên Hành",
+    "category": "Món mặn",
+    "item_type": "DISH",
+    "base_serving": "2 quả",
+    "serving_size": "2 quả",
+    "serving_weight_g": 120,
+    "base_calories": 215,
+    "calories": 215,
+    "base_macros": {
+      "protein": 13.0,
+      "carbs": 2.0,
+      "fat": 17.0
+    },
+    "protein": 13.0,
+    "carbs": 2.0,
+    "fat": 17.0,
+    "fiber": 0.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Trứng gà đánh tan chiên hành lá",
+    "tags": [
+      "Món mặn",
+      "Món ăn Việt Nam",
+      "trứng chiên hành"
+    ]
+  },
+  {
+    "id": "dish_9070",
+    "name": "Trứng Luộc",
+    "category": "Món ăn nhẹ",
+    "item_type": "DISH",
+    "base_serving": "2 quả",
+    "serving_size": "2 quả",
+    "serving_weight_g": 100,
+    "base_calories": 145,
+    "calories": 145,
+    "base_macros": {
+      "protein": 12.5,
+      "carbs": 1.2,
+      "fat": 10.0
+    },
+    "protein": 12.5,
+    "carbs": 1.2,
+    "fat": 10.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "2 quả trứng gà luộc chín vừa giàu protein",
+    "tags": [
+      "Món ăn nhẹ",
+      "Món ăn Việt Nam",
+      "trứng luộc"
+    ]
+  },
+  {
+    "id": "dish_9071",
+    "name": "Rau Muống Xào Tỏi",
+    "category": "Món rau",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 200,
+    "base_calories": 140,
+    "calories": 140,
+    "base_macros": {
+      "protein": 4.5,
+      "carbs": 10.0,
+      "fat": 9.0
+    },
+    "protein": 4.5,
+    "carbs": 10.0,
+    "fat": 9.0,
+    "fiber": 3.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Rau muống xào tỏi lửa lớn giòn xanh",
+    "tags": [
+      "Món rau",
+      "Món ăn Việt Nam",
+      "rau muống xào tỏi"
+    ]
+  },
+  {
+    "id": "dish_9072",
+    "name": "Cải Thìa Xào Dầu Hào",
+    "category": "Món rau",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 200,
+    "base_calories": 125,
+    "calories": 125,
+    "base_macros": {
+      "protein": 3.8,
+      "carbs": 9.5,
+      "fat": 8.0
+    },
+    "protein": 3.8,
+    "carbs": 9.5,
+    "fat": 8.0,
+    "fiber": 3.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cải thìa xào dầu hào thanh mát",
+    "tags": [
+      "Món rau",
+      "Món ăn Việt Nam",
+      "cải thìa xào dầu hào"
+    ]
+  },
+  {
+    "id": "dish_9073",
+    "name": "Đậu Hũ Luộc",
+    "category": "Món chay",
+    "item_type": "DISH",
+    "base_serving": "1 phần",
+    "serving_size": "1 phần",
+    "serving_weight_g": 160,
+    "base_calories": 125,
+    "calories": 125,
+    "base_macros": {
+      "protein": 13.0,
+      "carbs": 3.0,
+      "fat": 6.8
+    },
+    "protein": 13.0,
+    "carbs": 3.0,
+    "fat": 6.8,
+    "fiber": 1.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu hũ trắng luộc ăn kèm xì dầu",
+    "tags": [
+      "Món chay",
+      "Món ăn Việt Nam",
+      "đậu hũ luộc"
+    ]
+  },
+  {
+    "id": "dish_9074",
+    "name": "Lòng Xào Dưa Chua",
+    "category": "Món xào",
+    "item_type": "DISH",
+    "base_serving": "1 đĩa",
+    "serving_size": "1 đĩa",
+    "serving_weight_g": 220,
+    "base_calories": 275,
+    "calories": 275,
+    "base_macros": {
+      "protein": 19.0,
+      "carbs": 8.0,
+      "fat": 18.5
+    },
+    "protein": 19.0,
+    "carbs": 8.0,
+    "fat": 18.5,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Lòng non xào dưa cải chua hành lá",
+    "tags": [
+      "Món xào",
+      "Món ăn Việt Nam",
+      "lòng xào dưa chua"
+    ]
+  },
+  {
+    "id": "dish_9075",
+    "name": "Salad Ức Gà",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 280,
+    "base_calories": 270,
+    "calories": 270,
+    "base_macros": {
+      "protein": 32.0,
+      "carbs": 12.0,
+      "fat": 10.0
+    },
+    "protein": 32.0,
+    "carbs": 12.0,
+    "fat": 10.0,
+    "fiber": 4.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Xà lách cà chua bi dưa leo cùng ức gà xé sốt mè",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "salad ức gà"
+    ]
+  },
+  {
+    "id": "dish_9076",
+    "name": "Salad Cá Ngừ",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 tô",
+    "serving_size": "1 tô",
+    "serving_weight_g": 260,
+    "base_calories": 255,
+    "calories": 255,
+    "base_macros": {
+      "protein": 26.0,
+      "carbs": 11.0,
+      "fat": 11.5
+    },
+    "protein": 26.0,
+    "carbs": 11.0,
+    "fat": 11.5,
+    "fiber": 3.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá ngừ ngâm nước trộn rau xà lách và ngô ngọt",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "salad cá ngừ"
+    ]
+  },
+  {
+    "id": "dish_9077",
+    "name": "Khoai Lang Luộc",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 củ vừa (150g)",
+    "serving_size": "1 củ vừa (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 135,
+    "calories": 135,
+    "base_macros": {
+      "protein": 2.4,
+      "carbs": 31.5,
+      "fat": 0.2
+    },
+    "protein": 2.4,
+    "carbs": 31.5,
+    "fat": 0.2,
+    "fiber": 4.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Khoai lang luộc chín nguyên vỏ carb chậm",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "khoai lang luộc"
+    ]
+  },
+  {
+    "id": "dish_9078",
+    "name": "Yến Mạch Nấu Sữa",
+    "category": "Món eat clean",
+    "item_type": "DISH",
+    "base_serving": "1 tô nhỏ (250g)",
+    "serving_size": "1 tô nhỏ (250g)",
+    "serving_weight_g": 250,
+    "base_calories": 260,
+    "calories": 260,
+    "base_macros": {
+      "protein": 11.0,
+      "carbs": 38.0,
+      "fat": 7.0
+    },
+    "protein": 11.0,
+    "carbs": 38.0,
+    "fat": 7.0,
+    "fiber": 4.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Yến mạch nấu sữa tươi không đường kèm chuối",
+    "tags": [
+      "Món eat clean",
+      "Món ăn Việt Nam",
+      "yến mạch nấu sữa"
+    ]
+  },
+  {
+    "id": "dish_9079",
+    "name": "Sữa Đậu Nành Không Đường",
+    "category": "Thức uống",
+    "item_type": "DISH",
+    "base_serving": "1 ly (250ml)",
+    "serving_size": "1 ly (250ml)",
+    "serving_weight_g": 250,
+    "base_calories": 95,
+    "calories": 95,
+    "base_macros": {
+      "protein": 8.5,
+      "carbs": 6.0,
+      "fat": 4.0
+    },
+    "protein": 8.5,
+    "carbs": 6.0,
+    "fat": 4.0,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa đậu nành nguyên chất không đường",
+    "tags": [
+      "Thức uống",
+      "Món ăn Việt Nam",
+      "sữa đậu nành không đường"
+    ]
+  },
+  {
+    "id": "dish_9080",
+    "name": "Sữa Đậu Xanh",
+    "category": "Thức uống",
+    "item_type": "DISH",
+    "base_serving": "1 ly (250ml)",
+    "serving_size": "1 ly (250ml)",
+    "serving_weight_g": 250,
+    "base_calories": 135,
+    "calories": 135,
+    "base_macros": {
+      "protein": 6.0,
+      "carbs": 22.0,
+      "fat": 2.5
+    },
+    "protein": 6.0,
+    "carbs": 22.0,
+    "fat": 2.5,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa đậu xanh lá dứa mát lành",
+    "tags": [
+      "Thức uống",
+      "Món ăn Việt Nam",
+      "sữa đậu xanh"
+    ]
+  },
+  {
+    "id": "dish_9081",
+    "name": "Cà Phê Sữa Đá",
+    "category": "Thức uống",
+    "item_type": "DISH",
+    "base_serving": "1 ly",
+    "serving_size": "1 ly",
+    "serving_weight_g": 180,
+    "base_calories": 140,
+    "calories": 140,
+    "base_macros": {
+      "protein": 2.5,
+      "carbs": 22.0,
+      "fat": 4.5
+    },
+    "protein": 2.5,
+    "carbs": 22.0,
+    "fat": 4.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cà phê phin pha sữa đặc có đường",
+    "tags": [
+      "Thức uống",
+      "Món ăn Việt Nam",
+      "cà phê sữa đá"
+    ]
+  },
+  {
+    "id": "dish_9082",
+    "name": "Cà Phê Đen Đá",
+    "category": "Thức uống",
+    "item_type": "DISH",
+    "base_serving": "1 ly",
+    "serving_size": "1 ly",
+    "serving_weight_g": 150,
+    "base_calories": 15,
+    "calories": 15,
+    "base_macros": {
+      "protein": 0.3,
+      "carbs": 3.0,
+      "fat": 0.0
+    },
+    "protein": 0.3,
+    "carbs": 3.0,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cà phê đen nguyên chất không đường",
+    "tags": [
+      "Thức uống",
+      "Món ăn Việt Nam",
+      "cà phê đen đá"
+    ]
+  },
+  {
+    "id": "dish_9083",
+    "name": "Nước Ép Cam Tươi",
+    "category": "Thức uống",
+    "item_type": "DISH",
+    "base_serving": "1 ly (250ml)",
+    "serving_size": "1 ly (250ml)",
+    "serving_weight_g": 250,
+    "base_calories": 110,
+    "calories": 110,
+    "base_macros": {
+      "protein": 1.8,
+      "carbs": 25.0,
+      "fat": 0.4
+    },
+    "protein": 1.8,
+    "carbs": 25.0,
+    "fat": 0.4,
+    "fiber": 0.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nước cam tươi nguyên chất không thêm đường",
+    "tags": [
+      "Thức uống",
+      "Món ăn Việt Nam",
+      "nước ép cam tươi"
+    ]
+  },
+  {
+    "id": "dish_9084",
+    "name": "Sữa Chua Hoa Quả",
+    "category": "Tráng miệng",
+    "item_type": "DISH",
+    "base_serving": "1 chén",
+    "serving_size": "1 chén",
+    "serving_weight_g": 220,
+    "base_calories": 210,
+    "calories": 210,
+    "base_macros": {
+      "protein": 6.0,
+      "carbs": 34.0,
+      "fat": 5.0
+    },
+    "protein": 6.0,
+    "carbs": 34.0,
+    "fat": 5.0,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa chua trộn trái cây tươi cắt hạt lựu",
+    "tags": [
+      "Tráng miệng",
+      "Món ăn Việt Nam",
+      "sữa chua hoa quả"
+    ]
+  },
+  {
+    "id": "raw_9001",
+    "name": "Ức Gà Sống",
+    "category": "Thịt gia cầm",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 120,
+    "calories": 120,
+    "base_macros": {
+      "protein": 22.5,
+      "carbs": 0.0,
+      "fat": 2.6
+    },
+    "protein": 22.5,
+    "carbs": 0.0,
+    "fat": 2.6,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ức gà phi lê bỏ da tươi sống chuẩn cân nặng trước khi chế biến",
+    "tags": [
+      "Thịt gia cầm",
+      "Nguyên liệu nấu ăn",
+      "ức gà sống"
+    ]
+  },
+  {
+    "id": "raw_9002",
+    "name": "Đùi Gà Lọc Xương Sống",
+    "category": "Thịt gia cầm",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 145,
+    "calories": 145,
+    "base_macros": {
+      "protein": 19.5,
+      "carbs": 0.0,
+      "fat": 7.2
+    },
+    "protein": 19.5,
+    "carbs": 0.0,
+    "fat": 7.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt má đùi gà tươi không xương bỏ da",
+    "tags": [
+      "Thịt gia cầm",
+      "Nguyên liệu nấu ăn",
+      "đùi gà lọc xương sống"
+    ]
+  },
+  {
+    "id": "raw_9003",
+    "name": "Cánh Gà Tươi",
+    "category": "Thịt gia cầm",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 190,
+    "calories": 190,
+    "base_macros": {
+      "protein": 18.0,
+      "carbs": 0.0,
+      "fat": 13.0
+    },
+    "protein": 18.0,
+    "carbs": 0.0,
+    "fat": 13.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cánh gà tươi nguyên liệu nấu ăn",
+    "tags": [
+      "Thịt gia cầm",
+      "Nguyên liệu nấu ăn",
+      "cánh gà tươi"
+    ]
+  },
+  {
+    "id": "raw_9004",
+    "name": "Thịt Bò Thăn Tươi",
+    "category": "Thịt đỏ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 155,
+    "calories": 155,
+    "base_macros": {
+      "protein": 21.5,
+      "carbs": 0.0,
+      "fat": 7.4
+    },
+    "protein": 21.5,
+    "carbs": 0.0,
+    "fat": 7.4,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt thăn bò nạc tươi sống nhiều sắt và kẽm",
+    "tags": [
+      "Thịt đỏ",
+      "Nguyên liệu nấu ăn",
+      "thịt bò thăn tươi"
+    ]
+  },
+  {
+    "id": "raw_9005",
+    "name": "Thịt Bò Bắp Tươi",
+    "category": "Thịt đỏ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 140,
+    "calories": 140,
+    "base_macros": {
+      "protein": 21.0,
+      "carbs": 0.0,
+      "fat": 6.0
+    },
+    "protein": 21.0,
+    "carbs": 0.0,
+    "fat": 6.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt bắp bò tươi ít mỡ thích hợp luộc hoặc kho",
+    "tags": [
+      "Thịt đỏ",
+      "Nguyên liệu nấu ăn",
+      "thịt bò bắp tươi"
+    ]
+  },
+  {
+    "id": "raw_9006",
+    "name": "Thịt Bò Xay Nạc",
+    "category": "Thịt đỏ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 175,
+    "calories": 175,
+    "base_macros": {
+      "protein": 20.5,
+      "carbs": 0.0,
+      "fat": 10.0
+    },
+    "protein": 20.5,
+    "carbs": 0.0,
+    "fat": 10.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt bò xay tỉ lệ 90/10",
+    "tags": [
+      "Thịt đỏ",
+      "Nguyên liệu nấu ăn",
+      "thịt bò xay nạc"
+    ]
+  },
+  {
+    "id": "raw_9007",
+    "name": "Thịt Heo Nạc Thăn",
+    "category": "Thịt heo",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 143,
+    "calories": 143,
+    "base_macros": {
+      "protein": 21.0,
+      "carbs": 0.0,
+      "fat": 6.2
+    },
+    "protein": 21.0,
+    "carbs": 0.0,
+    "fat": 6.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt thăn lợn nạc tươi sống ít chất béo",
+    "tags": [
+      "Thịt heo",
+      "Nguyên liệu nấu ăn",
+      "thịt heo nạc thăn"
+    ]
+  },
+  {
+    "id": "raw_9008",
+    "name": "Thịt Heo Nạc Vai",
+    "category": "Thịt heo",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 185,
+    "calories": 185,
+    "base_macros": {
+      "protein": 19.0,
+      "carbs": 0.0,
+      "fat": 12.0
+    },
+    "protein": 19.0,
+    "carbs": 0.0,
+    "fat": 12.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt nạc vai heo tươi",
+    "tags": [
+      "Thịt heo",
+      "Nguyên liệu nấu ăn",
+      "thịt heo nạc vai"
+    ]
+  },
+  {
+    "id": "raw_9009",
+    "name": "Thịt Ba Rọi Heo Sống",
+    "category": "Thịt heo",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 345,
+    "calories": 345,
+    "base_macros": {
+      "protein": 14.0,
+      "carbs": 0.0,
+      "fat": 32.0
+    },
+    "protein": 14.0,
+    "carbs": 0.0,
+    "fat": 32.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt ba chỉ heo tươi sống",
+    "tags": [
+      "Thịt heo",
+      "Nguyên liệu nấu ăn",
+      "thịt ba rọi heo sống"
+    ]
+  },
+  {
+    "id": "raw_9010",
+    "name": "Sườn Non Heo Sống",
+    "category": "Thịt heo",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 240,
+    "calories": 240,
+    "base_macros": {
+      "protein": 17.0,
+      "carbs": 0.0,
+      "fat": 19.0
+    },
+    "protein": 17.0,
+    "carbs": 0.0,
+    "fat": 19.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sườn non heo tươi",
+    "tags": [
+      "Thịt heo",
+      "Nguyên liệu nấu ăn",
+      "sườn non heo sống"
+    ]
+  },
+  {
+    "id": "raw_9011",
+    "name": "Sườn Cốt Lết Heo Sống",
+    "category": "Thịt heo",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 172,
+    "calories": 172,
+    "base_macros": {
+      "protein": 20.5,
+      "carbs": 0.0,
+      "fat": 9.6
+    },
+    "protein": 20.5,
+    "carbs": 0.0,
+    "fat": 9.6,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt cốt lết bỏ xương tươi sống",
+    "tags": [
+      "Thịt heo",
+      "Nguyên liệu nấu ăn",
+      "sườn cốt lết heo sống"
+    ]
+  },
+  {
+    "id": "raw_9012",
+    "name": "Chả Lụa Truyền Thống",
+    "category": "Thịt chế biến",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 165,
+    "calories": 165,
+    "base_macros": {
+      "protein": 20.0,
+      "carbs": 2.5,
+      "fat": 8.0
+    },
+    "protein": 20.0,
+    "carbs": 2.5,
+    "fat": 8.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Giò lụa nạc heo",
+    "tags": [
+      "Thịt chế biến",
+      "Nguyên liệu nấu ăn",
+      "chả lụa truyền thống"
+    ]
+  },
+  {
+    "id": "raw_9013",
+    "name": "Cá Hồi Phi Lê Sống",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 208,
+    "calories": 208,
+    "base_macros": {
+      "protein": 20.4,
+      "carbs": 0.0,
+      "fat": 13.4
+    },
+    "protein": 20.4,
+    "carbs": 0.0,
+    "fat": 13.4,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá hồi Na Uy tươi phi lê giàu axit béo Omega-3",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá hồi phi lê sống"
+    ]
+  },
+  {
+    "id": "raw_9014",
+    "name": "Cá Thu Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 165,
+    "calories": 165,
+    "base_macros": {
+      "protein": 19.5,
+      "carbs": 0.0,
+      "fat": 9.5
+    },
+    "protein": 19.5,
+    "carbs": 0.0,
+    "fat": 9.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá thu cắt lát tươi sống",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá thu tươi"
+    ]
+  },
+  {
+    "id": "raw_9015",
+    "name": "Cá Ngừ Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 130,
+    "calories": 130,
+    "base_macros": {
+      "protein": 28.0,
+      "carbs": 0.0,
+      "fat": 1.3
+    },
+    "protein": 28.0,
+    "carbs": 0.0,
+    "fat": 1.3,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá ngừ đại dương nạc tươi siêu giàu đạm",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá ngừ tươi"
+    ]
+  },
+  {
+    "id": "raw_9016",
+    "name": "Cá Lóc Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 110,
+    "calories": 110,
+    "base_macros": {
+      "protein": 19.0,
+      "carbs": 0.0,
+      "fat": 3.5
+    },
+    "protein": 19.0,
+    "carbs": 0.0,
+    "fat": 3.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá lóc phi lê tươi sống",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá lóc tươi"
+    ]
+  },
+  {
+    "id": "raw_9017",
+    "name": "Cá Diêu Hồng Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 105,
+    "calories": 105,
+    "base_macros": {
+      "protein": 19.5,
+      "carbs": 0.0,
+      "fat": 2.8
+    },
+    "protein": 19.5,
+    "carbs": 0.0,
+    "fat": 2.8,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá diêu hồng làm sạch tươi",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá diêu hồng tươi"
+    ]
+  },
+  {
+    "id": "raw_9018",
+    "name": "Cá Basa Phi Lê Sống",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 140,
+    "calories": 140,
+    "base_macros": {
+      "protein": 17.5,
+      "carbs": 0.0,
+      "fat": 7.5
+    },
+    "protein": 17.5,
+    "carbs": 0.0,
+    "fat": 7.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cá basa phi lê không xương",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "cá basa phi lê sống"
+    ]
+  },
+  {
+    "id": "raw_9019",
+    "name": "Tôm Sú Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 95,
+    "calories": 95,
+    "base_macros": {
+      "protein": 20.5,
+      "carbs": 0.5,
+      "fat": 1.2
+    },
+    "protein": 20.5,
+    "carbs": 0.5,
+    "fat": 1.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Tôm bóc vỏ tươi giàu đạm ít béo",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "tôm sú tươi"
+    ]
+  },
+  {
+    "id": "raw_9020",
+    "name": "Mực Ống Tươi",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 88,
+    "calories": 88,
+    "base_macros": {
+      "protein": 16.5,
+      "carbs": 2.5,
+      "fat": 1.3
+    },
+    "protein": 16.5,
+    "carbs": 2.5,
+    "fat": 1.3,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Mực ống làm sạch tươi sống",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "mực ống tươi"
+    ]
+  },
+  {
+    "id": "raw_9021",
+    "name": "Nghêu Sống",
+    "category": "Hải sản",
+    "item_type": "RAW",
+    "base_serving": "100g thịt",
+    "serving_size": "100g thịt",
+    "serving_weight_g": 100,
+    "base_calories": 78,
+    "calories": 78,
+    "base_macros": {
+      "protein": 13.0,
+      "carbs": 3.0,
+      "fat": 1.2
+    },
+    "protein": 13.0,
+    "carbs": 3.0,
+    "fat": 1.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt nghêu tươi ít calo giàu kẽm",
+    "tags": [
+      "Hải sản",
+      "Nguyên liệu nấu ăn",
+      "nghêu sống"
+    ]
+  },
+  {
+    "id": "raw_9022",
+    "name": "Trứng Gà Tươi",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "1 quả (50g)",
+    "serving_size": "1 quả (50g)",
+    "serving_weight_g": 50,
+    "base_calories": 72,
+    "calories": 72,
+    "base_macros": {
+      "protein": 6.3,
+      "carbs": 0.4,
+      "fat": 4.8
+    },
+    "protein": 6.3,
+    "carbs": 0.4,
+    "fat": 4.8,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "1 quả trứng gà tươi ~50g",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "trứng gà tươi"
+    ]
+  },
+  {
+    "id": "raw_9023",
+    "name": "Trứng Vịt Tươi",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "1 quả (70g)",
+    "serving_size": "1 quả (70g)",
+    "serving_weight_g": 70,
+    "base_calories": 130,
+    "calories": 130,
+    "base_macros": {
+      "protein": 9.0,
+      "carbs": 1.0,
+      "fat": 9.6
+    },
+    "protein": 9.0,
+    "carbs": 1.0,
+    "fat": 9.6,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "1 quả trứng vịt tươi",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "trứng vịt tươi"
+    ]
+  },
+  {
+    "id": "raw_9024",
+    "name": "Trứng Cút Tươi",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "5 quả (50g)",
+    "serving_size": "5 quả (50g)",
+    "serving_weight_g": 50,
+    "base_calories": 79,
+    "calories": 79,
+    "base_macros": {
+      "protein": 6.5,
+      "carbs": 0.2,
+      "fat": 5.5
+    },
+    "protein": 6.5,
+    "carbs": 0.2,
+    "fat": 5.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "5 quả trứng cút tươi",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "trứng cút tươi"
+    ]
+  },
+  {
+    "id": "raw_9025",
+    "name": "Sữa Tươi Không Đường",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "220ml",
+    "serving_size": "220ml",
+    "serving_weight_g": 220,
+    "base_calories": 132,
+    "calories": 132,
+    "base_macros": {
+      "protein": 7.0,
+      "carbs": 10.5,
+      "fat": 7.0
+    },
+    "protein": 7.0,
+    "carbs": 10.5,
+    "fat": 7.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa bò tiệt trùng nguyên chất không đường",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "sữa tươi không đường"
+    ]
+  },
+  {
+    "id": "raw_9026",
+    "name": "Sữa Chua Không Đường",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "1 hộp (100g)",
+    "serving_size": "1 hộp (100g)",
+    "serving_weight_g": 100,
+    "base_calories": 62,
+    "calories": 62,
+    "base_macros": {
+      "protein": 4.0,
+      "carbs": 5.0,
+      "fat": 3.0
+    },
+    "protein": 4.0,
+    "carbs": 5.0,
+    "fat": 3.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa chua lên men không đường",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "sữa chua không đường"
+    ]
+  },
+  {
+    "id": "raw_9027",
+    "name": "Sữa Chua Hy Lạp",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 95,
+    "calories": 95,
+    "base_macros": {
+      "protein": 10.0,
+      "carbs": 4.0,
+      "fat": 4.2
+    },
+    "protein": 10.0,
+    "carbs": 4.0,
+    "fat": 4.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa chua Hy Lạp cô đặc giàu đạm",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "sữa chua hy lạp"
+    ]
+  },
+  {
+    "id": "raw_9028",
+    "name": "Sữa Hạnh Nhân Không Đường",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "240ml",
+    "serving_size": "240ml",
+    "serving_weight_g": 240,
+    "base_calories": 35,
+    "calories": 35,
+    "base_macros": {
+      "protein": 1.2,
+      "carbs": 1.5,
+      "fat": 2.8
+    },
+    "protein": 1.2,
+    "carbs": 1.5,
+    "fat": 2.8,
+    "fiber": 0.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa hạt hạnh nhân không đường ít calo",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "sữa hạnh nhân không đường"
+    ]
+  },
+  {
+    "id": "raw_9029",
+    "name": "Phô Mai Mozzarella",
+    "category": "Trứng & Sữa",
+    "item_type": "RAW",
+    "base_serving": "30g",
+    "serving_size": "30g",
+    "serving_weight_g": 30,
+    "base_calories": 88,
+    "calories": 88,
+    "base_macros": {
+      "protein": 6.6,
+      "carbs": 0.8,
+      "fat": 6.5
+    },
+    "protein": 6.6,
+    "carbs": 0.8,
+    "fat": 6.5,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Phô mai tươi 30g",
+    "tags": [
+      "Trứng & Sữa",
+      "Nguyên liệu nấu ăn",
+      "phô mai mozzarella"
+    ]
+  },
+  {
+    "id": "raw_9030",
+    "name": "Gạo Trắng Tẻ Sống",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 355,
+    "calories": 355,
+    "base_macros": {
+      "protein": 7.0,
+      "carbs": 79.0,
+      "fat": 0.6
+    },
+    "protein": 7.0,
+    "carbs": 79.0,
+    "fat": 0.6,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Gạo trắng tẻ chưa nấu chín",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "gạo trắng tẻ sống"
+    ]
+  },
+  {
+    "id": "raw_9031",
+    "name": "Gạo Lứt Đỏ Sống",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 350,
+    "calories": 350,
+    "base_macros": {
+      "protein": 7.8,
+      "carbs": 74.0,
+      "fat": 2.6
+    },
+    "protein": 7.8,
+    "carbs": 74.0,
+    "fat": 2.6,
+    "fiber": 3.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Gạo lứt nguyên cám chưa nấu chín giàu chất xơ",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "gạo lứt đỏ sống"
+    ]
+  },
+  {
+    "id": "raw_9032",
+    "name": "Yến Mạch Cán Dẹt",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "50g",
+    "serving_size": "50g",
+    "serving_weight_g": 50,
+    "base_calories": 192,
+    "calories": 192,
+    "base_macros": {
+      "protein": 7.0,
+      "carbs": 33.5,
+      "fat": 3.4
+    },
+    "protein": 7.0,
+    "carbs": 33.5,
+    "fat": 3.4,
+    "fiber": 5.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Yến mạch nguyên hạt cán dẹt 100%",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "yến mạch cán dẹt"
+    ]
+  },
+  {
+    "id": "raw_9033",
+    "name": "Granola Không Đường",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "40g",
+    "serving_size": "40g",
+    "serving_weight_g": 40,
+    "base_calories": 184,
+    "calories": 184,
+    "base_macros": {
+      "protein": 5.2,
+      "carbs": 22.0,
+      "fat": 8.2
+    },
+    "protein": 5.2,
+    "carbs": 22.0,
+    "fat": 8.2,
+    "fiber": 3.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ngũ cốc nướng các loại hạt không đường",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "granola không đường"
+    ]
+  },
+  {
+    "id": "raw_9034",
+    "name": "Khoai Lang Tím Sống",
+    "category": "Củ & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 90,
+    "calories": 90,
+    "base_macros": {
+      "protein": 1.8,
+      "carbs": 21.0,
+      "fat": 0.2
+    },
+    "protein": 1.8,
+    "carbs": 21.0,
+    "fat": 0.2,
+    "fiber": 3.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Khoai lang tím tươi chưa luộc",
+    "tags": [
+      "Củ & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "khoai lang tím sống"
+    ]
+  },
+  {
+    "id": "raw_9035",
+    "name": "Khoai Lang Vàng Sống",
+    "category": "Củ & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 86,
+    "calories": 86,
+    "base_macros": {
+      "protein": 1.6,
+      "carbs": 20.1,
+      "fat": 0.1
+    },
+    "protein": 1.6,
+    "carbs": 20.1,
+    "fat": 0.1,
+    "fiber": 3.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Khoai lang mật hoặc vàng tươi sống",
+    "tags": [
+      "Củ & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "khoai lang vàng sống"
+    ]
+  },
+  {
+    "id": "raw_9036",
+    "name": "Khoai Tây Sống",
+    "category": "Củ & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 77,
+    "calories": 77,
+    "base_macros": {
+      "protein": 2.0,
+      "carbs": 17.5,
+      "fat": 0.1
+    },
+    "protein": 2.0,
+    "carbs": 17.5,
+    "fat": 0.1,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Khoai tây tươi chưa chế biến",
+    "tags": [
+      "Củ & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "khoai tây sống"
+    ]
+  },
+  {
+    "id": "raw_9037",
+    "name": "Bắp Mỹ Hạt Sống",
+    "category": "Củ & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 96,
+    "calories": 96,
+    "base_macros": {
+      "protein": 3.4,
+      "carbs": 21.0,
+      "fat": 1.2
+    },
+    "protein": 3.4,
+    "carbs": 21.0,
+    "fat": 1.2,
+    "fiber": 2.7,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ngô ngọt tươi tách hạt",
+    "tags": [
+      "Củ & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "bắp mỹ hạt sống"
+    ]
+  },
+  {
+    "id": "raw_9038",
+    "name": "Bánh Phở Khô",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 340,
+    "calories": 340,
+    "base_macros": {
+      "protein": 6.0,
+      "carbs": 77.0,
+      "fat": 0.5
+    },
+    "protein": 6.0,
+    "carbs": 77.0,
+    "fat": 0.5,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sợi phở khô chưa trụng nước",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "bánh phở khô"
+    ]
+  },
+  {
+    "id": "raw_9039",
+    "name": "Bún Tươi Nguyên Chất",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 110,
+    "calories": 110,
+    "base_macros": {
+      "protein": 2.0,
+      "carbs": 25.0,
+      "fat": 0.2
+    },
+    "protein": 2.0,
+    "carbs": 25.0,
+    "fat": 0.2,
+    "fiber": 0.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bún tươi gạo tẻ 100g",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "bún tươi nguyên chất"
+    ]
+  },
+  {
+    "id": "raw_9040",
+    "name": "Miến Dong Khô",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "50g",
+    "serving_size": "50g",
+    "serving_weight_g": 50,
+    "base_calories": 170,
+    "calories": 170,
+    "base_macros": {
+      "protein": 0.4,
+      "carbs": 42.0,
+      "fat": 0.1
+    },
+    "protein": 0.4,
+    "carbs": 42.0,
+    "fat": 0.1,
+    "fiber": 0.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Miến dong nguyên chất chưa ngâm",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "miến dong khô"
+    ]
+  },
+  {
+    "id": "raw_9041",
+    "name": "Bánh Mì Nguyên Cám",
+    "category": "Ngũ cốc & Tinh bột",
+    "item_type": "RAW",
+    "base_serving": "2 lát (60g)",
+    "serving_size": "2 lát (60g)",
+    "serving_weight_g": 60,
+    "base_calories": 150,
+    "calories": 150,
+    "base_macros": {
+      "protein": 6.5,
+      "carbs": 26.0,
+      "fat": 2.2
+    },
+    "protein": 6.5,
+    "carbs": 26.0,
+    "fat": 2.2,
+    "fiber": 4.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bánh mì sandwich đen nguyên cám",
+    "tags": [
+      "Ngũ cốc & Tinh bột",
+      "Nguyên liệu nấu ăn",
+      "bánh mì nguyên cám"
+    ]
+  },
+  {
+    "id": "raw_9042",
+    "name": "Đậu Hũ Trắng Sống",
+    "category": "Đạm thực vật",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 80,
+    "calories": 80,
+    "base_macros": {
+      "protein": 9.2,
+      "carbs": 2.0,
+      "fat": 4.2
+    },
+    "protein": 9.2,
+    "carbs": 2.0,
+    "fat": 4.2,
+    "fiber": 0.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu phụ non hoặc cứng tươi chưa chiên",
+    "tags": [
+      "Đạm thực vật",
+      "Nguyên liệu nấu ăn",
+      "đậu hũ trắng sống"
+    ]
+  },
+  {
+    "id": "raw_9043",
+    "name": "Đậu Nành Hạt Khô",
+    "category": "Đạm thực vật",
+    "item_type": "RAW",
+    "base_serving": "50g",
+    "serving_size": "50g",
+    "serving_weight_g": 50,
+    "base_calories": 215,
+    "calories": 215,
+    "base_macros": {
+      "protein": 18.0,
+      "carbs": 15.0,
+      "fat": 10.0
+    },
+    "protein": 18.0,
+    "carbs": 15.0,
+    "fat": 10.0,
+    "fiber": 4.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Hạt đậu tương khô",
+    "tags": [
+      "Đạm thực vật",
+      "Nguyên liệu nấu ăn",
+      "đậu nành hạt khô"
+    ]
+  },
+  {
+    "id": "raw_9044",
+    "name": "Đậu Đen Khô",
+    "category": "Đạm thực vật",
+    "item_type": "RAW",
+    "base_serving": "50g",
+    "serving_size": "50g",
+    "serving_weight_g": 50,
+    "base_calories": 170,
+    "calories": 170,
+    "base_macros": {
+      "protein": 11.0,
+      "carbs": 31.0,
+      "fat": 0.7
+    },
+    "protein": 11.0,
+    "carbs": 31.0,
+    "fat": 0.7,
+    "fiber": 7.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu đen xanh lòng chưa nấu",
+    "tags": [
+      "Đạm thực vật",
+      "Nguyên liệu nấu ăn",
+      "đậu đen khô"
+    ]
+  },
+  {
+    "id": "raw_9045",
+    "name": "Đậu Xanh Tách Vỏ",
+    "category": "Đạm thực vật",
+    "item_type": "RAW",
+    "base_serving": "50g",
+    "serving_size": "50g",
+    "serving_weight_g": 50,
+    "base_calories": 174,
+    "calories": 174,
+    "base_macros": {
+      "protein": 12.0,
+      "carbs": 31.0,
+      "fat": 0.6
+    },
+    "protein": 12.0,
+    "carbs": 31.0,
+    "fat": 0.6,
+    "fiber": 5.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu xanh khô chưa nấu",
+    "tags": [
+      "Đạm thực vật",
+      "Nguyên liệu nấu ăn",
+      "đậu xanh tách vỏ"
+    ]
+  },
+  {
+    "id": "raw_9046",
+    "name": "Đậu Phộng Sống",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "30g",
+    "serving_size": "30g",
+    "serving_weight_g": 30,
+    "base_calories": 170,
+    "calories": 170,
+    "base_macros": {
+      "protein": 7.8,
+      "carbs": 4.8,
+      "fat": 14.8
+    },
+    "protein": 7.8,
+    "carbs": 4.8,
+    "fat": 14.8,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Lạc nhân sống giàu đạm thực vật và béo tốt",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "đậu phộng sống"
+    ]
+  },
+  {
+    "id": "raw_9047",
+    "name": "Hạnh Nhân Rang Mộc",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "30g",
+    "serving_size": "30g",
+    "serving_weight_g": 30,
+    "base_calories": 174,
+    "calories": 174,
+    "base_macros": {
+      "protein": 6.3,
+      "carbs": 6.5,
+      "fat": 15.0
+    },
+    "protein": 6.3,
+    "carbs": 6.5,
+    "fat": 15.0,
+    "fiber": 3.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Hạt hạnh nhân nguyên hạt không muối",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "hạnh nhân rang mộc"
+    ]
+  },
+  {
+    "id": "raw_9048",
+    "name": "Óc Chó Nhân",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "30g",
+    "serving_size": "30g",
+    "serving_weight_g": 30,
+    "base_calories": 196,
+    "calories": 196,
+    "base_macros": {
+      "protein": 4.6,
+      "carbs": 4.1,
+      "fat": 19.5
+    },
+    "protein": 4.6,
+    "carbs": 4.1,
+    "fat": 19.5,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nhân hạt óc chó giàu Omega-3",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "óc chó nhân"
+    ]
+  },
+  {
+    "id": "raw_9049",
+    "name": "Hạt Điều Rang Không Muối",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "30g",
+    "serving_size": "30g",
+    "serving_weight_g": 30,
+    "base_calories": 172,
+    "calories": 172,
+    "base_macros": {
+      "protein": 5.2,
+      "carbs": 9.2,
+      "fat": 13.8
+    },
+    "protein": 5.2,
+    "carbs": 9.2,
+    "fat": 13.8,
+    "fiber": 1.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Hạt điều rang mộc",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "hạt điều rang không muối"
+    ]
+  },
+  {
+    "id": "raw_9050",
+    "name": "Hạt Chia",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "15g (1 muỗng)",
+    "serving_size": "15g (1 muỗng)",
+    "serving_weight_g": 15,
+    "base_calories": 73,
+    "calories": 73,
+    "base_macros": {
+      "protein": 2.5,
+      "carbs": 6.3,
+      "fat": 4.6
+    },
+    "protein": 2.5,
+    "carbs": 6.3,
+    "fat": 4.6,
+    "fiber": 5.1,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Hạt chia nguyên chất giàu chất xơ",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "hạt chia"
+    ]
+  },
+  {
+    "id": "raw_9051",
+    "name": "Bơ Đậu Phộng Nguyên Chất",
+    "category": "Hạt & Béo tốt",
+    "item_type": "RAW",
+    "base_serving": "30g (2 muỗng)",
+    "serving_size": "30g (2 muỗng)",
+    "serving_weight_g": 30,
+    "base_calories": 188,
+    "calories": 188,
+    "base_macros": {
+      "protein": 7.5,
+      "carbs": 6.0,
+      "fat": 15.5
+    },
+    "protein": 7.5,
+    "carbs": 6.0,
+    "fat": 15.5,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bơ đậu phộng 100% không đường",
+    "tags": [
+      "Hạt & Béo tốt",
+      "Nguyên liệu nấu ăn",
+      "bơ đậu phộng nguyên chất"
+    ]
+  },
+  {
+    "id": "raw_9052",
+    "name": "Dầu Ô Liu Nguyên Chất",
+    "category": "Dầu & Gia vị",
+    "item_type": "RAW",
+    "base_serving": "10g (1 muỗng)",
+    "serving_size": "10g (1 muỗng)",
+    "serving_weight_g": 10,
+    "base_calories": 88,
+    "calories": 88,
+    "base_macros": {
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 10.0
+    },
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 10.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Dầu ô liu nguyên chất",
+    "tags": [
+      "Dầu & Gia vị",
+      "Nguyên liệu nấu ăn",
+      "dầu ô liu nguyên chất"
+    ]
+  },
+  {
+    "id": "raw_9053",
+    "name": "Dầu Ăn Thực Vật",
+    "category": "Dầu & Gia vị",
+    "item_type": "RAW",
+    "base_serving": "10g (1 muỗng)",
+    "serving_size": "10g (1 muỗng)",
+    "serving_weight_g": 10,
+    "base_calories": 89,
+    "calories": 89,
+    "base_macros": {
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 10.0
+    },
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 10.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Dầu thực vật nấu ăn",
+    "tags": [
+      "Dầu & Gia vị",
+      "Nguyên liệu nấu ăn",
+      "dầu ăn thực vật"
+    ]
+  },
+  {
+    "id": "raw_9054",
+    "name": "Mật Ong Nguyên Chất",
+    "category": "Dầu & Gia vị",
+    "item_type": "RAW",
+    "base_serving": "15g (1 muỗng)",
+    "serving_size": "15g (1 muỗng)",
+    "serving_weight_g": 15,
+    "base_calories": 46,
+    "calories": 46,
+    "base_macros": {
+      "protein": 0.0,
+      "carbs": 12.4,
+      "fat": 0.0
+    },
+    "protein": 0.0,
+    "carbs": 12.4,
+    "fat": 0.0,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Mật ong hoa rừng tự nhiên",
+    "tags": [
+      "Dầu & Gia vị",
+      "Nguyên liệu nấu ăn",
+      "mật ong nguyên chất"
+    ]
+  },
+  {
+    "id": "raw_9055",
+    "name": "Bột Cacao Nguyên Chất",
+    "category": "Dầu & Gia vị",
+    "item_type": "RAW",
+    "base_serving": "10g",
+    "serving_size": "10g",
+    "serving_weight_g": 10,
+    "base_calories": 23,
+    "calories": 23,
+    "base_macros": {
+      "protein": 2.0,
+      "carbs": 5.8,
+      "fat": 1.4
+    },
+    "protein": 2.0,
+    "carbs": 5.8,
+    "fat": 1.4,
+    "fiber": 3.3,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bột cacao không đường 100%",
+    "tags": [
+      "Dầu & Gia vị",
+      "Nguyên liệu nấu ăn",
+      "bột cacao nguyên chất"
+    ]
+  },
+  {
+    "id": "raw_9056",
+    "name": "Bông Cải Xanh Sống",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 34,
+    "calories": 34,
+    "base_macros": {
+      "protein": 2.8,
+      "carbs": 6.6,
+      "fat": 0.4
+    },
+    "protein": 2.8,
+    "carbs": 6.6,
+    "fat": 0.4,
+    "fiber": 2.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Súp lơ xanh tươi giàu vitamin C và chất xơ",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "bông cải xanh sống"
+    ]
+  },
+  {
+    "id": "raw_9057",
+    "name": "Súp Lơ Trắng Sống",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 25,
+    "calories": 25,
+    "base_macros": {
+      "protein": 1.9,
+      "carbs": 5.0,
+      "fat": 0.3
+    },
+    "protein": 1.9,
+    "carbs": 5.0,
+    "fat": 0.3,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Súp lơ trắng tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "súp lơ trắng sống"
+    ]
+  },
+  {
+    "id": "raw_9058",
+    "name": "Rau Muống Sống",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 22,
+    "calories": 22,
+    "base_macros": {
+      "protein": 2.6,
+      "carbs": 3.6,
+      "fat": 0.2
+    },
+    "protein": 2.6,
+    "carbs": 3.6,
+    "fat": 0.2,
+    "fiber": 2.1,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Rau muống nhặt sạch chưa luộc",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "rau muống sống"
+    ]
+  },
+  {
+    "id": "raw_9059",
+    "name": "Cải Bó Xôi Sống",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 23,
+    "calories": 23,
+    "base_macros": {
+      "protein": 2.9,
+      "carbs": 3.6,
+      "fat": 0.4
+    },
+    "protein": 2.9,
+    "carbs": 3.6,
+    "fat": 0.4,
+    "fiber": 2.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Rau chân vịt tươi giàu sắt",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "cải bó xôi sống"
+    ]
+  },
+  {
+    "id": "raw_9060",
+    "name": "Cải Thìa Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 16,
+    "calories": 16,
+    "base_macros": {
+      "protein": 1.5,
+      "carbs": 2.6,
+      "fat": 0.2
+    },
+    "protein": 1.5,
+    "carbs": 2.6,
+    "fat": 0.2,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cải chíp xanh tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "cải thìa tươi"
+    ]
+  },
+  {
+    "id": "raw_9061",
+    "name": "Xà Lách Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 15,
+    "calories": 15,
+    "base_macros": {
+      "protein": 1.4,
+      "carbs": 2.9,
+      "fat": 0.2
+    },
+    "protein": 1.4,
+    "carbs": 2.9,
+    "fat": 0.2,
+    "fiber": 1.3,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Rau xà lách giòn ngọt",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "xà lách tươi"
+    ]
+  },
+  {
+    "id": "raw_9062",
+    "name": "Bắp Cải Trắng Sống",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 25,
+    "calories": 25,
+    "base_macros": {
+      "protein": 1.3,
+      "carbs": 5.8,
+      "fat": 0.1
+    },
+    "protein": 1.3,
+    "carbs": 5.8,
+    "fat": 0.1,
+    "fiber": 2.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bắp cải tươi thái nhỏ",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "bắp cải trắng sống"
+    ]
+  },
+  {
+    "id": "raw_9063",
+    "name": "Cà Rốt Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 41,
+    "calories": 41,
+    "base_macros": {
+      "protein": 0.9,
+      "carbs": 9.6,
+      "fat": 0.2
+    },
+    "protein": 0.9,
+    "carbs": 9.6,
+    "fat": 0.2,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cà rốt đỏ tươi giàu beta-carotene",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "cà rốt tươi"
+    ]
+  },
+  {
+    "id": "raw_9064",
+    "name": "Bí Đỏ Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 26,
+    "calories": 26,
+    "base_macros": {
+      "protein": 1.0,
+      "carbs": 6.5,
+      "fat": 0.1
+    },
+    "protein": 1.0,
+    "carbs": 6.5,
+    "fat": 0.1,
+    "fiber": 0.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bí ngô gọt vỏ tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "bí đỏ tươi"
+    ]
+  },
+  {
+    "id": "raw_9065",
+    "name": "Bí Xanh Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 13,
+    "calories": 13,
+    "base_macros": {
+      "protein": 0.4,
+      "carbs": 3.0,
+      "fat": 0.2
+    },
+    "protein": 0.4,
+    "carbs": 3.0,
+    "fat": 0.2,
+    "fiber": 0.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bí đao gọt vỏ tươi ít calo",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "bí xanh tươi"
+    ]
+  },
+  {
+    "id": "raw_9066",
+    "name": "Cà Chua Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 18,
+    "calories": 18,
+    "base_macros": {
+      "protein": 0.9,
+      "carbs": 3.9,
+      "fat": 0.2
+    },
+    "protein": 0.9,
+    "carbs": 3.9,
+    "fat": 0.2,
+    "fiber": 1.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cà chua chín đỏ tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "cà chua tươi"
+    ]
+  },
+  {
+    "id": "raw_9067",
+    "name": "Dưa Leo Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 15,
+    "calories": 15,
+    "base_macros": {
+      "protein": 0.7,
+      "carbs": 3.6,
+      "fat": 0.1
+    },
+    "protein": 0.7,
+    "carbs": 3.6,
+    "fat": 0.1,
+    "fiber": 0.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Dưa chuột tươi thanh mát",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "dưa leo tươi"
+    ]
+  },
+  {
+    "id": "raw_9068",
+    "name": "Ớt Chuông Đỏ",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 31,
+    "calories": 31,
+    "base_macros": {
+      "protein": 1.0,
+      "carbs": 6.0,
+      "fat": 0.3
+    },
+    "protein": 1.0,
+    "carbs": 6.0,
+    "fat": 0.3,
+    "fiber": 2.1,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ớt chuông ngọt giàu vitamin C",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "ớt chuông đỏ"
+    ]
+  },
+  {
+    "id": "raw_9069",
+    "name": "Đậu Bắp Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 33,
+    "calories": 33,
+    "base_macros": {
+      "protein": 1.9,
+      "carbs": 7.5,
+      "fat": 0.2
+    },
+    "protein": 1.9,
+    "carbs": 7.5,
+    "fat": 0.2,
+    "fiber": 3.2,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu bắp tươi chưa luộc",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "đậu bắp tươi"
+    ]
+  },
+  {
+    "id": "raw_9070",
+    "name": "Cà Tím Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 25,
+    "calories": 25,
+    "base_macros": {
+      "protein": 1.0,
+      "carbs": 5.9,
+      "fat": 0.2
+    },
+    "protein": 1.0,
+    "carbs": 5.9,
+    "fat": 0.2,
+    "fiber": 3.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cà tím tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "cà tím tươi"
+    ]
+  },
+  {
+    "id": "raw_9071",
+    "name": "Hành Tây Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 40,
+    "calories": 40,
+    "base_macros": {
+      "protein": 1.1,
+      "carbs": 9.3,
+      "fat": 0.1
+    },
+    "protein": 1.1,
+    "carbs": 9.3,
+    "fat": 0.1,
+    "fiber": 1.7,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Hành tây củ tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "hành tây tươi"
+    ]
+  },
+  {
+    "id": "raw_9072",
+    "name": "Nấm Đùi Gà Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 35,
+    "calories": 35,
+    "base_macros": {
+      "protein": 3.3,
+      "carbs": 6.0,
+      "fat": 0.4
+    },
+    "protein": 3.3,
+    "carbs": 6.0,
+    "fat": 0.4,
+    "fiber": 2.3,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nấm đùi gà tươi giòn ngọt",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "nấm đùi gà tươi"
+    ]
+  },
+  {
+    "id": "raw_9073",
+    "name": "Nấm Kim Châm Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 37,
+    "calories": 37,
+    "base_macros": {
+      "protein": 2.7,
+      "carbs": 7.8,
+      "fat": 0.3
+    },
+    "protein": 2.7,
+    "carbs": 7.8,
+    "fat": 0.3,
+    "fiber": 2.7,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nấm kim châm tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "nấm kim châm tươi"
+    ]
+  },
+  {
+    "id": "raw_9074",
+    "name": "Măng Tây Xanh",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 20,
+    "calories": 20,
+    "base_macros": {
+      "protein": 2.2,
+      "carbs": 3.9,
+      "fat": 0.1
+    },
+    "protein": 2.2,
+    "carbs": 3.9,
+    "fat": 0.1,
+    "fiber": 2.1,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Măng tây tươi nguyên liệu eat clean",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "măng tây xanh"
+    ]
+  },
+  {
+    "id": "raw_9075",
+    "name": "Khổ Qua Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 17,
+    "calories": 17,
+    "base_macros": {
+      "protein": 1.0,
+      "carbs": 3.7,
+      "fat": 0.2
+    },
+    "protein": 1.0,
+    "carbs": 3.7,
+    "fat": 0.2,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Mướp đắng tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "khổ qua tươi"
+    ]
+  },
+  {
+    "id": "raw_9076",
+    "name": "Đậu Cô Ve Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 31,
+    "calories": 31,
+    "base_macros": {
+      "protein": 1.8,
+      "carbs": 7.0,
+      "fat": 0.2
+    },
+    "protein": 1.8,
+    "carbs": 7.0,
+    "fat": 0.2,
+    "fiber": 2.7,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Đậu que tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "đậu cô ve tươi"
+    ]
+  },
+  {
+    "id": "raw_9077",
+    "name": "Giá Đỗ Tươi",
+    "category": "Rau củ",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 30,
+    "calories": 30,
+    "base_macros": {
+      "protein": 3.0,
+      "carbs": 5.9,
+      "fat": 0.2
+    },
+    "protein": 3.0,
+    "carbs": 5.9,
+    "fat": 0.2,
+    "fiber": 1.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Giá đỗ xanh tươi",
+    "tags": [
+      "Rau củ",
+      "Nguyên liệu nấu ăn",
+      "giá đỗ tươi"
+    ]
+  },
+  {
+    "id": "raw_9078",
+    "name": "Chuối Tiêu Chín",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "1 quả (110g)",
+    "serving_size": "1 quả (110g)",
+    "serving_weight_g": 110,
+    "base_calories": 98,
+    "calories": 98,
+    "base_macros": {
+      "protein": 1.2,
+      "carbs": 25.0,
+      "fat": 0.3
+    },
+    "protein": 1.2,
+    "carbs": 25.0,
+    "fat": 0.3,
+    "fiber": 2.8,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Chuối chín nạp carb nhanh trước hoặc sau tập",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "chuối tiêu chín"
+    ]
+  },
+  {
+    "id": "raw_9079",
+    "name": "Bơ Sáp Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g thịt",
+    "serving_size": "100g thịt",
+    "serving_weight_g": 100,
+    "base_calories": 160,
+    "calories": 160,
+    "base_macros": {
+      "protein": 2.0,
+      "carbs": 8.5,
+      "fat": 14.7
+    },
+    "protein": 2.0,
+    "carbs": 8.5,
+    "fat": 14.7,
+    "fiber": 6.7,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thịt quả bơ sáp tươi giàu chất béo tốt",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "bơ sáp tươi"
+    ]
+  },
+  {
+    "id": "raw_9080",
+    "name": "Táo Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "1 quả (150g)",
+    "serving_size": "1 quả (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 78,
+    "calories": 78,
+    "base_macros": {
+      "protein": 0.4,
+      "carbs": 20.7,
+      "fat": 0.2
+    },
+    "protein": 0.4,
+    "carbs": 20.7,
+    "fat": 0.2,
+    "fiber": 3.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Táo tươi giòn ngọt",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "táo tươi"
+    ]
+  },
+  {
+    "id": "raw_9081",
+    "name": "Cam Sành Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "1 quả (150g)",
+    "serving_size": "1 quả (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 70,
+    "calories": 70,
+    "base_macros": {
+      "protein": 1.4,
+      "carbs": 17.6,
+      "fat": 0.2
+    },
+    "protein": 1.4,
+    "carbs": 17.6,
+    "fat": 0.2,
+    "fiber": 3.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Cam sành tươi mọng nước",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "cam sành tươi"
+    ]
+  },
+  {
+    "id": "raw_9082",
+    "name": "Ổi Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "1 quả (150g)",
+    "serving_size": "1 quả (150g)",
+    "serving_weight_g": 150,
+    "base_calories": 102,
+    "calories": 102,
+    "base_macros": {
+      "protein": 3.8,
+      "carbs": 21.5,
+      "fat": 1.4
+    },
+    "protein": 3.8,
+    "carbs": 21.5,
+    "fat": 1.4,
+    "fiber": 8.1,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Ổi giòn giàu vitamin C và chất xơ",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "ổi tươi"
+    ]
+  },
+  {
+    "id": "raw_9083",
+    "name": "Thanh Long Ruột Trắng",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 50,
+    "calories": 50,
+    "base_macros": {
+      "protein": 1.1,
+      "carbs": 11.0,
+      "fat": 0.4
+    },
+    "protein": 1.1,
+    "carbs": 11.0,
+    "fat": 0.4,
+    "fiber": 3.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thanh long tươi ít ngọt",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "thanh long ruột trắng"
+    ]
+  },
+  {
+    "id": "raw_9084",
+    "name": "Dưa Hấu Đỏ",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "150g",
+    "serving_size": "150g",
+    "serving_weight_g": 150,
+    "base_calories": 46,
+    "calories": 46,
+    "base_macros": {
+      "protein": 0.9,
+      "carbs": 11.4,
+      "fat": 0.2
+    },
+    "protein": 0.9,
+    "carbs": 11.4,
+    "fat": 0.2,
+    "fiber": 0.6,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Dưa hấu tươi giải nhiệt",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "dưa hấu đỏ"
+    ]
+  },
+  {
+    "id": "raw_9085",
+    "name": "Bưởi Da Xanh",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "150g múi",
+    "serving_size": "150g múi",
+    "serving_weight_g": 150,
+    "base_calories": 57,
+    "calories": 57,
+    "base_macros": {
+      "protein": 1.1,
+      "carbs": 14.4,
+      "fat": 0.1
+    },
+    "protein": 1.1,
+    "carbs": 14.4,
+    "fat": 0.1,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Múi bưởi tươi ít calo",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "bưởi da xanh"
+    ]
+  },
+  {
+    "id": "raw_9086",
+    "name": "Dâu Tây Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 32,
+    "calories": 32,
+    "base_macros": {
+      "protein": 0.7,
+      "carbs": 7.7,
+      "fat": 0.3
+    },
+    "protein": 0.7,
+    "carbs": 7.7,
+    "fat": 0.3,
+    "fiber": 2.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Dâu tây Đà Lạt tươi",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "dâu tây tươi"
+    ]
+  },
+  {
+    "id": "raw_9087",
+    "name": "Việt Quất Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 57,
+    "calories": 57,
+    "base_macros": {
+      "protein": 0.7,
+      "carbs": 14.5,
+      "fat": 0.3
+    },
+    "protein": 0.7,
+    "carbs": 14.5,
+    "fat": 0.3,
+    "fiber": 2.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Quả việt quất chống oxy hóa",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "việt quất tươi"
+    ]
+  },
+  {
+    "id": "raw_9088",
+    "name": "Nho Đỏ Không Hạt",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 69,
+    "calories": 69,
+    "base_macros": {
+      "protein": 0.7,
+      "carbs": 18.1,
+      "fat": 0.2
+    },
+    "protein": 0.7,
+    "carbs": 18.1,
+    "fat": 0.2,
+    "fiber": 0.9,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nho đỏ tươi",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "nho đỏ không hạt"
+    ]
+  },
+  {
+    "id": "raw_9089",
+    "name": "Dứa Thơm Tươi",
+    "category": "Trái cây",
+    "item_type": "RAW",
+    "base_serving": "100g",
+    "serving_size": "100g",
+    "serving_weight_g": 100,
+    "base_calories": 50,
+    "calories": 50,
+    "base_macros": {
+      "protein": 0.5,
+      "carbs": 13.1,
+      "fat": 0.1
+    },
+    "protein": 0.5,
+    "carbs": 13.1,
+    "fat": 0.1,
+    "fiber": 1.4,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Thơm gọt mắt tươi",
+    "tags": [
+      "Trái cây",
+      "Nguyên liệu nấu ăn",
+      "dứa thơm tươi"
+    ]
+  },
+  {
+    "id": "raw_9090",
+    "name": "Nước Dừa Tươi",
+    "category": "Thức uống",
+    "item_type": "RAW",
+    "base_serving": "1 trái (300ml)",
+    "serving_size": "1 trái (300ml)",
+    "serving_weight_g": 300,
+    "base_calories": 60,
+    "calories": 60,
+    "base_macros": {
+      "protein": 0.6,
+      "carbs": 14.0,
+      "fat": 0.2
+    },
+    "protein": 0.6,
+    "carbs": 14.0,
+    "fat": 0.2,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Nước dừa xiêm tươi tự nhiên giàu điện giải",
+    "tags": [
+      "Thức uống",
+      "Nguyên liệu nấu ăn",
+      "nước dừa tươi"
+    ]
+  },
+  {
+    "id": "raw_9091",
+    "name": "Whey Protein Isolate",
+    "category": "Thực phẩm bổ sung",
+    "item_type": "RAW",
+    "base_serving": "1 muỗng (30g)",
+    "serving_size": "1 muỗng (30g)",
+    "serving_weight_g": 30,
+    "base_calories": 115,
+    "calories": 115,
+    "base_macros": {
+      "protein": 25.0,
+      "carbs": 1.5,
+      "fat": 0.8
+    },
+    "protein": 25.0,
+    "carbs": 1.5,
+    "fat": 0.8,
+    "fiber": 0.0,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Bột đạm Whey tinh khiết hấp thu nhanh sau tập",
+    "tags": [
+      "Thực phẩm bổ sung",
+      "Nguyên liệu nấu ăn",
+      "whey protein isolate"
+    ]
+  },
+  {
+    "id": "raw_9092",
+    "name": "Mass Gainer",
+    "category": "Thực phẩm bổ sung",
+    "item_type": "RAW",
+    "base_serving": "1 muỗng (100g)",
+    "serving_size": "1 muỗng (100g)",
+    "serving_weight_g": 100,
+    "base_calories": 385,
+    "calories": 385,
+    "base_macros": {
+      "protein": 16.0,
+      "carbs": 74.0,
+      "fat": 2.5
+    },
+    "protein": 16.0,
+    "carbs": 74.0,
+    "fat": 2.5,
+    "fiber": 1.5,
+    "min_multiplier": 0.5,
+    "max_multiplier": 2.5,
+    "description": "Sữa tăng cân giàu năng lượng",
+    "tags": [
+      "Thực phẩm bổ sung",
+      "Nguyên liệu nấu ăn",
+      "mass gainer"
+    ]
   }
 ]

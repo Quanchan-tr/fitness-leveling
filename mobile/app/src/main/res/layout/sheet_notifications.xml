@@ -33,20 +33,6 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/btn_mark_all_read"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="10dp"
-            android:text="Đã đọc hết"
-            android:textColor="@color/primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
         <ImageButton
             android:id="@+id/btn_clear_notifications"
             android:layout_width="40dp"
@@ -58,6 +44,60 @@
             android:scaleType="centerInside"
             app:srcCompat="@drawable/ic_trash_solid"
             app:tint="@color/text_secondary" />
+    </LinearLayout>
+
+    <!-- Multi-select Delete Bar (shown on long-press) -->
+    <LinearLayout
+        android:id="@+id/layout_notification_select_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_card_selectable"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_notification_select_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Đã chọn 0 thông báo"
+            android:textColor="@color/text_dark"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_notification_select_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="Hủy"
+            android:textColor="@color/text_slate"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_notification_delete_selected"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_subtab_pill_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Xóa đã chọn"
+            android:textColor="@color/white"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <View
@@ -102,7 +142,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Chưa có thông báo mới"
+            android:text="Chưa có thông báo"
             android:textColor="@color/text_dark"
             android:textSize="14sp"
             android:textStyle="bold" />

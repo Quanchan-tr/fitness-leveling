@@ -26,8 +26,7 @@ class EditProfileActivity : AppCompatActivity() {
     private lateinit var session: SessionManager
 
     private val goalOptions = listOf(
-        Pair("gain_muscle", "Tăng cơ (Gain Muscle)"),
-        Pair("gain_strength", "Tăng sức mạnh (Strength)"),
+        Pair("gain_muscle", "Tăng cơ & Sức mạnh (Gain Muscle)"),
         Pair("lose_weight", "Giảm mỡ / Giảm cân (Cut)"),
         Pair("maintain", "Duy trì vóc dáng (Maintain)")
     )
@@ -81,36 +80,38 @@ class EditProfileActivity : AppCompatActivity() {
     private fun setupPickers() {
         // Goal picker dropdown
         binding.etGoal.setOnClickListener {
-            val labels = goalOptions.map { it.second }.toTypedArray()
+            val labels = goalOptions.map { it.second }
             val currentIndex = goalOptions.indexOfFirst { it.first == selectedGoalKey }.coerceAtLeast(0)
 
-            AlertDialog.Builder(this)
-                .setTitle("Chọn mục tiêu luyện tập")
-                .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
-                    val chosen = goalOptions[which]
-                    selectedGoalKey = chosen.first
-                    binding.etGoal.setText(chosen.second)
-                    dialog.dismiss()
-                }
-                .setNegativeButton("Hủy", null)
-                .show()
+            com.fittrack.app.util.FitTrackDialogHelper.showSingleChoiceDialog(
+                context = this,
+                title = "Chọn mục tiêu luyện tập",
+                items = labels,
+                selectedIndex = currentIndex,
+                closeText = "Hủy"
+            ) { which ->
+                val chosen = goalOptions[which]
+                selectedGoalKey = chosen.first
+                binding.etGoal.setText(chosen.second)
+            }
         }
 
         // Gender picker dropdown
         binding.etGender.setOnClickListener {
-            val labels = genderOptions.map { it.second }.toTypedArray()
+            val labels = genderOptions.map { it.second }
             val currentIndex = genderOptions.indexOfFirst { it.first == selectedGenderKey }.coerceAtLeast(0)
 
-            AlertDialog.Builder(this)
-                .setTitle("Chọn giới tính")
-                .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
-                    val chosen = genderOptions[which]
-                    selectedGenderKey = chosen.first
-                    binding.etGender.setText(chosen.second)
-                    dialog.dismiss()
-                }
-                .setNegativeButton("Hủy", null)
-                .show()
+            com.fittrack.app.util.FitTrackDialogHelper.showSingleChoiceDialog(
+                context = this,
+                title = "Chọn giới tính",
+                items = labels,
+                selectedIndex = currentIndex,
+                closeText = "Hủy"
+            ) { which ->
+                val chosen = genderOptions[which]
+                selectedGenderKey = chosen.first
+                binding.etGender.setText(chosen.second)
+            }
         }
 
         // Birthday DatePickerDialog
@@ -191,9 +192,11 @@ class EditProfileActivity : AppCompatActivity() {
                         }
                     }
 
-                    // Sync Goal dropdown
+                    // Sync Goal dropdown (normalize backend aliases)
                     user.goal?.let { g ->
+                        val norm = com.fittrack.app.ui.onboarding.OnboardingInputValidator.normalizeGoalForApi(g)
                         val found = goalOptions.find { it.first.equals(g, ignoreCase = true) }
+                            ?: goalOptions.find { it.first.equals(norm, ignoreCase = true) }
                         if (found != null) {
                             selectedGoalKey = found.first
                             binding.etGoal.setText(found.second)
@@ -201,15 +204,30 @@ class EditProfileActivity : AppCompatActivity() {
                     }
                 }
             } catch (_: Exception) {
-                // Keep default offline data
+                Toast.makeText(this@EditProfileActivity, "Không thể tải hồ sơ từ máy chủ.", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun handleSaveProfile() {
         val name = binding.etFullName.text.toString().trim()
-        val height = binding.etHeight.text.toString().trim().toDoubleOrNull()
-        val weight = binding.etWeight.text.toString().trim().toDoubleOrNull()
+        val heightRaw = binding.etHeight.text.toString().trim().replace(",", ".")
+        val weightRaw = binding.etWeight.text.toString().trim().replace(",", ".")
+        val height = if (heightRaw.isEmpty()) null else heightRaw.toDoubleOrNull()
+        val weight = if (weightRaw.isEmpty()) null else weightRaw.toDoubleOrNull()
+
+        if (name.isEmpty()) {
+            Toast.makeText(this, "Họ và tên không được để trống", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (heightRaw.isNotEmpty() && (height == null || height < 80.0 || height > 250.0)) {
+            Toast.makeText(this, "Chiều cao phải nằm trong khoảng 80 - 250 cm", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (weightRaw.isNotEmpty() && (weight == null || weight < 20.0 || weight > 300.0)) {
+            Toast.makeText(this, "Cân nặng phải nằm trong khoảng 20 - 300 kg", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         // Normalize birthday to yyyy-MM-dd for backend
         val birthdayInput = binding.etBirthday.text.toString().trim()
@@ -225,44 +243,60 @@ class EditProfileActivity : AppCompatActivity() {
         }
 
         val gender = selectedGenderKey
-        val goal = selectedGoalKey
+        val normalizedGoal = com.fittrack.app.ui.onboarding.OnboardingInputValidator.normalizeGoalForApi(selectedGoalKey)
 
-        if (name.isEmpty()) {
-            Toast.makeText(this, "Họ và tên không được để trống", Toast.LENGTH_SHORT).show()
+        if (!session.isLoggedIn) {
+            Toast.makeText(this, "Vui lòng đăng nhập để lưu hồ sơ lên máy chủ.", Toast.LENGTH_SHORT).show()
             return
         }
 
-        session.userName = name
-        height?.let { session.userHeight = it.toFloat() }
-        weight?.let { session.userWeight = it.toFloat() }
-        birthdayBackend?.let { session.userBirthDate = it }
-        session.userGoal = goal
-
-        if (session.isLoggedIn) {
-            lifecycleScope.launch {
-                try {
-                    val req = UpdateProfileRequest(
-                        name = name,
-                        heightCm = height,
-                        weightKg = weight,
-                        birthDate = birthdayBackend,
-                        gender = gender,
-                        goal = goal
-                    )
-                    val res = withContext(Dispatchers.IO) {
-                        ApiClient.getService(this@EditProfileActivity).updateProfile(req)
-                    }
-                    if (res.isSuccessful) {
-                        Toast.makeText(this@EditProfileActivity, "✓ Cập nhật hồ sơ thành công!", Toast.LENGTH_SHORT).show()
-                    }
-                } catch (_: Exception) {
-                    // Non-blocking sync
+        binding.btnSaveTop.isEnabled = false
+        binding.btnSaveProfileChanges.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val req = UpdateProfileRequest(
+                    name = name,
+                    heightCm = height,
+                    weightKg = weight,
+                    birthDate = birthdayBackend,
+                    gender = gender,
+                    goal = normalizedGoal
+                )
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@EditProfileActivity).updateProfile(req)
                 }
-                finish()
+                binding.btnSaveTop.isEnabled = true
+                binding.btnSaveProfileChanges.isEnabled = true
+                if (res.isSuccessful && res.body()?.data != null) {
+                    session.userName = name
+                    session.userGender = gender
+                    height?.let { session.userHeightCm = it }
+                    weight?.let { session.userWeightKg = it }
+                    birthdayBackend?.let { session.userBirthDate = it }
+                    session.userGoal = normalizedGoal
+                    Toast.makeText(this@EditProfileActivity, "Cập nhật hồ sơ thành công!", Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_OK)
+                    finish()
+                } else {
+                    val errMsg = com.fittrack.app.util.ApiErrorParser.extractMessage(
+                        res,
+                        "Lỗi máy chủ (${res.code()}): không thể lưu hồ sơ."
+                    )
+                    Toast.makeText(
+                        this@EditProfileActivity,
+                        errMsg,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                binding.btnSaveTop.isEnabled = true
+                binding.btnSaveProfileChanges.isEnabled = true
+                Toast.makeText(
+                    this@EditProfileActivity,
+                    "Lỗi kết nối mạng: không thể cập nhật hồ sơ.",
+                    Toast.LENGTH_LONG
+                ).show()
             }
-        } else {
-            Toast.makeText(this, "✓ Đã lưu cài đặt!", Toast.LENGTH_SHORT).show()
-            finish()
         }
     }
 }

@@ -64,32 +64,51 @@ class FoodController extends Controller
 
         $dataset = $this->loadDataset();
         $qLower = strtolower($q);
-        $filtered = array_filter($dataset, function ($item) use ($qLower, $category, $itemType) {
+        $tokens = $qLower !== ''
+            ? array_values(array_filter(preg_split('/\s+/', Food::normalizeVietnamese($qLower)) ?: []))
+            : [];
+        $filtered = array_filter($dataset, function ($item) use ($tokens, $category, $itemType) {
             if ($itemType !== '' && $itemType !== 'ALL' && ($item['item_type'] ?? '') !== $itemType) {
                 return false;
             }
             if ($category !== '' && $category !== 'Tất cả' && ($item['category'] ?? '') !== $category) {
                 return false;
             }
-            if ($qLower !== '') {
+            if ($tokens !== []) {
                 $name = mb_strtolower($item['name'] ?? '', 'UTF-8');
                 $nameEn = mb_strtolower($item['name_en'] ?? '', 'UTF-8');
                 $desc = mb_strtolower($item['description'] ?? '', 'UTF-8');
                 $tags = mb_strtolower(implode(' ', $item['tags'] ?? []), 'UTF-8');
-                $normalizedName = Food::normalizeVietnamese($name);
-                $normalizedQ = Food::normalizeVietnamese($qLower);
+                $haystack = Food::normalizeVietnamese($name . ' ' . $nameEn . ' ' . $desc . ' ' . $tags);
 
-                return str_contains($name, $qLower)
-                    || str_contains($normalizedName, $normalizedQ)
-                    || str_contains($nameEn, $qLower)
-                    || str_contains($desc, $qLower)
-                    || str_contains($tags, $qLower);
+                foreach ($tokens as $token) {
+                    if (!str_contains($haystack, $token)) {
+                        return false;
+                    }
+                }
             }
 
             return true;
         });
 
         $filtered = array_values($filtered);
+        $normalizedQ = $q !== '' ? Food::normalizeVietnamese($q) : '';
+        usort($filtered, function (array $a, array $b) use ($normalizedQ) {
+            $nameA = (string) ($a['name'] ?? '');
+            $nameB = (string) ($b['name'] ?? '');
+            if ($normalizedQ !== '') {
+                $scoreA = $this->matchRankScore($nameA, $normalizedQ);
+                $scoreB = $this->matchRankScore($nameB, $normalizedQ);
+                if ($scoreA !== $scoreB) {
+                    return $scoreA <=> $scoreB;
+                }
+                $lenCmp = mb_strlen($nameA, 'UTF-8') <=> mb_strlen($nameB, 'UTF-8');
+                if ($lenCmp !== 0) {
+                    return $lenCmp;
+                }
+            }
+            return strcmp($nameA, $nameB);
+        });
         $total = count($filtered);
         $lastPage = max(1, (int) ceil($total / $perPage));
         $offset = ($page - 1) * $perPage;
@@ -133,6 +152,24 @@ class FoodController extends Controller
         return response()->json([
             'message' => 'Food item not found.',
         ], 404);
+    }
+
+    private function matchRankScore(string $name, string $normalizedQuery): int
+    {
+        $normName = Food::normalizeVietnamese($name);
+        if ($normName === $normalizedQuery) {
+            return 0;
+        }
+        if (str_starts_with($normName, $normalizedQuery)) {
+            return 1;
+        }
+        if (str_contains($normName, ' ' . $normalizedQuery)) {
+            return 2;
+        }
+        if (str_contains($normName, $normalizedQuery)) {
+            return 3;
+        }
+        return 4;
     }
 
     private function loadDataset(): array

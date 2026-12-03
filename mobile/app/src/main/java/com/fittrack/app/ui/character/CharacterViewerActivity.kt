@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCharacterViewerBinding
+import com.fittrack.app.util.AvatarOutfitBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -60,6 +61,13 @@ class CharacterViewerActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
+                    val cachedJson = SessionManager.getInstance(this@CharacterViewerActivity).cachedAvatarOutfitJson
+                    if (!cachedJson.isNullOrBlank()) {
+                        evaluateJavascript(
+                            "window.applyModularOutfit && window.applyModularOutfit($cachedJson);",
+                            null
+                        )
+                    }
                     syncAvatarFromBackend()
                 }
             }
@@ -76,19 +84,11 @@ class CharacterViewerActivity : AppCompatActivity() {
                 }
                 val data = res.body()?.data
                 if (res.isSuccessful && data != null) {
-                    val eq = data.equipped
-                    val shirt = eq["TOP"]?.colorHex ?: "#FF5722"
-                    val pants = eq["BOTTOM"]?.colorHex ?: "#1E293B"
-                    val head = eq["HEADWEAR"]?.colorHex ?: "none"
-                    val shoes = eq["SHOES"]?.colorHex ?: "#FF5722"
-                    val hair = eq["HAIR"]?.colorHex ?: "#2D1E18"
-                    val specialItem = eq["SPECIAL"]
-                    val special = if (specialItem != null) {
-                        if (specialItem.name.contains("Cánh", ignoreCase = true)) "wings" else "blink"
-                    } else "none"
-                    val specialColor = specialItem?.colorHex ?: ""
+                    val payload = AvatarOutfitBridge.buildModularOutfitPayload(data)
+                    SessionManager.getInstance(this@CharacterViewerActivity).cachedAvatarOutfitJson =
+                        com.google.gson.Gson().toJson(payload)
                     binding.webviewFullscreenCharacter.evaluateJavascript(
-                        "setOutfit('$shirt', '$pants', '$head', '$shoes', '$hair', '$special', '$specialColor')",
+                        AvatarOutfitBridge.toJsCall(data),
                         null
                     )
                 }

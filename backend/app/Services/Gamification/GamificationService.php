@@ -9,11 +9,16 @@ use App\Models\PoseCheckSession;
 use App\Models\User;
 use App\Models\WorkoutLog;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class GamificationService
 {
     public const BASE_WORKOUT_XP = 100;
     public const SET_BONUS_XP = 5;
+    public const WORKOUT_QUEST_XP = 100;
+    public const NUTRITION_QUEST_XP = 50;
+    public const POSE_CHECK_QUEST_XP = 75;
 
     /**
      * Calculate level from total XP.
@@ -53,35 +58,167 @@ class GamificationService
     }
 
     /**
-     * Add XP to user, update level if leveled up, and persist.
+     * Add XP to user atomically, update level if leveled up, and persist.
      */
     public function addXp(User $user, int $amount): array
     {
-        $oldXp = $user->xp ?? 0;
-        $oldLevel = $user->level ?? 1;
+        $delta = max(0, $amount);
 
-        $newXp = $oldXp + max(0, $amount);
-        $newLevel = $this->calculateLevel($newXp);
+        return DB::transaction(function () use ($user, $delta): array {
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
 
-        $leveledUp = $newLevel > $oldLevel;
+            $oldXp = (int) ($lockedUser->xp ?? 0);
+            $oldLevel = (int) ($lockedUser->level ?? 1);
 
-        $user->update([
-            'xp' => $newXp,
-            'level' => $newLevel,
-        ]);
+            $newXp = $oldXp + $delta;
+            $newLevel = $this->calculateLevel($newXp);
+            $leveledUp = $newLevel > $oldLevel;
 
-        return [
-            'xp_earned' => $amount,
-            'total_xp' => $newXp,
-            'level' => $newLevel,
-            'leveled_up' => $leveledUp,
-            'next_level_xp' => $this->getNextLevelXp($newLevel),
-            'current_level_base_xp' => $this->getCurrentLevelBaseXp($newLevel),
-        ];
+            if ($delta > 0 || $newLevel !== $oldLevel) {
+                $lockedUser->update([
+                    'xp' => $newXp,
+                    'level' => $newLevel,
+                ]);
+            }
+
+            $user->forceFill([
+                'xp' => $newXp,
+                'level' => $newLevel,
+            ]);
+
+            return [
+                'xp_earned' => $delta,
+                'already_awarded' => false,
+                'total_xp' => $newXp,
+                'level' => $newLevel,
+                'leveled_up' => $leveledUp,
+                'next_level_xp' => $this->getNextLevelXp($newLevel),
+                'current_level_base_xp' => $this->getCurrentLevelBaseXp($newLevel),
+            ];
+        });
     }
 
     /**
-     * Record workout completion: update streak and award XP.
+     * Grant XP at most once per (user_id, event_key) using the append-only xp_events ledger.
+     */
+    public function grantXpOnce(
+        User $user,
+        string $eventKey,
+        int $amount,
+        string $sourceType,
+        ?string $sourceId = null
+    ): array {
+        $delta = max(0, $amount);
+
+        return DB::transaction(function () use ($user, $eventKey, $delta, $sourceType, $sourceId): array {
+            if ($delta <= 0) {
+                $fresh = $user->fresh() ?? $user;
+                $level = (int) ($fresh->level ?? 1);
+                return [
+                    'xp_earned' => 0,
+                    'already_awarded' => false,
+                    'total_xp' => (int) ($fresh->xp ?? 0),
+                    'level' => $level,
+                    'leveled_up' => false,
+                    'next_level_xp' => $this->getNextLevelXp($level),
+                    'current_level_base_xp' => $this->getCurrentLevelBaseXp($level),
+                ];
+            }
+
+            $inserted = DB::table('xp_events')->insertOrIgnore([
+                'id' => (string) Str::uuid(),
+                'user_id' => $user->id,
+                'event_key' => $eventKey,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'xp_delta' => $delta,
+                'created_at' => now(),
+            ]);
+
+            $lockedUser = User::where('id', $user->id)->lockForUpdate()->firstOrFail();
+
+            if ($inserted === 0) {
+                $xp = (int) ($lockedUser->xp ?? 0);
+                $level = (int) ($lockedUser->level ?? 1);
+                $user->forceFill(['xp' => $xp, 'level' => $level]);
+
+                return [
+                    'xp_earned' => 0,
+                    'already_awarded' => true,
+                    'total_xp' => $xp,
+                    'level' => $level,
+                    'leveled_up' => false,
+                    'next_level_xp' => $this->getNextLevelXp($level),
+                    'current_level_base_xp' => $this->getCurrentLevelBaseXp($level),
+                ];
+            }
+
+            $oldXp = (int) ($lockedUser->xp ?? 0);
+            $oldLevel = (int) ($lockedUser->level ?? 1);
+            $newXp = $oldXp + $delta;
+            $newLevel = $this->calculateLevel($newXp);
+            $leveledUp = $newLevel > $oldLevel;
+
+            $lockedUser->update([
+                'xp' => $newXp,
+                'level' => $newLevel,
+            ]);
+
+            $user->forceFill(['xp' => $newXp, 'level' => $newLevel]);
+
+            return [
+                'xp_earned' => $delta,
+                'already_awarded' => false,
+                'total_xp' => $newXp,
+                'level' => $newLevel,
+                'leveled_up' => $leveledUp,
+                'next_level_xp' => $this->getNextLevelXp($newLevel),
+                'current_level_base_xp' => $this->getCurrentLevelBaseXp($newLevel),
+            ];
+        });
+    }
+
+    /**
+     * Award Daily Nutrition Quest XP once per day when logging a meal for today.
+     */
+    public function recordNutritionQuest(User $user, string $nutritionLogId, ?string $logDate = null): array
+    {
+        $today = Carbon::today()->toDateString();
+        $targetDate = $logDate !== null && $logDate !== ''
+            ? Carbon::parse($logDate)->toDateString()
+            : $today;
+
+        if ($targetDate !== $today) {
+            return $this->grantXpOnce($user, "quest:nutrition:skip:{$nutritionLogId}", 0, 'quest_nutrition', $nutritionLogId);
+        }
+
+        return $this->grantXpOnce(
+            $user,
+            "quest:nutrition:{$today}",
+            self::NUTRITION_QUEST_XP,
+            'quest_nutrition',
+            $nutritionLogId
+        );
+    }
+
+    /**
+     * Award Daily Pose Check Quest XP once per day when completing a pose session.
+     */
+    public function recordPoseCheckQuest(User $user, string $sessionId, ?Carbon $date = null): array
+    {
+        $dateStr = ($date ?? Carbon::today())->toDateString();
+
+        return $this->grantXpOnce(
+            $user,
+            "quest:pose_check:{$dateStr}",
+            self::POSE_CHECK_QUEST_XP,
+            'quest_pose_check',
+            $sessionId
+        );
+    }
+
+    /**
+     * Record workout completion: update streak and award XP idempotently.
      */
     public function recordWorkout(User $user, WorkoutLog $log): array
     {
@@ -108,8 +245,8 @@ class GamificationService
         $user->last_active_date = $today->toDateString();
         $user->save();
 
-        // Award XP
-        $xpResult = $this->addXp($user, $xpEarned);
+        // Award XP idempotently per workout log
+        $xpResult = $this->grantXpOnce($user, "workout_log:{$log->id}", $xpEarned, 'workout_log', $log->id);
 
         return [
             ...$xpResult,
