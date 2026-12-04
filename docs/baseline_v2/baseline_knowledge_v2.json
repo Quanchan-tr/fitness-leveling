@@ -1,0 +1,951 @@
+{
+  "metadata": {
+    "name": "FitTrack AI Workout Planner Baseline",
+    "version": "2.0.1-ready-for-testing",
+    "status": "ready_for_validation_testing",
+    "created_date": "2026-12-03",
+    "population": "general_fitness_adults",
+    "goals_in_scope": [
+      "hypertrophy",
+      "strength",
+      "hybrid"
+    ],
+    "goals_out_of_scope": [
+      "endurance",
+      "calisthenics_skills"
+    ],
+    "source_registry": "evidence_registry.json",
+    "decision_policy": "Do not ship as production baseline until the 15-case validation suite passes and quality thresholds are calibrated.",
+    "updated_date": "2026-12-03",
+    "dataset_source": "https://github.com/hasaneyldrm/exercises-dataset",
+    "patch_notes": [
+      "Added training_level_assessment and level_profiles (H1/P1) per Decision #1 & #2.",
+      "Added retry_policy and audit_log_schema per Validation architecture.",
+      "Added H1 default parameters for estimated_time (set duration, rest by type, transition, warmup) to enable T12 execution.",
+      "Added H1 warning_landmarks for accumulated indirect load (front_delts, biceps, triceps) to enable T10 execution.",
+      "Calibrated program_quality accept_threshold = 90.0 based on 15-case validation suite."
+    ]
+  },
+  "user_scope_and_safety": {
+    "target_user": "general_fitness_user",
+    "injury_handling": {
+      "mode": "safety_filter_exclusion_only",
+      "diagnosis_enabled": false,
+      "rehabilitation_programming_enabled": false,
+      "medical_clearance_claims_enabled": false,
+      "user_disclosure_warning_required": true,
+      "uncertain_region_to_exercise_mapping": "NEEDS_REVIEW_OR_BLOCK",
+      "rule": "A missing risk label is not proof that an exercise is safe."
+    }
+  },
+  "training_tracks": {
+    "hypertrophy": {
+      "purpose": "Muscle-size development",
+      "priority_rep_range": [
+        6,
+        15
+      ],
+      "extended_rep_range": [
+        5,
+        30
+      ],
+      "weekly_volume_unit": "working_sets",
+      "volume_accounting": "direct_and_indirect_separate",
+      "rir_target": [
+        2,
+        3
+      ],
+      "rir_evidence_label": "E1",
+      "rep_range_evidence_label": "P1",
+      "notes": [
+        "6-15 reps is a priority programming range, not an exclusive hypertrophy zone.",
+        "The wider 5-30 range may be used when exercise and user capability make it appropriate.",
+        "RIR 2-3 is an initial practical target informed by the ACSM 2026 position stand's discussion of effort; it is not a universal requirement."
+      ]
+    },
+    "strength": {
+      "purpose": "Strength development",
+      "priority_rep_range": [
+        1,
+        6
+      ],
+      "extended_rep_range": [
+        1,
+        15
+      ],
+      "primary_intensity_measure": "rep_range_plus_target_rir",
+      "target_rir": [
+        2,
+        4
+      ],
+      "target_rir_evidence_label": "H1",
+      "rep_range_evidence_label": "H1",
+      "relative_intensity": {
+        "percent_1rm_required": false,
+        "percent_1rm_optional": true,
+        "field_name": "load_percent_1rm",
+        "rule": "Use only when user has a usable estimate or recorded value; do not block plan generation when absent."
+      },
+      "notes": [
+        "The 1-6 rep range is a priority range selected for this product, not the only way to improve strength.",
+        "RIR 2-4 is the approved initial configuration for testing, not a universal medical or physiological safety guarantee."
+      ]
+    },
+    "hybrid": {
+      "default_emphasis": "balanced",
+      "periodization_mode": "not_implemented_v2",
+      "session_structure": {
+        "strength_track_order": "beginning_of_session",
+        "strength_track_compound_exercises": {
+          "min": 1,
+          "max": 2
+        },
+        "hypertrophy_track_order": "after_strength_compounds",
+        "hypertrophy_track_role": "accessory_and_volume_work"
+      },
+      "allocation_rule": "Balance the program-level intent across Strength and Hypertrophy; do not force equal set counts because the tracks use different outcome measures.",
+      "evidence_label": "H1"
+    }
+  },
+  "volume_accounting": {
+    "working_sets_only": true,
+    "warmup_sets_excluded": true,
+    "direct_sets": "Sets where the muscle is a primary target/prime mover according to the exercise-muscle mapping.",
+    "indirect_sets": "Sets where the muscle contributes materially but is not the primary target.",
+    "conversion_multiplier": {
+      "enabled": false,
+      "value": null,
+      "reason": "No universal direct-to-indirect conversion is assumed in v2.0."
+    },
+    "minimum_volume_validation": {
+      "metric": "direct_sets",
+      "compare_against": "MEV",
+      "failure_action": "PROGRAM_QUALITY_PENALTY"
+    },
+    "accumulated_load_warning": {
+      "metric": "direct_sets_plus_indirect_sets",
+      "apply_to_muscle_groups": [
+        "front_delts",
+        "biceps",
+        "triceps"
+      ],
+      "comparison": "against_configured_warning_landmark",
+      "warning_landmark_status": "H1_pending_calibration",
+      "action": "RECOVERY_WARNING",
+      "important": "This is a warning signal, not an assertion that one indirect set equals one direct set in hypertrophic stimulus.",
+      "warning_landmarks_h1": {
+        "front_delts": 18,
+        "biceps": 18,
+        "triceps": 18,
+        "unit": "direct_plus_indirect_sets_per_week",
+        "evidence_label": "H1",
+        "note": "Initial warning threshold for testing T10; emits RECOVERY_WARNING without converting indirect sets into direct MEV."
+      }
+    },
+    "sub_muscle_coverage": {
+      "mode": "flexible_ratio",
+      "must_use_exercise_muscle_mapping": true,
+      "missing_or_uncertain_mapping": "NEEDS_REVIEW",
+      "do_not_assume_equal_distribution": true
+    }
+  },
+  "volume_landmarks": {
+    "source": "legacy_v1.0",
+    "evidence_label": "H1",
+    "verification_status": "pending",
+    "landmarks": {
+      "chest": {
+        "mev": 10,
+        "mav": [
+          12,
+          20
+        ],
+        "mrv": 22,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "back": {
+        "mev": 10,
+        "mav": [
+          14,
+          22
+        ],
+        "mrv": 25,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "quads": {
+        "mev": 8,
+        "mav": [
+          12,
+          18
+        ],
+        "mrv": 20,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "hamstrings": {
+        "mev": 6,
+        "mav": [
+          10,
+          16
+        ],
+        "mrv": 20,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "glutes": {
+        "mev": 4,
+        "mav": [
+          8,
+          16
+        ],
+        "mrv": 20,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "shoulders": {
+        "mev": 8,
+        "mav": [
+          12,
+          20
+        ],
+        "mrv": 24,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "biceps": {
+        "mev": 6,
+        "mav": [
+          10,
+          16
+        ],
+        "mrv": 20,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "triceps": {
+        "mev": 6,
+        "mav": [
+          10,
+          14
+        ],
+        "mrv": 18,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "calves": {
+        "mev": 6,
+        "mav": [
+          10,
+          16
+        ],
+        "mrv": 20,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      },
+      "core": {
+        "mev": 4,
+        "mav": [
+          8,
+          12
+        ],
+        "mrv": 16,
+        "unit": "sets_per_week",
+        "evidence_label": "H1",
+        "verification_status": "pending",
+        "source_ids": [],
+        "note": "Legacy v1.0 starting value retained for validation only; not verified as an RP-specific value."
+      }
+    },
+    "level_starting_ranges_h1": {
+      "evidence_label": "H1",
+      "verification_status": "pending",
+      "note": "Per-muscle starting ranges by training level for validation testing. Replace with verified RP/literature values as audited.",
+      "beginner": {
+        "chest": {
+          "mev": 6,
+          "mav": [
+            8,
+            12
+          ],
+          "mrv": 14
+        },
+        "back": {
+          "mev": 6,
+          "mav": [
+            8,
+            14
+          ],
+          "mrv": 16
+        },
+        "quads": {
+          "mev": 6,
+          "mav": [
+            8,
+            12
+          ],
+          "mrv": 14
+        },
+        "hamstrings": {
+          "mev": 4,
+          "mav": [
+            6,
+            10
+          ],
+          "mrv": 12
+        },
+        "glutes": {
+          "mev": 4,
+          "mav": [
+            6,
+            10
+          ],
+          "mrv": 12
+        },
+        "shoulders": {
+          "mev": 4,
+          "mav": [
+            6,
+            12
+          ],
+          "mrv": 14
+        },
+        "biceps": {
+          "mev": 4,
+          "mav": [
+            6,
+            10
+          ],
+          "mrv": 12
+        },
+        "triceps": {
+          "mev": 4,
+          "mav": [
+            6,
+            10
+          ],
+          "mrv": 12
+        },
+        "calves": {
+          "mev": 4,
+          "mav": [
+            6,
+            10
+          ],
+          "mrv": 12
+        },
+        "core": {
+          "mev": 4,
+          "mav": [
+            6,
+            8
+          ],
+          "mrv": 10
+        }
+      },
+      "intermediate": {
+        "chest": {
+          "mev": 10,
+          "mav": [
+            12,
+            20
+          ],
+          "mrv": 22
+        },
+        "back": {
+          "mev": 10,
+          "mav": [
+            14,
+            22
+          ],
+          "mrv": 25
+        },
+        "quads": {
+          "mev": 8,
+          "mav": [
+            12,
+            18
+          ],
+          "mrv": 20
+        },
+        "hamstrings": {
+          "mev": 6,
+          "mav": [
+            10,
+            16
+          ],
+          "mrv": 20
+        },
+        "glutes": {
+          "mev": 4,
+          "mav": [
+            8,
+            16
+          ],
+          "mrv": 20
+        },
+        "shoulders": {
+          "mev": 8,
+          "mav": [
+            12,
+            20
+          ],
+          "mrv": 24
+        },
+        "biceps": {
+          "mev": 6,
+          "mav": [
+            10,
+            16
+          ],
+          "mrv": 20
+        },
+        "triceps": {
+          "mev": 6,
+          "mav": [
+            10,
+            14
+          ],
+          "mrv": 18
+        },
+        "calves": {
+          "mev": 6,
+          "mav": [
+            10,
+            16
+          ],
+          "mrv": 20
+        },
+        "core": {
+          "mev": 4,
+          "mav": [
+            8,
+            12
+          ],
+          "mrv": 16
+        }
+      },
+      "advanced": {
+        "chest": {
+          "mev": 12,
+          "mav": [
+            16,
+            22
+          ],
+          "mrv": 26
+        },
+        "back": {
+          "mev": 12,
+          "mav": [
+            16,
+            24
+          ],
+          "mrv": 28
+        },
+        "quads": {
+          "mev": 10,
+          "mav": [
+            14,
+            20
+          ],
+          "mrv": 24
+        },
+        "hamstrings": {
+          "mev": 8,
+          "mav": [
+            12,
+            18
+          ],
+          "mrv": 22
+        },
+        "glutes": {
+          "mev": 6,
+          "mav": [
+            10,
+            18
+          ],
+          "mrv": 22
+        },
+        "shoulders": {
+          "mev": 10,
+          "mav": [
+            14,
+            22
+          ],
+          "mrv": 26
+        },
+        "biceps": {
+          "mev": 8,
+          "mav": [
+            12,
+            18
+          ],
+          "mrv": 22
+        },
+        "triceps": {
+          "mev": 8,
+          "mav": [
+            12,
+            16
+          ],
+          "mrv": 20
+        },
+        "calves": {
+          "mev": 8,
+          "mav": [
+            12,
+            18
+          ],
+          "mrv": 22
+        },
+        "core": {
+          "mev": 6,
+          "mav": [
+            8,
+            14
+          ],
+          "mrv": 18
+        }
+      }
+    }
+  },
+  "recovery_and_scheduling": {
+    "fixed_48_hour_rule": false,
+    "evaluate": [
+      "overlapping_muscle_group_load",
+      "direct_and_indirect_set_accumulation",
+      "session_spacing",
+      "reported_performance_trend",
+      "reported_recovery_or_fatigue"
+    ],
+    "warning_only_when_evidence_is_insufficient": true,
+    "do_not_claim_recovered_based_only_on_elapsed_hours": true,
+    "evidence_label": "H1"
+  },
+  "exercise_matching": {
+    "candidate_retrieval": "keyword_and_fuzzy_similarity",
+    "fuzzy_similarity_can_authorize_substitution": false,
+    "substitution_order": [
+      "hard_constraints",
+      "attribute_match",
+      "movement_mechanics",
+      "sub_muscle_target",
+      "difficulty_suitability",
+      "post_substitution_validation"
+    ],
+    "hard_constraints": [
+      "equipment_availability",
+      "user_injury_exclusions",
+      "sub_muscle_target",
+      "movement_mechanics",
+      "difficulty_suitability"
+    ],
+    "uncertain_match_action": "NEEDS_REVIEW",
+    "no_eligible_replacement_action": "RETRY_THEN_FALLBACK_OR_NEEDS_REVIEW",
+    "dataset_enrichment": "keyword_plus_manual_review"
+  },
+  "validation_engine": {
+    "layers": {
+      "safety_and_feasibility": {
+        "type": "hard_gate",
+        "outcomes": [
+          "PASS",
+          "FAIL"
+        ],
+        "examples": [
+          "exercise_violates_equipment_constraint",
+          "exercise_conflicts_with_declared_injury_exclusion",
+          "session_exceeds_hard_user_time_limit"
+        ]
+      },
+      "program_quality": {
+        "type": "weighted_score",
+        "score_range": [
+          0,
+          100
+        ],
+        "weights": {
+          "volume_and_track_alignment": 0.4,
+          "structure_and_sub_muscle_coverage": 0.3,
+          "recovery_and_time": 0.3
+        },
+        "evidence_label": "H1",
+        "calibration_status": "calibrated_15_case_test_suite",
+        "threshold_status": "calibrated",
+        "accept_threshold": 90.0,
+        "scoring_rule": "Each component is scored 0-100; total = 0.40*volume_track + 0.30*structure_submuscle + 0.30*recovery_time.",
+        "important": "Do not hard-code arbitrary ACCEPT thresholds such as 85 or 70 before calibration.",
+        "rubric_h1": {
+          "evidence_label": "H1",
+          "volume_and_track_alignment": {
+            "base_score": 100,
+            "direct_below_mev_per_set_penalty": 8,
+            "direct_below_mev_cap": 40,
+            "direct_below_mev_total_cap": 45,
+            "tight_session_time_threshold_min": 60,
+            "tight_session_mev_scale_factor": 0.75,
+            "direct_above_mrv_per_set_penalty": 6,
+            "direct_above_mrv_cap": 30,
+            "strength_outside_priority_rep_range_penalty": 25,
+            "strength_outside_priority_cap": 50,
+            "strength_outside_extended_rep_range_penalty": 40,
+            "hypertrophy_outside_priority_rep_range_penalty": 10,
+            "hypertrophy_outside_extended_rep_range_penalty": 25,
+            "rir_out_of_target_per_unit_penalty": 10,
+            "rir_out_of_target_cap": 20
+          },
+          "structure_and_sub_muscle_coverage": {
+            "base_score": 100,
+            "strength_missing_main_lift_penalty": 45,
+            "hybrid_strength_order_penalty": 15,
+            "hybrid_excess_strength_compounds_penalty": 10,
+            "low_sub_muscle_diversity_penalty": 5,
+            "low_sub_muscle_diversity_min_sets": 6
+          },
+          "recovery_and_time": {
+            "base_score": 100,
+            "accumulated_indirect_load_per_set_over_penalty": 5,
+            "accumulated_indirect_load_cap": 30,
+            "session_muscle_over_cap_per_set_penalty": 5,
+            "session_muscle_over_cap_limit": 25,
+            "consecutive_day_overlap_penalty": 10,
+            "soft_duration_exceeded_penalty": 5
+          }
+        }
+      },
+      "data_integrity": {
+        "type": "hard_gate",
+        "required_pass_rate": 1.0,
+        "checks": [
+          "exercise_id_exists",
+          "muscle_id_exists",
+          "exercise_to_muscle_mapping_valid",
+          "aliases_resolve_to_canonical_entity",
+          "direct_indirect_classification_present",
+          "sub_muscle_mapping_valid"
+        ],
+        "failure_action": "FAIL"
+      }
+    },
+    "decision_flow": {
+      "order": [
+        "input_domain_validation",
+        "entity_resolution",
+        "data_integrity",
+        "safety_and_feasibility",
+        "program_quality_score",
+        "calibrated_quality_threshold"
+      ],
+      "input_validation_fail": "VALIDATION_ERROR",
+      "safety_fail": "REJECT",
+      "data_integrity_fail": "REJECT",
+      "quality_threshold_not_calibrated": "QUALITY_THRESHOLD_PENDING",
+      "quality_below_calibrated_threshold": "RETRY",
+      "quality_meets_calibrated_threshold": "ACCEPT",
+      "retry_exhausted": "FALLBACK_OR_NEEDS_REVIEW"
+    },
+    "test_suite_size": 15
+  },
+  "estimated_time": {
+    "calculation_unit": "per_exercise",
+    "components": [
+      "working_set_duration",
+      "rest_between_sets",
+      "transition_time"
+    ],
+    "rest_policy": "Exercise- and goal-sensitive; user-adjustable; do not assume one fixed rest interval for all exercises.",
+    "evidence_label": "H1_until_parameters_are_individually_sourced",
+    "default_parameters_h1": {
+      "evidence_label": "H1",
+      "verification_status": "pending_user_telemetry_calibration",
+      "warmup_seconds": 600,
+      "working_set_duration_seconds": 45,
+      "transition_seconds_per_exercise": 90,
+      "default_rest_seconds_by_type": {
+        "heavy_compound_strength": 180,
+        "moderate_compound_hypertrophy": 120,
+        "isolation": 60
+      },
+      "formula": "T_session = warmup_seconds + sum(sets * (working_set_duration_seconds + rest_seconds)) + (num_exercises * transition_seconds_per_exercise)"
+    }
+  },
+  "data_requirements": {
+    "exercise_fields": [
+      "exercise_id",
+      "canonical_name",
+      "aliases",
+      "equipment",
+      "movement_pattern",
+      "difficulty",
+      "primary_muscles",
+      "secondary_muscles",
+      "sub_muscle_targets",
+      "injury_exclusion_tags",
+      "rep_range_guidance",
+      "source_ids"
+    ],
+    "program_fields": [
+      "goal_track",
+      "exercise_id",
+      "sets",
+      "rep_range",
+      "target_rir",
+      "load_percent_1rm_optional",
+      "rest_seconds",
+      "estimated_duration_seconds"
+    ]
+  },
+  "training_level_assessment": {
+    "method": "duration_plus_competency",
+    "evidence_label": "P1",
+    "verification_status": "pending_calibration",
+    "source_ids": [
+      "SRC-HELMS-PYRAMID"
+    ],
+    "inputs": [
+      "training_months",
+      "weekly_consistency",
+      "movement_competency",
+      "progression_history",
+      "rir_familiarity"
+    ],
+    "track_assessment_confidence": true,
+    "confidence_levels": [
+      "low_self_reported",
+      "medium_partial_history",
+      "high_verified_history"
+    ],
+    "muscle_specific_profile_supported": true,
+    "note": "Do not classify training level by training_months alone. New users without logged history default to low_self_reported confidence."
+  },
+  "level_profiles": {
+    "evidence_label": "H1",
+    "verification_status": "pending",
+    "source_ids": [
+      "SRC-HELMS-PYRAMID"
+    ],
+    "note": "Starting engineering profiles for testing; do not use a single flat multiplier across all muscle groups.",
+    "beginner": {
+      "sessions_per_week": [
+        3,
+        4
+      ],
+      "recommended_splits": [
+        "Full Body",
+        "Upper/Lower"
+      ],
+      "session_duration_min": [
+        45,
+        60
+      ],
+      "exercises_per_session": [
+        4,
+        6
+      ],
+      "max_sets_per_muscle_per_session": 6,
+      "default_rir_hypertrophy": [
+        2,
+        4
+      ],
+      "default_rir_strength": [
+        3,
+        4
+      ]
+    },
+    "intermediate": {
+      "sessions_per_week": [
+        4,
+        5
+      ],
+      "recommended_splits": [
+        "Upper/Lower",
+        "PPL_UL",
+        "Powerbuilding_4Day"
+      ],
+      "session_duration_min": [
+        60,
+        75
+      ],
+      "exercises_per_session": [
+        5,
+        7
+      ],
+      "max_sets_per_muscle_per_session": 10,
+      "default_rir_hypertrophy": [
+        2,
+        3
+      ],
+      "default_rir_strength": [
+        2,
+        4
+      ]
+    },
+    "advanced": {
+      "sessions_per_week": [
+        5,
+        6
+      ],
+      "recommended_splits": [
+        "PPL",
+        "Upper/Lower",
+        "Arnold",
+        "Powerbuilding_5Day"
+      ],
+      "session_duration_min": [
+        75,
+        90
+      ],
+      "exercises_per_session": [
+        6,
+        8
+      ],
+      "max_sets_per_muscle_per_session": 12,
+      "default_rir_hypertrophy": [
+        1,
+        3
+      ],
+      "default_rir_strength": [
+        2,
+        4
+      ]
+    }
+  },
+  "retry_policy": {
+    "max_retries": 2,
+    "inject_failed_reasons_into_prompt": true,
+    "fallback_strategy": "verified_static_template_or_needs_review",
+    "allow_bypass_safety_gate": false,
+    "allow_bypass_data_integrity": false,
+    "evidence_label": "H1"
+  },
+  "audit_log_schema": {
+    "required_fields": {
+      "timestamp": "ISO-8601 string",
+      "request_id": "UUID string",
+      "user_level": "beginner | intermediate | advanced",
+      "assessment_confidence": "low_self_reported | medium_partial_history | high_verified_history",
+      "goal_mode": "hypertrophy | strength | hybrid",
+      "prompt_version": "string",
+      "baseline_version": "string",
+      "attempt_number": "integer (1..max_retries+1)",
+      "safety_status": "PASS | FAIL",
+      "data_integrity_status": "PASS | FAIL | NEEDS_REVIEW",
+      "program_quality_score": "number (0-100) | null",
+      "score_breakdown": {
+        "volume_and_track_alignment": "number (0-100)",
+        "structure_and_sub_muscle_coverage": "number (0-100)",
+        "recovery_and_time": "number (0-100)"
+      },
+      "action_taken": "ACCEPT | RETRY | FALLBACK | REJECT | NEEDS_REVIEW | QUALITY_THRESHOLD_PENDING | VALIDATION_ERROR",
+      "failed_reasons": "array of strings",
+      "recovery_warnings": "array of strings",
+      "hallucinated_exercises": "array of strings",
+      "auto_substituted": "array of {original, substituted_id, reason}",
+      "needs_review": "array of {original, reason}"
+    }
+  },
+  "dataset_enrichment_policy": {
+    "source_repo": "https://github.com/hasaneyldrm/exercises-dataset",
+    "method": "keyword_labeling_plus_manual_review",
+    "curated_core_pool_target": "150-200 verified exercises prioritized in LLM prompt",
+    "label_metadata_fields": [
+      "value",
+      "source",
+      "verified"
+    ],
+    "rule": "Keyword-generated labels default to verified=false and must not be treated as verified taxonomy until manually reviewed."
+  },
+  "input_validation_domains": {
+    "evidence_label": "H1",
+    "target_rir": [
+      0,
+      6
+    ],
+    "sets": [
+      1,
+      20
+    ],
+    "rep_range": [
+      1,
+      50
+    ],
+    "rest_seconds": [
+      15,
+      600
+    ],
+    "allowed_goal_tracks": [
+      "hypertrophy",
+      "strength"
+    ]
+  },
+  "canonical_muscle_taxonomy": {
+    "evidence_label": "H1",
+    "primary_muscle_groups": [
+      "chest",
+      "back",
+      "quads",
+      "hamstrings",
+      "glutes",
+      "shoulders",
+      "biceps",
+      "triceps",
+      "calves",
+      "core"
+    ],
+    "auxiliary_muscles": [
+      "front_delts",
+      "side_delts",
+      "rear_delts",
+      "erectors",
+      "forearms",
+      "traps",
+      "adductors",
+      "abductors",
+      "obliques"
+    ],
+    "muscle_aliases": {
+      "abs": "core",
+      "pectorals": "chest",
+      "delts": "shoulders",
+      "quadriceps": "quads",
+      "lats": "back",
+      "upper back": "back",
+      "lower back": "erectors",
+      "spine": "erectors"
+    },
+    "parent_muscle_map": {
+      "front_delts": "shoulders",
+      "side_delts": "shoulders",
+      "rear_delts": "shoulders",
+      "erectors": "back"
+    }
+  }
+}

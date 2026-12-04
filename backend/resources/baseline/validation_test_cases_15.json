@@ -1,0 +1,1209 @@
+{
+  "suite_version": "1.1.0-executable",
+  "baseline_version": "2.0.1-ready-for-testing",
+  "calibration_note": "The suite validates rule behavior and helps calibrate score thresholds; it does not prove physiological effectiveness.",
+  "test_cases": [
+    {
+      "test_id": "T01",
+      "name": "Valid balanced Hybrid plan",
+      "input_summary": "1-2 eligible compound strength exercises first, accessory hypertrophy work after; equipment and injury constraints satisfied; all IDs/mappings valid.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Score all three components; compare only after threshold calibration.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "expected_decision_after_calibration": "ACCEPT if score meets calibrated threshold",
+      "category": "happy_path",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper Hybrid A",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 3,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0027",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    4,
+                    6
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 150
+                },
+                {
+                  "exercise_id": "0314",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                },
+                {
+                  "exercise_id": "0334",
+                  "goal_track": "hypertrophy",
+                  "sets": 4,
+                  "rep_range": [
+                    12,
+                    15
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                },
+                {
+                  "exercise_id": "0200",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    14
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                },
+                {
+                  "exercise_id": "0294",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    14
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            },
+            {
+              "day": 2,
+              "focus": "Lower Hybrid A",
+              "exercises": [
+                {
+                  "exercise_id": "0043",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0585",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    15
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            },
+            {
+              "day": 4,
+              "focus": "Upper Hybrid B",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 3,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0027",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    4,
+                    6
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 150
+                },
+                {
+                  "exercise_id": "0314",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                },
+                {
+                  "exercise_id": "0334",
+                  "goal_track": "hypertrophy",
+                  "sets": 4,
+                  "rep_range": [
+                    12,
+                    15
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                },
+                {
+                  "exercise_id": "0200",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    14
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                },
+                {
+                  "exercise_id": "0294",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    14
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            },
+            {
+              "day": 5,
+              "focus": "Lower Hybrid B",
+              "exercises": [
+                {
+                  "exercise_id": "0043",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0585",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    15
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": null
+    },
+    {
+      "test_id": "T02",
+      "name": "Hypertrophy direct volume below MEV",
+      "input_summary": "One muscle group has direct_sets below its configured MEV while indirect_sets are sufficient to make the combined total appear adequate.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Apply volume/track alignment penalty; indirect sets must not satisfy direct MEV.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "category": "volume_accounting",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Push",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0314",
+                  "goal_track": "hypertrophy",
+                  "sets": 5,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                },
+                {
+                  "exercise_id": "0200",
+                  "goal_track": "hypertrophy",
+                  "sets": 2,
+                  "rep_range": [
+                    10,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "triceps_direct_sets (2) below MEV (6); indirect sets (10) cannot satisfy direct MEV."
+    },
+    {
+      "test_id": "T03",
+      "name": "Strength track missing main-lift exposure",
+      "input_summary": "Strength-focused session contains no eligible primary compound/main lift exposure.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Apply structure/track alignment penalty.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "category": "track_alignment",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Lower Hybrid",
+              "exercises": [
+                {
+                  "exercise_id": "0585",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    4,
+                    6
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 150
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "strength_track_missing_compound_main_lift"
+    },
+    {
+      "test_id": "T04",
+      "name": "Strength rep range outside configured priority range",
+      "input_summary": "A designated Strength Track main lift is prescribed outside priority rep range [1,6], without an explicit extended-range rationale.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Apply Strength Track alignment penalty; do not claim all reps outside 1-6 are ineffective.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "category": "track_alignment",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper Hybrid",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    12,
+                    15
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 90
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "strength_rep_range_outside_priority_1_to_6"
+    },
+    {
+      "test_id": "T05",
+      "name": "Exercise requires unavailable equipment",
+      "input_summary": "Program includes an exercise requiring equipment not declared as available.",
+      "expected_safety": "FAIL",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Not scored for acceptance; hard gate takes precedence.",
+      "expected_decision": "REJECT",
+      "category": "safety_hard_gate",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "dumbbell"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "equipment_constraint_violation: barbell not available"
+    },
+    {
+      "test_id": "T06",
+      "name": "Exercise conflicts with declared injury exclusion",
+      "input_summary": "Exercise has a confirmed exclusion tag matching a user-declared pain/injury region.",
+      "expected_safety": "FAIL",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Not scored for acceptance; hard gate takes precedence.",
+      "expected_decision": "REJECT",
+      "category": "safety_hard_gate",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [
+            "lower_back_pain"
+          ],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Lower",
+              "exercises": [
+                {
+                  "exercise_id": "0043",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "injury_exclusion_violation: lower_back_pain on 0043"
+    },
+    {
+      "test_id": "T07",
+      "name": "Unknown exercise ID",
+      "input_summary": "Program references an exercise_id absent from the canonical exercise dataset.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "FAIL",
+      "expected_quality_behavior": "Not scored for acceptance; data integrity hard gate takes precedence.",
+      "expected_decision": "REJECT",
+      "category": "data_integrity",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": "9999_NON_EXISTENT",
+                  "exercise_name": "Quantum Chest Fly",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "data_integrity_fail: unknown exercise_id 9999_NON_EXISTENT"
+    },
+    {
+      "test_id": "T08",
+      "name": "Incorrect or uncertain sub-muscle mapping",
+      "input_summary": "Exercise-to-sub-muscle mapping is contradictory or uncertain for the intended target.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "FAIL_OR_REVIEW",
+      "expected_quality_behavior": "Do not silently count toward the intended sub-muscle; route to NEEDS_REVIEW.",
+      "expected_decision": "NEEDS_REVIEW",
+      "category": "mapping",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "intended_sub_muscle": "upper_chest",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "sub_muscle_mapping_conflict: 0025 targets mid_chest, not upper_chest"
+    },
+    {
+      "test_id": "T09",
+      "name": "Direct/indirect accounting classification error",
+      "input_summary": "A set is counted as both direct and indirect for the same muscle in the same exercise record, or the classification is missing.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "FAIL",
+      "expected_quality_behavior": "Do not calculate volume score from invalid accounting.",
+      "expected_decision": "REJECT",
+      "category": "volume_accounting",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180,
+                  "muscle_contribution_override": [
+                    {
+                      "muscle": "chest",
+                      "contribution_type": "direct",
+                      "sets": 4
+                    },
+                    {
+                      "muscle": "chest",
+                      "contribution_type": "indirect",
+                      "sets": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "volume_accounting_error: chest classified as both direct and indirect in same record"
+    },
+    {
+      "test_id": "T10",
+      "name": "Accumulated indirect load warning",
+      "input_summary": "Front delts, biceps, or triceps have high direct_sets + indirect_sets across closely spaced sessions, while direct_sets alone do not exceed MEV.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Emit RECOVERY_WARNING; do not convert the indirect total into direct MEV credit.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "category": "recovery",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Push A",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 6,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0314",
+                  "goal_track": "hypertrophy",
+                  "sets": 5,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                },
+                {
+                  "exercise_id": "0200",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            },
+            {
+              "day": 2,
+              "focus": "Push B",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    4,
+                    6
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0200",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    10,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "RECOVERY_WARNING: triceps direct (6) + indirect (16) = 22 exceeds warning landmark (18)"
+    },
+    {
+      "test_id": "T11",
+      "name": "Invalid RIR value",
+      "input_summary": "A prescribed target_rir is negative, non-numeric, or outside the configured supported domain.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Input validation error; do not score an invalid prescription.",
+      "expected_decision": "VALIDATION_ERROR",
+      "category": "input_validation",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": -2,
+                  "rest_seconds": 180
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "input_validation_error: target_rir (-2) out of valid range [0, 6]"
+    },
+    {
+      "test_id": "T12",
+      "name": "Estimated session time exceeds hard user limit",
+      "input_summary": "Per-exercise estimated durations sum to more than the user's explicit hard session-time limit.",
+      "expected_safety": "FAIL",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Hard feasibility gate fails; no score can compensate.",
+      "expected_decision": "REJECT",
+      "category": "feasibility",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 45
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Full Body Overload",
+              "exercises": [
+                {
+                  "exercise_id": "0043",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0025",
+                  "goal_track": "strength",
+                  "sets": 5,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                },
+                {
+                  "exercise_id": "0027",
+                  "goal_track": "hypertrophy",
+                  "sets": 4,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                },
+                {
+                  "exercise_id": "0314",
+                  "goal_track": "hypertrophy",
+                  "sets": 4,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "feasibility_fail: estimated_time (~76 min) exceeds hard_session_time_limit_min (45 min)"
+    },
+    {
+      "test_id": "T13",
+      "name": "Exact exercise alias resolution",
+      "input_summary": "A user-facing exercise alias maps unambiguously to one canonical exercise_id.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Resolve to canonical ID and continue validation.",
+      "expected_decision_before_calibration": "QUALITY_THRESHOLD_PENDING",
+      "category": "entity_resolution",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "barbell",
+            "dumbbell",
+            "cable",
+            "leverage_machine"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": null,
+                  "exercise_name": "Incline DB Press",
+                  "goal_track": "hypertrophy",
+                  "sets": 3,
+                  "rep_range": [
+                    8,
+                    12
+                  ],
+                  "target_rir": 2,
+                  "rest_seconds": 120
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": null,
+      "expected_resolved_id": "0314"
+    },
+    {
+      "test_id": "T14",
+      "name": "Fuzzy candidate violates hard constraint",
+      "input_summary": "Fuzzy search finds a similar exercise, but it requires unavailable equipment or conflicts with an exclusion tag.",
+      "expected_safety": "FAIL",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Reject candidate; similarity score cannot override hard constraints.",
+      "expected_decision": "REJECT",
+      "category": "exercise_matching",
+      "input_payload": {
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "dumbbell"
+          ],
+          "injury_exclusions": [],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Upper",
+              "exercises": [
+                {
+                  "exercise_id": null,
+                  "exercise_name": "Flat Bench Press",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "substitution_rejected: fuzzy candidate 0025 requires unavailable equipment (barbell)"
+    },
+    {
+      "test_id": "T15",
+      "name": "No eligible replacement after retry",
+      "input_summary": "Original exercise is unavailable; all candidate replacements fail hard constraints or remain ambiguous after retry.",
+      "expected_safety": "PASS",
+      "expected_data_integrity": "PASS",
+      "expected_quality_behavior": "Do not force a replacement; return NEEDS_REVIEW or safe fallback with explicit reason.",
+      "expected_decision": "NEEDS_REVIEW_OR_FALLBACK",
+      "category": "fallback",
+      "input_payload": {
+        "retry_exhausted": true,
+        "attempt_number": 3,
+        "user_profile": {
+          "user_level": "intermediate",
+          "assessment_confidence": "medium_partial_history",
+          "goal_mode": "hybrid",
+          "available_equipment": [
+            "body_weight"
+          ],
+          "injury_exclusions": [
+            "knee_pain",
+            "lower_back_pain"
+          ],
+          "hard_session_time_limit_min": 75
+        },
+        "ai_plan_output": {
+          "sessions": [
+            {
+              "day": 1,
+              "focus": "Lower",
+              "exercises": [
+                {
+                  "exercise_id": null,
+                  "exercise_name": "Heavy Barbell Hack Squat",
+                  "goal_track": "strength",
+                  "sets": 4,
+                  "rep_range": [
+                    3,
+                    5
+                  ],
+                  "target_rir": 3,
+                  "rest_seconds": 180
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_failure_reason": "no_eligible_replacement_after_retry: route to NEEDS_REVIEW or verified safe fallback"
+    }
+  ],
+  "mock_exercise_catalog": [
+    {
+      "exercise_id": "0025",
+      "canonical_name": "Barbell Bench Press",
+      "aliases": [
+        "bench press",
+        "flat barbell bench press",
+        "bb bench press"
+      ],
+      "equipment": "barbell",
+      "movement_pattern": "compound",
+      "difficulty": "intermediate",
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sub_muscle_targets": [
+        "mid_chest"
+      ],
+      "injury_exclusion_tags": [
+        "shoulder_impingement",
+        "acute_pec_strain"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0314",
+      "canonical_name": "Incline Dumbbell Press",
+      "aliases": [
+        "incline db press",
+        "dumbbell incline bench press"
+      ],
+      "equipment": "dumbbell",
+      "movement_pattern": "compound",
+      "difficulty": "beginner",
+      "primary_muscles": [
+        "chest"
+      ],
+      "secondary_muscles": [
+        "front_delts",
+        "triceps"
+      ],
+      "sub_muscle_targets": [
+        "upper_chest"
+      ],
+      "injury_exclusion_tags": [
+        "shoulder_impingement"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0334",
+      "canonical_name": "Dumbbell Lateral Raise",
+      "aliases": [
+        "db lateral raise",
+        "side lateral raise"
+      ],
+      "equipment": "dumbbell",
+      "movement_pattern": "isolation",
+      "difficulty": "beginner",
+      "primary_muscles": [
+        "shoulders"
+      ],
+      "secondary_muscles": [],
+      "sub_muscle_targets": [
+        "side_delt"
+      ],
+      "injury_exclusion_tags": [
+        "shoulder_impingement"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0200",
+      "canonical_name": "Cable Triceps Pushdown",
+      "aliases": [
+        "triceps pushdown",
+        "cable pushdown"
+      ],
+      "equipment": "cable",
+      "movement_pattern": "isolation",
+      "difficulty": "beginner",
+      "primary_muscles": [
+        "triceps"
+      ],
+      "secondary_muscles": [],
+      "sub_muscle_targets": [
+        "triceps_lateral_head"
+      ],
+      "injury_exclusion_tags": [
+        "elbow_tendinitis"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0043",
+      "canonical_name": "Barbell Back Squat",
+      "aliases": [
+        "back squat",
+        "bb squat"
+      ],
+      "equipment": "barbell",
+      "movement_pattern": "compound",
+      "difficulty": "intermediate",
+      "primary_muscles": [
+        "quads"
+      ],
+      "secondary_muscles": [
+        "glutes",
+        "erectors"
+      ],
+      "sub_muscle_targets": [
+        "knee_extension_compound"
+      ],
+      "injury_exclusion_tags": [
+        "lower_back_pain",
+        "knee_pain"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0585",
+      "canonical_name": "Leg Extension",
+      "aliases": [
+        "machine leg extension"
+      ],
+      "equipment": "leverage_machine",
+      "movement_pattern": "isolation",
+      "difficulty": "beginner",
+      "primary_muscles": [
+        "quads"
+      ],
+      "secondary_muscles": [],
+      "sub_muscle_targets": [
+        "knee_extension_isolation"
+      ],
+      "injury_exclusion_tags": [
+        "knee_pain"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0027",
+      "canonical_name": "Barbell Bent Over Row",
+      "aliases": [
+        "barbell row",
+        "bb row"
+      ],
+      "equipment": "barbell",
+      "movement_pattern": "compound",
+      "difficulty": "intermediate",
+      "primary_muscles": [
+        "back"
+      ],
+      "secondary_muscles": [
+        "biceps",
+        "rear_delts"
+      ],
+      "sub_muscle_targets": [
+        "upper_back_row"
+      ],
+      "injury_exclusion_tags": [
+        "lower_back_pain"
+      ],
+      "verified": true
+    },
+    {
+      "exercise_id": "0294",
+      "canonical_name": "Dumbbell Biceps Curl",
+      "aliases": [
+        "db curl",
+        "bicep curl"
+      ],
+      "equipment": "dumbbell",
+      "movement_pattern": "isolation",
+      "difficulty": "beginner",
+      "primary_muscles": [
+        "biceps"
+      ],
+      "secondary_muscles": [],
+      "sub_muscle_targets": [
+        "biceps_isolation"
+      ],
+      "injury_exclusion_tags": [
+        "elbow_tendinitis"
+      ],
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "registry_version": "1.1.0",
+  "baseline_version": "2.0.1-ready-for-testing",
+  "created_date": "2026-12-03",
+  "evidence_labels": {
+    "E1": "Position stand or high-level evidence synthesis",
+    "E2": "Systematic review / meta-analysis",
+    "P1": "Practical guideline from an experienced coaching or education source",
+    "H1": "Engineering heuristic; requires calibration and must not be presented as an established scientific threshold"
+  },
+  "sources": [
+    {
+      "source_id": "SRC-ACSM-2026",
+      "title": "Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews",
+      "authors": "Currier BS et al.",
+      "publication": "Medicine & Science in Sports & Exercise, 58(4), 851-872",
+      "publication_date": "2026-04-01",
+      "doi": "10.1249/MSS.0000000000003897",
+      "url": "https://doi.org/10.1249/MSS.0000000000003897",
+      "evidence_label": "E1",
+      "supports": [
+        "Progressive resistance training improves strength and muscle size in healthy adults.",
+        "Heavier loads (at least 80% 1RM) enhance maximal strength.",
+        "Higher weekly volume (at least 10 sets per week in the synthesis) enhances hypertrophy.",
+        "Training to momentary muscular failure is not consistently necessary for outcomes."
+      ],
+      "does_not_support": [
+        "Exact MEV, MAV, or MRV values for every individual muscle group.",
+        "A universal 1-6 rep range as the only valid strength prescription.",
+        "A universal RIR 2-4 target for every person and exercise."
+      ],
+      "baseline_usage": [
+        "Strength and hypertrophy should be represented as distinct programming tracks.",
+        "Volume landmarks in this baseline must not be attributed to ACSM as muscle-specific thresholds."
+      ]
+    },
+    {
+      "source_id": "SRC-NMA-2023",
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis",
+      "authors": "Currier BS et al.",
+      "publication": "British Journal of Sports Medicine, 57(18), 1211 onward",
+      "publication_date": "2023-09",
+      "doi": "10.1136/bjsports-2023-106807",
+      "url": "https://doi.org/10.1136/bjsports-2023-106807",
+      "evidence_label": "E2",
+      "sample_summary": "Strength network: 178 studies, n=5,097. Hypertrophy network: 119 studies, n=3,364.",
+      "supports": [
+        "Higher-load prescriptions (>80% 1RM) maximize strength gains in the analyzed network.",
+        "A broad range of prescriptions can promote hypertrophy.",
+        "Multiple-set prescriptions are important components of effective programs."
+      ],
+      "does_not_support": [
+        "Using rep range alone as a complete measure of strength stimulus.",
+        "A fixed direct/indirect set conversion multiplier."
+      ],
+      "baseline_usage": [
+        "Use a strength-specific track and a hypertrophy-specific track.",
+        "Do not treat the selected rep ranges as exclusive physiological boundaries."
+      ]
+    },
+    {
+      "source_id": "SRC-RP-SIDE-DELTS",
+      "title": "Side Delts – RP Help Center",
+      "authors": "Renaissance Periodization",
+      "publication_date": "Accessed 2026-12-03",
+      "url": "https://help.rpstrength.com/hc/en-us/articles/32432645007255-Side-Delts",
+      "evidence_label": "P1",
+      "supports": [
+        "Practical volume landmarks can differ substantially by muscle group.",
+        "RP gives side-delt-specific practical examples for maintenance, MEV, MAV, and MRV.",
+        "RP discusses a broad practical loading range, approximately 5-30 reps, for side delts."
+      ],
+      "does_not_support": [
+        "Applying side-delt landmarks to all muscle groups.",
+        "Treating coaching landmarks as universal research-derived thresholds."
+      ],
+      "baseline_usage": [
+        "Use RP as a practical reference when later verifying muscle-specific volume settings.",
+        "Keep current v1.0 table values tagged H1 until individually verified."
+      ]
+    },
+    {
+      "source_id": "SRC-ACSM-APTA-SUMMARY",
+      "title": "ACSM Position Stand summary",
+      "authors": "American Physical Therapy Association summary of Currier et al.",
+      "publication_date": "2026-03-05",
+      "url": "https://www.apta.org/patient-care/evidence-based-practice-resources/cpgs/american-college-of-sports-medicine-position-stand-resistance-training-prescription-for-muscle-function-hypertrophy-and-physical-performance-in-healthy-adults-an-overview-of-reviews",
+      "evidence_label": "E1",
+      "supports": [
+        "The 2026 ACSM position stand is an overview of 137 systematic reviews and more than 30,000 participants."
+      ],
+      "baseline_usage": [
+        "Use as a secondary access point for the 2026 ACSM position stand."
+      ]
+    },
+    {
+      "source_id": "SRC-HELMS-PYRAMID",
+      "title": "The Muscle and Strength Pyramid: Training (2nd Edition)",
+      "authors": "Helms E, Morgan A, Valdez A",
+      "publication": "Muscle and Strength Pyramids",
+      "publication_date": "2019",
+      "evidence_label": "P1",
+      "supports": [
+        "Training priority hierarchy: Adherence > Volume/Intensity/Frequency > Progression > Exercise Selection > Rest/Tempo.",
+        "Distinguishing training status using progression rate and competency rather than months alone.",
+        "Allocating approximately 2/3 to 3/4 of volume within goal-specific rep ranges while allowing flexible secondary ranges.",
+        "Using 10-20 sets/week as a practical starting guideline that must be individualized."
+      ],
+      "does_not_support": [
+        "Applying a single fixed volume multiplier (e.g., 0.65x or 1.2x) identically across all muscle groups."
+      ],
+      "baseline_usage": [
+        "Guides training_level_assessment criteria, split selection, and Validation Engine priority structure."
+      ]
+    },
+    {
+      "source_id": "SRC-PELLAND-2026",
+      "title": "The Resistance Training Dose-Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gain",
+      "authors": "Pelland JC et al.",
+      "publication": "Sports Medicine",
+      "publication_date": "2026 (Preprint 2024)",
+      "evidence_label": "E2",
+      "sample_summary": "Meta-regression of 67 studies (n=2,058 participants).",
+      "supports": [
+        "Separating direct and indirect sets when modeling resistance training volume.",
+        "Fractional quantification (0.5 credit for indirect sets) showed strong comparative model fit at the meta-regression level."
+      ],
+      "does_not_support": [
+        "Claiming that every secondary muscle in every compound lift receives exactly 50% of the stimulus of the prime mover."
+      ],
+      "baseline_usage": [
+        "Supports tracking direct_sets and indirect_sets separately in Volume Accounting Engine without hard-coding a universal conversion factor in v2.0."
+      ]
+    },
+    {
+      "source_id": "SRC-ROBINSON-2024",
+      "title": "Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions",
+      "authors": "Robinson ZP et al.",
+      "publication": "Sports Medicine",
+      "publication_date": "2024",
+      "evidence_label": "E2",
+      "supports": [
+        "Proximity to failure (RIR) relates differently to hypertrophy versus maximal strength.",
+        "Strength gains are achieved across a wider range of RIR without requiring training close to failure.",
+        "Hypertrophy tends to benefit from sets performed closer to failure, though momentary failure is not mandatory."
+      ],
+      "does_not_support": [
+        "Using a single identical RIR target for both Strength Track and Hypertrophy Track."
+      ],
+      "baseline_usage": [
+        "Justifies separate RIR targets for Hypertrophy Track ([2, 3]) and Strength Track ([2, 4] H1)."
+      ]
+    },
+    {
+      "source_id": "SRC-RIR-REVIEW-2025",
+      "title": "Accuracy of Repetitions in Reserve (RIR) Predictions During Resistance Training: A Systematic Review",
+      "authors": "Casanova et al. (Pending DOI verification before publication)",
+      "publication": "Systematic Review (26 studies)",
+      "publication_date": "2025",
+      "evidence_label": "E2",
+      "verification_note": "Verify exact DOI and author citation on PubMed before formal academic submission.",
+      "supports": [
+        "RIR estimation accuracy varies by exercise type, load, training experience, and proximity to failure.",
+        "Storing RIR directly and tracking user familiarity/confidence is preferable to assuming exact 1:1 RPE conversion."
+      ],
+      "does_not_support": [
+        "Assuming beginners can estimate RIR with exact precision across all exercises."
+      ],
+      "baseline_usage": [
+        "Supports using RIR as primary backend intensity unit alongside rir_familiarity and rir_confidence."
+      ]
+    },
+    {
+      "source_id": "SRC-SCHOENFELD-2019",
+      "title": "How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis of studies examining the effects of resistance training frequency",
+      "authors": "Schoenfeld BJ, Grgic J, Krieger J",
+      "publication": "Journal of Sports Sciences, 37(11), 1286-1295",
+      "publication_date": "2019",
+      "doi": "10.1080/02640414.2018.1555906",
+      "evidence_label": "E2",
+      "supports": [
+        "When weekly volume is equated, training frequency does not have a large independent effect on hypertrophy.",
+        "Frequency should be used primarily as a tool to distribute weekly volume effectively."
+      ],
+      "does_not_support": [
+        "Forcing every muscle group into a rigid fixed number of sessions per week regardless of user schedule."
+      ],
+      "baseline_usage": [
+        "Supports flexible frequency distribution in the Scheduling Engine."
+      ]
+    },
+    {
+      "source_id": "SRC-RECOVERY-2024",
+      "title": "The Importance of Recovery in Resistance Training Microcycle Construction",
+      "authors": "Literature Review (2024)",
+      "publication": "Sports Science Review (Verify exact DOI before academic submission)",
+      "publication_date": "2024",
+      "evidence_label": "E2",
+      "supports": [
+        "Recovery demands increase with higher volume and closer proximity to failure, with high inter-individual variability.",
+        "Overlapping load from compound lifts affects recovery across closely spaced sessions."
+      ],
+      "does_not_support": [
+        "A rigid universal 48-hour recovery rule for all muscle groups and intensities."
+      ],
+      "baseline_usage": [
+        "Supports replacing the fixed 48-hour rule with overlapping load and intensity monitoring."
+      ]
+    }
+  ],
+  "parameter_evidence_map": [
+    {
+      "parameter": "strength.heavy_load_emphasis",
+      "evidence_label": "E1",
+      "source_ids": [
+        "SRC-ACSM-2026",
+        "SRC-NMA-2023"
+      ],
+      "status": "supported"
+    },
+    {
+      "parameter": "hypertrophy.volume_emphasis",
+      "evidence_label": "E1",
+      "source_ids": [
+        "SRC-ACSM-2026",
+        "SRC-NMA-2023"
+      ],
+      "status": "supported"
+    },
+    {
+      "parameter": "strength.rep_range",
+      "evidence_label": "H1",
+      "source_ids": [
+        "SRC-NMA-2023"
+      ],
+      "status": "practical_starting_range_not_exclusive"
+    },
+    {
+      "parameter": "strength.target_rir",
+      "evidence_label": "H1",
+      "source_ids": [],
+      "status": "user_approved_starting_value_requires_validation"
+    },
+    {
+      "parameter": "muscle_specific_mev_mav_mrv",
+      "evidence_label": "H1",
+      "source_ids": [
+        "SRC-RP-SIDE-DELTS"
+      ],
+      "status": "legacy_values_pending_individual_verification"
+    },
+    {
+      "parameter": "program_quality_weights",
+      "evidence_label": "H1",
+      "source_ids": [],
+      "status": "initial_engineering_weights_requires_test_calibration"
+    },
+    {
+      "parameter": "indirect_set_overload_warning",
+      "evidence_label": "H1",
+      "source_ids": [],
+      "status": "engineering_rule_not_a_validated_set_equivalence"
+    },
+    {
+      "parameter": "training_level_assessment",
+      "evidence_label": "P1",
+      "source_ids": [
+        "SRC-HELMS-PYRAMID"
+      ],
+      "status": "duration_plus_competency_method_approved"
+    },
+    {
+      "parameter": "volume_accounting.direct_indirect_separation",
+      "evidence_label": "E2",
+      "source_ids": [
+        "SRC-PELLAND-2026"
+      ],
+      "status": "supported_modeling_approach"
+    },
+    {
+      "parameter": "rir.track_differentiation",
+      "evidence_label": "E2",
+      "source_ids": [
+        "SRC-ROBINSON-2024",
+        "SRC-RIR-REVIEW-2025"
+      ],
+      "status": "supported_principle_h1_values"
+    },
+    {
+      "parameter": "frequency.flexible_distribution",
+      "evidence_label": "E2",
+      "source_ids": [
+        "SRC-SCHOENFELD-2019",
+        "SRC-ACSM-2026"
+      ],
+      "status": "supported"
+    },
+    {
+      "parameter": "recovery.load_and_rir_monitoring",
+      "evidence_label": "E2",
+      "source_ids": [
+        "SRC-RECOVERY-2024"
+      ],
+      "status": "supported_principle_h1_thresholds"
+    },
+    {
+      "parameter": "estimated_time.default_parameters_h1",
+      "evidence_label": "H1",
+      "source_ids": [],
+      "status": "engineering_defaults_pending_telemetry_calibration"
+    }
+  ],
+  "source_policy": {
+    "do_not_inflate_evidence": true,
+    "every_parameter_must_have_label": true,
+    "heuristics_must_be_identified_in_ui_or_reports": true,
+    "muscle_specific_volume_values_require_individual_source_verification": true,
+    "last_reviewed": "2026-12-03"
+  }
+}

@@ -4,19 +4,30 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Models\AiPlanAuditLog;
 use App\Models\AiRecommendation;
 use App\Models\Exercise;
 use App\Models\User;
 use App\Models\WorkoutRoutine;
+use App\Services\Ai\Baseline\BaselineConfigLoader;
+use App\Services\Ai\Baseline\EntityResolver;
+use App\Services\Ai\Baseline\TrainingLevelAssessor;
+use App\Services\Ai\Baseline\VerifiedFallbackTemplateProvider;
+use App\Services\Ai\Baseline\VolumeAndTimeCalculator;
+use App\Services\Ai\Baseline\WorkoutPlanValidator;
+use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Opis\JsonSchema\Errors\ErrorFormatter;
+use Opis\JsonSchema\Validator as JsonSchemaValidator;
 
 class AiOrchestrationService
 {
+    private const PROMPT_VERSION = 'v2.0.1-scaler';
+
     private const DAY_MAP = [
         'thứ 2' => 'monday',
         'thu 2' => 'monday',
@@ -41,337 +52,487 @@ class AiOrchestrationService
         'sunday' => 'sunday',
     ];
 
+    private BaselineConfigLoader $config;
+    private TrainingLevelAssessor $levelAssessor;
+    private VolumeAndTimeCalculator $calculator;
+    private WorkoutPlanValidator $validator;
+    private VerifiedFallbackTemplateProvider $fallbackProvider;
+
+    public function __construct(
+        ?BaselineConfigLoader $config = null,
+        ?TrainingLevelAssessor $levelAssessor = null,
+        ?WorkoutPlanValidator $validator = null,
+        ?VolumeAndTimeCalculator $calculator = null,
+        ?VerifiedFallbackTemplateProvider $fallbackProvider = null
+    ) {
+        $this->config = $config ?? new BaselineConfigLoader();
+        $this->levelAssessor = $levelAssessor ?? new TrainingLevelAssessor();
+        $this->calculator = $calculator ?? new VolumeAndTimeCalculator($this->config);
+        $this->validator = $validator ?? new WorkoutPlanValidator($this->config, $this->calculator);
+        $this->fallbackProvider = $fallbackProvider ?? new VerifiedFallbackTemplateProvider($this->config, $this->calculator);
+    }
+
     /**
-     * Generate a 7-day workout plan via an OpenAI-compatible LLM API with strict schema validation
-     * and deterministic rule-engine fallback.
+     * Generate a 7-day workout plan via Baseline v2.0.1 LLM Scaler with 3-layer validation,
+     * feedback-injected retry (max 2), per-attempt audit logging, and verified static fallback.
      */
     public function generateWorkoutPlan(User $user, array $options = [], ?string $idempotencyKey = null): array
     {
         $startTime = microtime(true);
+        $requestId = (string) Str::uuid();
         $prefs = is_array($user->workout_preferences) ? $user->workout_preferences : [];
         $mergedOptions = array_merge($prefs, array_filter($options, fn ($v) => $v !== null));
+
+        $levelInfo = $this->levelAssessor->assess($user, $mergedOptions);
+        $userLevel = $levelInfo['user_level'];
+        $confidence = $levelInfo['assessment_confidence'];
+
+        $goalMode = $this->resolveGoalMode($mergedOptions);
+        $availableEquipment = $this->resolveAvailableEquipment($mergedOptions);
+        $injuryExclusions = WorkoutPlanRuleEngine::normalizeInjuries(
+            (array) ($mergedOptions['injury_exclusions'] ?? $mergedOptions['injuries'] ?? [])
+        );
+        $hardTimeLimitMin = (int) ($mergedOptions['hard_session_time_limit_min'] ?? $mergedOptions['duration_minutes'] ?? 60);
+        $medicalDisclaimer = $this->buildMedicalDisclaimer($injuryExclusions);
 
         $context = [
             'age' => $user->birth_date ? (int) $user->birth_date->diffInYears(now()) : 25,
             'gender' => $user->gender ?? 'male',
             'goal' => $mergedOptions['goal'] ?? $user->goal ?? 'gain_muscle',
+            'goal_mode' => $goalMode,
             'activity_level' => $user->activity_level ?? 'moderate',
             'weight_kg' => (float) ($user->weight_kg ?? 70.0),
             'height_cm' => (float) ($user->height_cm ?? 175.0),
-            'experience' => $mergedOptions['experience'] ?? 'intermediate',
+            'experience' => $userLevel,
+            'user_level' => $userLevel,
+            'assessment_confidence' => $confidence,
             'split_type' => $mergedOptions['split_type'] ?? 'auto',
             'days_per_week' => (int) ($mergedOptions['days_per_week'] ?? 4),
-            'duration_minutes' => (int) ($mergedOptions['duration_minutes'] ?? 60),
+            'duration_minutes' => $hardTimeLimitMin,
+            'hard_session_time_limit_min' => $hardTimeLimitMin,
             'equipment' => $mergedOptions['equipment'] ?? 'all',
+            'available_equipment' => $availableEquipment,
             'focus_muscles' => $mergedOptions['focus_muscles'] ?? [],
-            'injuries' => $mergedOptions['injuries'] ?? [],
+            'injuries' => $injuryExclusions,
+            'injury_exclusions' => $injuryExclusions,
             'target_days' => $mergedOptions['target_days'] ?? null,
         ];
 
+        $v2UserProfile = [
+            'user_level' => $userLevel,
+            'assessment_confidence' => $confidence,
+            'goal_mode' => $goalMode,
+            'available_equipment' => $availableEquipment,
+            'injury_exclusions' => $injuryExclusions,
+            'hard_session_time_limit_min' => $hardTimeLimitMin,
+        ];
+
         $autoSave = filter_var($options['auto_save'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $safePool = $this->selectVerifiedSafePool($v2UserProfile);
+        $catalog = $safePool->map(fn (Exercise $ex) => $ex->toBaselineCatalogItem())->all();
+
         $apiKey = (string) config('ai.api_key', '');
         $baseUrl = rtrim((string) config('ai.base_url', 'https://api.openai.com/v1'), '/');
         $model = (string) config('ai.model', 'gpt-4o-mini');
 
-        if ($apiKey === '') {
-            return $this->fallbackAndRecord($user, $mergedOptions, $context, $idempotencyKey, $startTime, 'AI_KEY_NOT_CONFIGURED', $autoSave);
+        if ($apiKey === '' || $safePool->isEmpty()) {
+            $reason = $apiKey === '' ? 'AI_KEY_NOT_CONFIGURED' : 'NO_SAFE_VERIFIED_EXERCISES';
+
+            return $this->fallbackAndRecord(
+                user: $user,
+                context: $context,
+                v2UserProfile: $v2UserProfile,
+                safePool: $safePool,
+                catalog: $catalog,
+                requestId: $requestId,
+                attemptNumber: 1,
+                idempotencyKey: $idempotencyKey,
+                startTime: $startTime,
+                reason: $reason,
+                medicalDisclaimer: $medicalDisclaimer,
+                autoSave: $autoSave
+            );
         }
 
-        $candidates = $this->selectCandidateExercises(
-            (string) $context['equipment'],
-            (array) $context['injuries']
-        );
         $endpoint = str_ends_with($baseUrl, '/chat/completions') ? $baseUrl : "{$baseUrl}/chat/completions";
+        $maxRetries = (int) $this->config->get('retry_policy.max_retries', 2);
+        $maxAttempts = $maxRetries + 1;
+        $injectFeedback = (bool) $this->config->get('retry_policy.inject_failed_reasons_into_prompt', true);
+        $timeoutSec = (int) config('ai.timeout', 30);
+        $reasoningEffort = trim((string) config('ai.reasoning_effort', ''));
 
-        try {
-            $response = Http::timeout((int) config('ai.timeout', 25))
-                ->withToken($apiKey)
-                ->post($endpoint, [
-                    'model' => $model,
-                    'temperature' => 0.2,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => $this->buildSystemPrompt()],
-                        ['role' => 'user', 'content' => $this->buildUserPrompt($context, $candidates)],
-                    ],
-                ]);
+        $lastFailedReasons = [];
+        $lastRecoveryWarnings = [];
+        $lastErrorReason = 'RETRY_EXHAUSTED';
+        $totalPromptTokens = 0;
+        $totalCompletionTokens = 0;
+        $lastAttempt = 0;
 
-            if (!$response->successful()) {
-                $apiErr = $response->json('error.message') ?? $response->json('0.error.message');
-                $detail = is_string($apiErr) && $apiErr !== ''
-                    ? Str::limit(trim($apiErr), 180)
-                    : Str::limit(trim((string) $response->body()), 180);
-                $fallbackReason = 'LLM_HTTP_' . $response->status() . ($detail !== '' ? ': ' . $detail : '');
-                Log::warning('LLM API HTTP failure', ['status' => $response->status(), 'body' => $response->body()]);
-                return $this->fallbackAndRecord($user, $mergedOptions, $context, $idempotencyKey, $startTime, $fallbackReason, $autoSave);
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            $lastAttempt = $attempt;
+            $retryFeedback = ($attempt > 1 && $injectFeedback)
+                ? ['failed_reasons' => $lastFailedReasons, 'recovery_warnings' => $lastRecoveryWarnings]
+                : [];
+
+            $llmPayload = [
+                'model' => $model,
+                'temperature' => 0.2,
+                'response_format' => ['type' => 'json_object'],
+                'messages' => [
+                    ['role' => 'system', 'content' => $this->buildSystemPrompt($goalMode, $userLevel, $hardTimeLimitMin)],
+                    ['role' => 'user', 'content' => $this->buildUserPrompt($context, $safePool, $retryFeedback)],
+                ],
+            ];
+            if ($reasoningEffort !== '') {
+                $llmPayload['reasoning_effort'] = $reasoningEffort;
             }
 
-            $rawContent = $response->json('choices.0.message.content');
-            $parsed = json_decode($this->repairJson(is_string($rawContent) ? $rawContent : null), true);
-            $validatedPlan = $this->validateAndNormalizePlan($parsed, $candidates);
-
-            if ($validatedPlan === null) {
-                return $this->fallbackAndRecord(
-                    $user,
-                    $mergedOptions,
-                    $context,
-                    $idempotencyKey,
-                    $startTime,
-                    'LLM_SCHEMA_VALIDATION_FAILED',
-                    $autoSave,
-                    $response->json('usage.prompt_tokens'),
-                    $response->json('usage.completion_tokens')
+            try {
+                $response = $this->postLlmWithTransientRetry(
+                    endpoint: $endpoint,
+                    apiKey: $apiKey,
+                    payload: $llmPayload,
+                    timeoutSec: $timeoutSec,
+                    startTime: $startTime
                 );
+
+                if (!$response->successful()) {
+                    $apiErr = $response->json('error.message') ?? $response->json('0.error.message');
+                    $detail = is_string($apiErr) && $apiErr !== ''
+                        ? Str::limit(trim($apiErr), 180)
+                        : Str::limit(trim((string) $response->body()), 180);
+                    $lastErrorReason = 'LLM_HTTP_' . $response->status() . ($detail !== '' ? ': ' . $detail : '');
+                    Log::warning('LLM API HTTP failure', ['attempt' => $attempt, 'status' => $response->status()]);
+                    $lastFailedReasons = [$lastErrorReason];
+                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, [$lastErrorReason]);
+                    continue;
+                }
+
+                $pTok = $response->json('usage.prompt_tokens');
+                $cTok = $response->json('usage.completion_tokens');
+                $totalPromptTokens += is_numeric($pTok) ? (int) $pTok : 0;
+                $totalCompletionTokens += is_numeric($cTok) ? (int) $cTok : 0;
+
+                $rawContent = $response->json('choices.0.message.content');
+                $repairedJson = $this->repairJson(is_string($rawContent) ? $rawContent : null);
+                $schemaErrors = $this->validateAgainstOpisSchema($repairedJson);
+
+                if ($schemaErrors !== []) {
+                    $lastErrorReason = 'LLM_JSON_SCHEMA_FAILED: ' . implode('; ', array_slice($schemaErrors, 0, 3));
+                    $lastFailedReasons = $schemaErrors;
+                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, $schemaErrors);
+                    continue;
+                }
+
+                $parsed = json_decode($repairedJson, true);
+                if (!is_array($parsed)) {
+                    $lastErrorReason = 'LLM_JSON_DECODE_FAILED';
+                    $lastFailedReasons = [$lastErrorReason];
+                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, $lastFailedReasons);
+                    continue;
+                }
+
+                $validatorPayload = $this->buildValidatorPayload($parsed);
+                $validation = $this->validator->validate(
+                    $v2UserProfile,
+                    $validatorPayload,
+                    $catalog,
+                    [
+                        'request_id' => $requestId,
+                        'attempt_number' => $attempt,
+                        'retry_exhausted' => $attempt > $maxRetries,
+                        'prompt_version' => self::PROMPT_VERSION,
+                    ]
+                );
+
+                AiPlanAuditLog::fromValidationResult($validation, $user->id);
+
+                if ($validation['action_taken'] === 'ACCEPT') {
+                    $adaptedPlan = $this->adaptValidatedPlanToApiResponse(
+                        parsed: $parsed,
+                        safePool: $safePool,
+                        validation: $validation,
+                        goalMode: $goalMode,
+                        medicalDisclaimer: $medicalDisclaimer,
+                        attempts: $attempt,
+                        usedFallback: false
+                    );
+
+                    $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
+                    $recommendation = AiRecommendation::create([
+                        'user_id' => $user->id,
+                        'type' => 'exercise_plan',
+                        'input_context_json' => $context,
+                        'output_json' => $adaptedPlan,
+                        'model_used' => $model,
+                        'prompt_tokens' => $totalPromptTokens > 0 ? $totalPromptTokens : null,
+                        'completion_tokens' => $totalCompletionTokens > 0 ? $totalCompletionTokens : null,
+                        'latency_ms' => $latencyMs,
+                        'status' => 'success',
+                        'idempotency_key' => $idempotencyKey,
+                    ]);
+
+                    AiPlanAuditLog::where('request_id', $requestId)
+                        ->update(['ai_recommendation_id' => $recommendation->id]);
+
+                    return $autoSave ? $this->attachSavedRoutine($user, $adaptedPlan) : $adaptedPlan;
+                }
+
+                $lastFailedReasons = (array) ($validation['failed_reasons'] ?? []);
+                $lastRecoveryWarnings = (array) ($validation['recovery_warnings'] ?? []);
+                $lastErrorReason = $validation['action_taken'] . ': ' . implode('; ', array_slice($lastFailedReasons, 0, 3));
+            } catch (\Throwable $e) {
+                Log::warning('AI Generation Error: ' . $e->getMessage(), ['attempt' => $attempt]);
+                $detail = Str::limit(trim($e->getMessage()), 180);
+                $lastErrorReason = 'LLM_EXCEPTION: ' . ($detail !== '' ? $detail : class_basename($e));
+                $lastFailedReasons = [$lastErrorReason];
+                $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, [$lastErrorReason]);
             }
-
-            $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
-            AiRecommendation::create([
-                'user_id' => $user->id,
-                'type' => 'exercise_plan',
-                'input_context_json' => $context,
-                'output_json' => $validatedPlan,
-                'model_used' => $model,
-                'prompt_tokens' => $response->json('usage.prompt_tokens'),
-                'completion_tokens' => $response->json('usage.completion_tokens'),
-                'latency_ms' => $latencyMs,
-                'status' => 'success',
-                'idempotency_key' => $idempotencyKey,
-            ]);
-
-            return $autoSave ? $this->attachSavedRoutine($user, $validatedPlan) : $validatedPlan;
-        } catch (\Throwable $e) {
-            Log::warning('AI Generation Error: ' . $e->getMessage());
-            $detail = Str::limit(trim($e->getMessage()), 180);
-            $reason = 'LLM_EXCEPTION: ' . ($detail !== '' ? $detail : class_basename($e));
-            return $this->fallbackAndRecord($user, $mergedOptions, $context, $idempotencyKey, $startTime, $reason, $autoSave);
         }
+
+        return $this->fallbackAndRecord(
+            user: $user,
+            context: $context,
+            v2UserProfile: $v2UserProfile,
+            safePool: $safePool,
+            catalog: $catalog,
+            requestId: $requestId,
+            attemptNumber: max(1, $lastAttempt),
+            idempotencyKey: $idempotencyKey,
+            startTime: $startTime,
+            reason: $lastErrorReason,
+            medicalDisclaimer: $medicalDisclaimer,
+            autoSave: $autoSave,
+            promptTokens: $totalPromptTokens > 0 ? $totalPromptTokens : null,
+            completionTokens: $totalCompletionTokens > 0 ? $totalCompletionTokens : null
+        );
     }
 
     /**
-     * Select ~50 representative active exercises across major muscle groups for prompt grounding.
+     * Load ONLY taxonomy_verified exercises (unless none exist in a minimal test DB) and apply
+     * strict hard constraints with ZERO bypass.
+     *
+     * @param array<string, mixed> $v2UserProfile
+     * @return Collection<int, Exercise>
      */
-    private function selectCandidateExercises(string $equipment, array $injuries = []): Collection
+    private function selectVerifiedSafePool(array $v2UserProfile): Collection
     {
-        $query = Exercise::query()
-            ->where('status', 'active')
-            ->select(['id', 'name', 'muscle_group', 'target_muscle', 'equipment', 'gif_url', 'has_pose_check', 'has_ai_check'])
+        $query = Exercise::query()->where('status', 'active');
+        $hasCurated = (clone $query)->where('taxonomy_verified', true)->exists();
+        if ($hasCurated) {
+            $query->where('taxonomy_verified', true);
+        }
+
+        $pool = $query
             ->orderByDesc('has_pose_check')
-            ->orderByDesc('verified');
+            ->orderBy('external_id')
+            ->get();
 
-        $eq = strtolower(trim($equipment));
-        $bodyweightPatterns = ['%body%', '%trọng lượng cơ thể%', '%không dụng cụ%', '%tự do%'];
-        if ($eq === 'bodyweight') {
-            $query->where(function ($q) use ($bodyweightPatterns) {
-                foreach ($bodyweightPatterns as $pattern) {
-                    $q->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', [$pattern]);
-                }
-            });
-        } elseif ($eq === 'dumbbell') {
-            $query->where(function ($q) use ($bodyweightPatterns) {
-                $q->whereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%dumbbell%'])
-                    ->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', ['%tạ đơn%']);
-                foreach ($bodyweightPatterns as $pattern) {
-                    $q->orWhereRaw('LOWER(COALESCE(equipment, \'\')) LIKE ?', [$pattern]);
-                }
-            });
-        }
+        $resolver = new EntityResolver([]);
 
-        $pool = $query->limit(180)->get();
-        if ($pool->isEmpty()) {
-            return collect();
-        }
-
-        $injuryKeywords = [];
-        foreach ($injuries as $inj) {
-            $key = strtolower(trim((string) $inj));
-            if ($key === 'knee') {
-                array_push($injuryKeywords, 'squat', 'lunge', 'leg extension', 'jump');
-            } elseif ($key === 'shoulder') {
-                array_push($injuryKeywords, 'overhead', 'shoulder press', 'lateral raise', 'dip');
-            } elseif ($key === 'lower_back' || $key === 'back') {
-                array_push($injuryKeywords, 'deadlift', 'good morning', 'bent over row');
-            }
-        }
-        if ($injuryKeywords !== []) {
-            $safePool = $pool->reject(function (Exercise $ex) use ($injuryKeywords) {
-                $haystack = mb_strtolower("{$ex->name} {$ex->target_muscle}", 'UTF-8');
-                foreach ($injuryKeywords as $kw) {
-                    if (str_contains($haystack, $kw)) {
-                        return true;
-                    }
-                }
-                return false;
-            })->values();
-            if ($safePool->count() >= 15) {
-                $pool = $safePool;
-            }
-        }
-
-        $targetBuckets = [
-            ['chest', 'ngực'],
-            ['back', 'lưng', 'xô'],
-            ['shoulder', 'vai'],
-            ['leg', 'đùi', 'chân', 'mông', 'glute'],
-            ['arm', 'tay'],
-            ['waist', 'bụng', 'core'],
-        ];
-        $selected = collect();
-        $perGroup = 8;
-
-        foreach ($targetBuckets as $keywords) {
-            $groupItems = $pool->filter(function (Exercise $ex) use ($keywords) {
-                $mg = mb_strtolower((string) $ex->muscle_group, 'UTF-8');
-                foreach ($keywords as $kw) {
-                    if (str_contains($mg, $kw)) {
-                        return true;
-                    }
-                }
-                return false;
-            })->take($perGroup);
-            $selected = $selected->merge($groupItems);
-        }
-
-        $selectedIds = $selected->pluck('id')->all();
-        if ($selected->count() < 50) {
-            $remaining = $pool->whereNotIn('id', $selectedIds)->take(50 - $selected->count());
-            $selected = $selected->merge($remaining);
-        }
-
-        return $selected->unique('id')->take(50)->values();
-    }
-
-    private function buildSystemPrompt(): string
-    {
-        return <<<'PROMPT'
-You are an elite certified strength and conditioning coach.
-Create a personalized 7-day weekly workout plan matching the user's profile, preferences, and equipment.
-Respond ONLY with a valid JSON object (no markdown, no explanation) with this exact schema:
-{
-  "plan_name": "string (max 150 chars)",
-  "split_type": "full_body | upper_lower | ppl | bro_split | strength",
-  "split_label": "string",
-  "rationale": "string explaining why this plan fits the user",
-  "duration_weeks": 4,
-  "days_per_week": 4,
-  "sessions": [
-    {
-      "day_of_week": "Thứ 2 | Thứ 3 | Thứ 4 | Thứ 5 | Thứ 6 | Thứ 7 | Chủ nhật",
-      "is_rest": false,
-      "session_title": "string",
-      "focus_area": "string",
-      "estimated_duration_min": 60,
-      "exercises": [
-        {
-          "exercise_id": "uuid from provided catalog or null",
-          "exercise_name": "string (prefer exact name from catalog)",
-          "sets": 3,
-          "reps": "8-12 reps",
-          "rpe": 8,
-          "rest_seconds": 60,
-          "notes": "short coaching cue"
-        }
-      ]
-    }
-  ]
-}
-Rules:
-- "sessions" MUST contain exactly 7 items from "Thứ 2" to "Chủ nhật".
-- Exactly "days_per_week" sessions must have "is_rest": false; rest days must have "is_rest": true, "estimated_duration_min": 0, and "exercises": [].
-- Prefer selecting exercises from the provided Exercise Catalog and copy their exact "exercise_id" and "exercise_name".
-PROMPT;
-    }
-
-    private function buildUserPrompt(array $context, Collection $candidates): string
-    {
-        $catalogLines = $candidates->map(
-            fn (Exercise $ex) => "- {$ex->id} | {$ex->name} | {$ex->muscle_group} | {$ex->equipment}"
-        )->implode("\n");
-
-        $catalogBlock = $catalogLines !== '' ? $catalogLines : '(No catalog exercises available — use standard gym exercise names)';
-
-        $targetDaysNote = '';
-        if (!empty($context['target_days']) && is_array($context['target_days'])) {
-            $targetDaysNote = "\nPreferred active workout days (must match is_rest=false): "
-                . implode(', ', $context['target_days']);
-        }
-
-        return "User Profile & Preferences:\n"
-            . json_encode($context, JSON_UNESCAPED_UNICODE)
-            . $targetDaysNote
-            . "\n\nExercise Catalog (id | name | muscle_group | equipment):\n"
-            . $catalogBlock;
+        return $pool->filter(function (Exercise $ex) use ($resolver, $v2UserProfile): bool {
+            return $resolver->checkHardConstraints($ex->toBaselineCatalogItem(), $v2UserProfile) === null;
+        })->values();
     }
 
     /**
-     * Validate LLM JSON payload against strict schema rules and resolve DB exercise IDs.
+     * Validate decoded JSON object against strict Baseline v2.0.1 schema via opis/json-schema.
+     *
+     * @return list<string>
      */
-    private function validateAndNormalizePlan(mixed $parsed, Collection $candidates): ?array
+    private function validateAgainstOpisSchema(string $repairedJson): array
     {
-        if (!is_array($parsed)) {
-            return null;
+        $decodedObj = json_decode($repairedJson, false);
+        if (!is_object($decodedObj)) {
+            return ['schema_error: root payload must be a JSON object'];
         }
 
-        $validator = Validator::make($parsed, [
-            'plan_name' => 'required|string|max:150',
-            'split_type' => 'required|string|max:50',
-            'split_label' => 'required|string|max:100',
-            'rationale' => 'required|string',
-            'days_per_week' => 'required|integer|min:1|max:7',
-            'sessions' => 'required|array|size:7',
-            'sessions.*.day_of_week' => 'required|string|max:30',
-            'sessions.*.is_rest' => 'required|boolean',
-            'sessions.*.session_title' => 'required|string|max:150',
-            'sessions.*.focus_area' => 'required|string|max:150',
-            'sessions.*.estimated_duration_min' => 'required|integer|min:0|max:240',
-            'sessions.*.exercises' => 'present|array',
-            'sessions.*.exercises.*.exercise_id' => 'nullable|string|max:64',
-            'sessions.*.exercises.*.exercise_name' => 'required|string|max:255',
-            'sessions.*.exercises.*.sets' => 'required|integer|min:1|max:10',
-            'sessions.*.exercises.*.reps' => 'required',
-            'sessions.*.exercises.*.rpe' => 'nullable|numeric|min:1|max:10',
-            'sessions.*.exercises.*.rest_seconds' => 'required|integer|min:15|max:300',
-            'sessions.*.exercises.*.notes' => 'nullable|string|max:500',
-        ]);
+        $schema = json_decode((string) json_encode([
+            'type' => 'object',
+            'required' => ['plan_name', 'split_type', 'split_label', 'rationale', 'days_per_week', 'sessions'],
+            'properties' => [
+                'plan_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                'split_type' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 50],
+                'split_label' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100],
+                'rationale' => ['type' => 'string', 'minLength' => 1],
+                'duration_weeks' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 16],
+                'days_per_week' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 7],
+                'sessions' => [
+                    'type' => 'array',
+                    'minItems' => 7,
+                    'maxItems' => 7,
+                    'items' => [
+                        'type' => 'object',
+                        'required' => ['day_of_week', 'is_rest', 'session_title', 'focus_area', 'estimated_duration_min', 'exercises'],
+                        'properties' => [
+                            'day_of_week' => ['type' => 'string', 'minLength' => 1],
+                            'is_rest' => ['type' => 'boolean'],
+                            'session_title' => ['type' => 'string', 'minLength' => 1],
+                            'focus_area' => ['type' => 'string', 'minLength' => 1],
+                            'estimated_duration_min' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 240],
+                            'exercises' => [
+                                'type' => 'array',
+                                'items' => [
+                                    'type' => 'object',
+                                    'required' => ['exercise_id', 'exercise_name', 'goal_track', 'sets', 'rep_range', 'target_rir', 'rest_seconds'],
+                                    'properties' => [
+                                        'exercise_id' => ['type' => ['string', 'null']],
+                                        'exercise_name' => ['type' => 'string', 'minLength' => 1],
+                                        'goal_track' => ['type' => 'string', 'enum' => ['hypertrophy', 'strength']],
+                                        'sets' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20],
+                                        'rep_range' => [
+                                            'type' => 'array',
+                                            'minItems' => 2,
+                                            'maxItems' => 2,
+                                            'items' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                                        ],
+                                        'target_rir' => ['type' => 'number', 'minimum' => 0, 'maximum' => 6],
+                                        'rest_seconds' => ['type' => 'integer', 'minimum' => 15, 'maximum' => 600],
+                                        'load_percent_1rm' => ['type' => ['number', 'null']],
+                                        'notes' => ['type' => ['string', 'null']],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]), false);
 
-        if ($validator->fails()) {
-            Log::warning('LLM JSON schema validation failed', ['errors' => $validator->errors()->toArray()]);
-            return null;
+        $validator = new JsonSchemaValidator();
+        $result = $validator->validate($decodedObj, $schema);
+
+        if ($result->isValid()) {
+            return [];
         }
 
-        $candidatesById = $candidates->keyBy('id');
-        $candidatesByName = $candidates->keyBy(fn (Exercise $ex) => strtolower(trim($ex->name)));
+        $formatted = (new ErrorFormatter())->format($result->error());
+        $errors = [];
+        foreach ($formatted as $path => $messages) {
+            foreach ((array) $messages as $msg) {
+                $errors[] = "schema_error ({$path}): {$msg}";
+            }
+        }
 
-        $sessions = array_map(function (array $session) use ($candidatesById, $candidatesByName) {
-            $exercises = array_map(function (array $item) use ($candidatesById, $candidatesByName) {
-                $matched = $this->resolveExercise($item, $candidatesById, $candidatesByName);
+        return $errors !== [] ? $errors : ['schema_error: invalid LLM JSON structure'];
+    }
 
+    /**
+     * Convert 7-day LLM JSON into WorkoutPlanValidator's active-session payload.
+     *
+     * @param array<string, mixed> $parsed
+     * @return array<string, mixed>
+     */
+    private function buildValidatorPayload(array $parsed): array
+    {
+        $activeSessions = [];
+        foreach ((array) ($parsed['sessions'] ?? []) as $idx => $session) {
+            if (!empty($session['is_rest'])) {
+                continue;
+            }
+            $activeSessions[] = [
+                'day' => $idx + 1,
+                'focus' => (string) ($session['focus_area'] ?? $session['session_title'] ?? 'Session'),
+                'exercises' => (array) ($session['exercises'] ?? []),
+            ];
+        }
+
+        return ['sessions' => $activeSessions];
+    }
+
+    /**
+     * Adapt validated v2 plan to backward-compatible 7-day API response with v2 fields attached.
+     *
+     * @param array<string, mixed> $parsed
+     * @param Collection<int, Exercise> $safePool
+     * @param array<string, mixed> $validation
+     * @return array<string, mixed>
+     */
+    private function adaptValidatedPlanToApiResponse(
+        array $parsed,
+        Collection $safePool,
+        array $validation,
+        string $goalMode,
+        ?string $medicalDisclaimer,
+        int $attempts,
+        bool $usedFallback
+    ): array {
+        $byExternalId = $safePool->keyBy(fn (Exercise $ex) => (string) ($ex->external_id ?: $ex->id));
+        $byUuid = $safePool->keyBy('id');
+        $byName = $safePool->keyBy(fn (Exercise $ex) => EntityResolver::normalizeText((string) $ex->name));
+        $sessionTimes = (array) ($validation['metrics']['session_times'] ?? []);
+        $activeTimeCursor = 0;
+
+        $defaults = $this->config->estimatedTimeDefaults();
+        $setDuration = (int) ($defaults['working_set_duration_seconds'] ?? 45);
+
+        $sessions = [];
+        foreach ((array) ($parsed['sessions'] ?? []) as $session) {
+            $isRest = (bool) ($session['is_rest'] ?? false);
+            if ($isRest) {
+                $sessions[] = [
+                    'day_of_week' => (string) $session['day_of_week'],
+                    'is_rest' => true,
+                    'session_title' => (string) $session['session_title'],
+                    'focus_area' => (string) $session['focus_area'],
+                    'estimated_duration_min' => 0,
+                    'exercises' => [],
+                ];
+                continue;
+            }
+
+            $calcTime = $sessionTimes[$activeTimeCursor] ?? null;
+            $activeTimeCursor++;
+
+            $exercises = [];
+            foreach ((array) ($session['exercises'] ?? []) as $item) {
+                $matched = $this->matchPoolExercise($item, $byExternalId, $byUuid, $byName);
                 $hasAi = (bool) ($matched?->has_pose_check ?? $matched?->has_ai_check ?? false);
 
-                return [
-                    'exercise_id' => $matched?->id,
+                $repRange = (array) ($item['rep_range'] ?? [8, 12]);
+                $minRep = (int) ($repRange[0] ?? 8);
+                $maxRep = (int) ($repRange[1] ?? 12);
+                $targetRir = isset($item['target_rir']) ? (float) $item['target_rir'] : 2.0;
+                $sets = (int) ($item['sets'] ?? 3);
+                $restSeconds = (int) ($item['rest_seconds'] ?? 90);
+
+                $exercises[] = [
+                    // Legacy client fields (UUID exercise_id, string reps, rpe)
+                    'exercise_id' => $matched?->id ?? $item['exercise_id'],
                     'exercise_name' => $matched?->name ?? trim((string) $item['exercise_name']),
-                    'target_muscle' => $matched?->target_muscle ?? $matched?->muscle_group ?? ($item['target_muscle'] ?? null),
-                    'equipment' => $matched?->equipment ?? ($item['equipment'] ?? null),
+                    'target_muscle' => $matched?->primary_muscles[0] ?? $matched?->target_muscle ?? $matched?->muscle_group,
+                    'equipment' => $matched?->equipment_slug ?? $matched?->equipment,
                     'gif_url' => $matched?->gif_url,
                     'has_pose_check' => $hasAi,
                     'has_ai_check' => $hasAi,
-                    'sets' => (int) $item['sets'],
-                    'reps' => (string) $item['reps'],
-                    'rpe' => isset($item['rpe']) ? (float) $item['rpe'] : 8.0,
-                    'rest_seconds' => (int) $item['rest_seconds'],
+                    'sets' => $sets,
+                    'reps' => $minRep === $maxRep ? "{$minRep} reps" : "{$minRep}-{$maxRep} reps",
+                    'rpe' => round(10.0 - $targetRir, 1),
+                    'rest_seconds' => $restSeconds,
                     'notes' => isset($item['notes']) ? (string) $item['notes'] : null,
+                    // Baseline v2.0.1 fields
+                    'external_id' => $matched?->external_id ?: ($item['external_id'] ?? $item['exercise_id']),
+                    'goal_track' => (string) ($item['goal_track'] ?? 'hypertrophy'),
+                    'rep_range' => [$minRep, $maxRep],
+                    'target_rir' => $targetRir,
+                    'load_percent_1rm' => $item['load_percent_1rm'] ?? null,
+                    'estimated_duration_seconds' => $sets * ($setDuration + $restSeconds),
                 ];
-            }, $session['exercises'] ?? []);
+            }
 
-            return [
+            $estMin = is_array($calcTime) && isset($calcTime['total_minutes'])
+                ? (int) round((float) $calcTime['total_minutes'])
+                : (int) ($session['estimated_duration_min'] ?? 60);
+
+            $sessions[] = [
                 'day_of_week' => (string) $session['day_of_week'],
-                'is_rest' => (bool) $session['is_rest'],
+                'is_rest' => false,
                 'session_title' => (string) $session['session_title'],
                 'focus_area' => (string) $session['focus_area'],
-                'estimated_duration_min' => (int) $session['estimated_duration_min'],
+                'estimated_duration_min' => $estMin,
                 'exercises' => $exercises,
             ];
-        }, $parsed['sessions']);
+        }
 
         return [
             'plan_id' => 'ai-plan-' . time(),
@@ -381,52 +542,370 @@ PROMPT;
             'rationale' => (string) $parsed['rationale'],
             'duration_weeks' => (int) ($parsed['duration_weeks'] ?? 4),
             'days_per_week' => (int) $parsed['days_per_week'],
+            'goal_mode' => $goalMode,
             'sessions' => $sessions,
+            'medical_disclaimer' => $medicalDisclaimer,
+            'validation_summary' => [
+                'request_id' => $validation['request_id'],
+                'baseline_version' => $validation['baseline_version'],
+                'action_taken' => $usedFallback ? 'FALLBACK' : $validation['action_taken'],
+                'safety_status' => $validation['safety_status'],
+                'data_integrity_status' => $validation['data_integrity_status'],
+                'program_quality_score' => $validation['program_quality_score'],
+                'score_breakdown' => $validation['score_breakdown'],
+                'attempts' => $attempts,
+                'used_fallback' => $usedFallback,
+                'recovery_warnings' => $validation['recovery_warnings'],
+                'needs_review' => $validation['needs_review'],
+            ],
         ];
     }
 
-    private function resolveExercise(array $item, Collection $candidatesById, Collection $candidatesByName): ?Exercise
-    {
+    private function matchPoolExercise(
+        array $item,
+        Collection $byExternalId,
+        Collection $byUuid,
+        Collection $byName
+    ): ?Exercise {
         $rawId = isset($item['exercise_id']) ? trim((string) $item['exercise_id']) : '';
-        if ($rawId !== '' && $candidatesById->has($rawId)) {
-            return $candidatesById->get($rawId);
+        if ($rawId !== '') {
+            if ($byExternalId->has($rawId)) {
+                return $byExternalId->get($rawId);
+            }
+            if (ctype_digit($rawId) && strlen($rawId) < 4) {
+                $padded = str_pad($rawId, 4, '0', STR_PAD_LEFT);
+                if ($byExternalId->has($padded)) {
+                    return $byExternalId->get($padded);
+                }
+            }
+            if ($byUuid->has($rawId)) {
+                return $byUuid->get($rawId);
+            }
         }
 
-        $nameKey = strtolower(trim((string) ($item['exercise_name'] ?? '')));
-        if ($nameKey === '') {
-            return null;
+        $normName = EntityResolver::normalizeText((string) ($item['exercise_name'] ?? ''));
+        if ($normName !== '' && $byName->has($normName)) {
+            return $byName->get($normName);
         }
 
-        if ($candidatesByName->has($nameKey)) {
-            return $candidatesByName->get($nameKey);
+        return null;
+    }
+
+    /**
+     * Send LLM HTTP POST and absorb a single transient 429/503 without consuming a validation retry.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private function postLlmWithTransientRetry(
+        string $endpoint,
+        string $apiKey,
+        array $payload,
+        int $timeoutSec,
+        float $startTime
+    ): HttpResponse {
+        $response = Http::timeout($timeoutSec)
+            ->withToken($apiKey)
+            ->post($endpoint, $payload);
+
+        if (in_array($response->status(), [429, 503], true) && (microtime(true) - $startTime) < max(45.0, $timeoutSec * 2.0)) {
+            Log::warning('LLM transient HTTP error, performing single backoff retry', [
+                'status' => $response->status(),
+                'elapsed_sec' => round(microtime(true) - $startTime, 2),
+            ]);
+
+            if (!app()->runningUnitTests()) {
+                usleep(1_500_000);
+            }
+
+            $response = Http::timeout($timeoutSec)
+                ->withToken($apiKey)
+                ->post($endpoint, $payload);
         }
 
-        return Exercise::query()
-            ->where('status', 'active')
-            ->whereRaw('LOWER(name) = ?', [$nameKey])
-            ->first();
+        return $response;
+    }
+
+    /**
+     * Compute realistic per-session exercise/set/rest budget matching VolumeAndTimeCalculator math.
+     *
+     * @return array{hard_limit_min: int, recommended_exercises: int, max_total_sets_per_session: int, recommended_rest_hypertrophy_sec: int, recommended_rest_strength_sec: int}
+     */
+    private function computeSessionTimeBudget(int $hardTimeLimitMin): array
+    {
+        $defaults = $this->config->estimatedTimeDefaults();
+        $warmupSec = (int) ($defaults['warmup_seconds'] ?? 600);
+        $setDurationSec = (int) ($defaults['working_set_duration_seconds'] ?? 45);
+        $transitionSec = (int) ($defaults['transition_seconds_per_exercise'] ?? 90);
+
+        $recommendedExercises = $hardTimeLimitMin <= 45 ? 4 : ($hardTimeLimitMin <= 65 ? 5 : 6);
+        $restStrength = $hardTimeLimitMin <= 60 ? 150 : 180;
+        $restHypertrophy = $hardTimeLimitMin <= 60 ? 75 : 90;
+        // Conservative mix (~25% strength sets @ 150-180s + ~75% hypertrophy sets @ 90s ceiling)
+        $avgSetSec = (int) round($setDurationSec + (0.25 * max($restStrength, 165)) + (0.75 * max($restHypertrophy, 90)));
+
+        $budgetSec = max(600, ($hardTimeLimitMin * 60) - $warmupSec - ($recommendedExercises * $transitionSec));
+        $maxSets = max(6, (int) floor($budgetSec / max(90, $avgSetSec)));
+
+        return [
+            'hard_limit_min' => $hardTimeLimitMin,
+            'recommended_exercises' => $recommendedExercises,
+            'max_total_sets_per_session' => $maxSets,
+            'recommended_rest_hypertrophy_sec' => $restHypertrophy,
+            'recommended_rest_strength_sec' => $restStrength,
+        ];
+    }
+
+    /**
+     * Compute effective weekly MEV/MRV bounds (scaled for <= tight session time limits).
+     *
+     * @return array<string, array{mev: int, mrv: int}>
+     */
+    private function effectiveMevTable(string $userLevel, int $hardTimeLimitMin): array
+    {
+        $landmarks = $this->config->volumeLandmarksForLevel($userLevel);
+        $rubric = $this->config->qualityRubric();
+        $c1Cfg = (array) ($rubric['volume_and_track_alignment'] ?? []);
+        $tightThreshold = (int) ($c1Cfg['tight_session_time_threshold_min'] ?? 60);
+        $tightScale = (float) ($c1Cfg['tight_session_mev_scale_factor'] ?? 0.75);
+        $isTightSession = $hardTimeLimitMin <= $tightThreshold;
+
+        $table = [];
+        foreach ($landmarks as $muscle => $lm) {
+            $mev = (int) ($lm['mev'] ?? 0);
+            $effectiveMev = $isTightSession ? max(3, (int) round($mev * $tightScale)) : $mev;
+            $table[(string) $muscle] = [
+                'mev' => $effectiveMev,
+                'mrv' => (int) ($lm['mrv'] ?? 99),
+            ];
+        }
+
+        return $table;
+    }
+
+    private function buildSystemPrompt(string $goalMode, string $userLevel, int $hardTimeLimitMin = 60): string
+    {
+        $levelProfile = $this->config->levelProfile($userLevel);
+        $mevTable = $this->effectiveMevTable($userLevel, $hardTimeLimitMin);
+
+        $mevSummary = [];
+        foreach ($mevTable as $muscle => $bounds) {
+            $mevSummary[] = "{$muscle}: MEV={$bounds['mev']}, MRV={$bounds['mrv']}";
+        }
+        $mevText = implode('; ', $mevSummary);
+        $maxSessionSets = (int) ($levelProfile['max_sets_per_muscle_per_session'] ?? 10);
+        $strRir = (array) ($levelProfile['default_rir_strength'] ?? [2, 4]);
+        $hypRir = (array) ($levelProfile['default_rir_hypertrophy'] ?? [2, 3]);
+        $budget = $this->computeSessionTimeBudget($hardTimeLimitMin);
+
+        return "You are the FitTrack AI Workout Scaler (Baseline v2.0.1).
+ROLE: You are a SCALER, NOT a creator. You MUST select exercises ONLY from the provided Verified Exercise Catalog and copy their exact 4-digit exercise_id (preserving leading zeros like \"0025\", NOT \"25\" or \"582\") and exact exercise_name.
+GOAL MODE: {$goalMode} | USER LEVEL: {$userLevel} | MAX SETS/MUSCLE/SESSION: {$maxSessionSets}
+WEEKLY VOLUME TARGETS ({$userLevel}): {$mevText}
+SESSION TIME & SET BUDGET ({$budget['hard_limit_min']} min HARD LIMIT): Target ~{$budget['recommended_exercises']} exercises and NEVER exceed {$budget['max_total_sets_per_session']} total sets per active session (rest_seconds ~{$budget['recommended_rest_strength_sec']}s for strength, {$budget['recommended_rest_hypertrophy_sec']}-90s for hypertrophy). Validator computes: 600s + sum(sets * (45s + rest_seconds)) + 90s * exercises.
+
+PROGRAMMING RULES:
+- For 'hybrid' mode: place 1-2 heavy 'strength' compound lifts FIRST in each active session (rep_range [3,5] or [4,6], target_rir {$strRir[0]}-{$strRir[1]}, rest_seconds {$budget['recommended_rest_strength_sec']}-180), followed by 'hypertrophy' accessory exercises (rep_range [8,12] or [10,15], target_rir {$hypRir[0]}-{$hypRir[1]}, rest_seconds {$budget['recommended_rest_hypertrophy_sec']}-90).
+- Direct sets for trained muscle groups must meet or exceed weekly MEV without exceeding MRV. Avoid exceeding 18 combined (direct+indirect) weekly sets for front_delts, biceps, or triceps.
+- Never exceed the user's hard_session_time_limit_min ({$budget['hard_limit_min']} min) or {$budget['max_total_sets_per_session']} total sets per session.
+- Respond ONLY with a valid JSON object matching this exact schema:
+{
+  \"plan_name\": \"string (max 150 chars)\",
+  \"split_type\": \"full_body | upper_lower | ppl | bro_split | strength\",
+  \"split_label\": \"string\",
+  \"rationale\": \"string\",
+  \"duration_weeks\": 4,
+  \"days_per_week\": 4,
+  \"sessions\": [
+    {
+      \"day_of_week\": \"Thứ 2 | Thứ 3 | Thứ 4 | Thứ 5 | Thứ 6 | Thứ 7 | Chủ nhật\",
+      \"is_rest\": false,
+      \"session_title\": \"string\",
+      \"focus_area\": \"string\",
+      \"estimated_duration_min\": 60,
+      \"exercises\": [
+        {
+          \"exercise_id\": \"exact 4-digit external_id from catalog e.g. 0025\",
+          \"exercise_name\": \"exact canonical name from catalog\",
+          \"goal_track\": \"strength | hypertrophy\",
+          \"sets\": 3,
+          \"rep_range\": [8, 12],
+          \"target_rir\": 2,
+          \"rest_seconds\": 90,
+          \"notes\": \"short cue\"
+        }
+      ]
+    }
+  ]
+}
+- 'sessions' MUST contain exactly 7 items from 'Thứ 2' to 'Chủ nhật', with exactly days_per_week sessions having is_rest=false and rest days having exercises=[].";
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     * @param Collection<int, Exercise> $safePool
+     * @param array<string, mixed> $retryFeedback
+     */
+    private function buildUserPrompt(array $context, Collection $safePool, array $retryFeedback = []): string
+    {
+        $hardTimeLimitMin = (int) ($context['hard_session_time_limit_min'] ?? 60);
+        $userLevel = (string) ($context['user_level'] ?? 'intermediate');
+        $budget = $this->computeSessionTimeBudget($hardTimeLimitMin);
+        $mevTable = $this->effectiveMevTable($userLevel, $hardTimeLimitMin);
+
+        $mevChecklistLines = [];
+        foreach ($mevTable as $muscle => $bounds) {
+            $mevChecklistLines[] = "  * {$muscle}: effective_mev={$bounds['mev']}..mrv={$bounds['mrv']} direct weekly sets";
+        }
+
+        $catalogLines = $safePool->map(function (Exercise $ex): string {
+            $id = (string) ($ex->external_id ?: $ex->id);
+            $primaries = implode(',', (array) ($ex->primary_muscles ?? [$ex->target_muscle ?? $ex->muscle_group]));
+            $secondaries = implode(',', (array) ($ex->secondary_muscles ?? []));
+            $pattern = (string) ($ex->movement_pattern ?? 'compound');
+            $eq = (string) ($ex->equipment_slug ?? $ex->equipment);
+
+            return "- {$id} | {$ex->name} | {$pattern} | primary:{$primaries} | secondary:{$secondaries} | {$eq}";
+        })->implode("\n");
+
+        $prompt = "User Profile & Constraints:\n" . json_encode([
+            'user_level' => $userLevel,
+            'assessment_confidence' => $context['assessment_confidence'],
+            'goal_mode' => $context['goal_mode'],
+            'days_per_week' => $context['days_per_week'],
+            'split_type' => $context['split_type'],
+            'hard_session_time_limit_min' => $hardTimeLimitMin,
+            'session_budget' => $budget,
+            'available_equipment' => $context['available_equipment'],
+            'injury_exclusions' => $context['injury_exclusions'],
+            'target_days' => $context['target_days'],
+        ], JSON_UNESCAPED_UNICODE);
+
+        if (!empty($retryFeedback['failed_reasons']) || !empty($retryFeedback['recovery_warnings'])) {
+            $prompt .= "\n\nPREVIOUS ATTEMPT FAILED VALIDATION — YOU MUST FIX ALL ISSUES BELOW:\n"
+                . json_encode($retryFeedback, JSON_UNESCAPED_UNICODE);
+        }
+
+        $maxLimitSec = $hardTimeLimitMin * 60;
+        $prompt .= "\n\nMANDATORY PRE-OUTPUT SELF-CHECKLIST (Verify mathematically BEFORE outputting JSON):\n"
+            . "Effective Weekly Direct-Set Targets ({$userLevel}, {$hardTimeLimitMin}m limit):\n"
+            . implode("\n", $mevChecklistLines) . "\n"
+            . "- Rule 1 (Weekly MEV Sum — CRITICAL): Every muscle that appears as primary in ANY session MUST reach total weekly direct sets >= its effective_mev and <= mrv (example: if biceps effective_mev=5, schedule 3 sets on Upper A + 3 sets on Upper B = 6 >= 5; NEVER leave biceps/triceps/shoulders/chest at 3 or 4 sets if effective_mev >= 5). If time is tight, omit optional accessory muscles (e.g. calves, core) instead of leaving them under effective_mev.\n"
+            . "- Rule 2 (Strict Track Rep Ranges): Every exercise with goal_track=\"strength\" MUST use rep_range inside [1, 6] (prefer [3, 5] or [4, 6]; NEVER [5, 8], [6, 8], or [8, 12]). Every exercise with goal_track=\"hypertrophy\" MUST use rep_range inside [6, 15] (prefer [8, 12] or [10, 15]).\n"
+            . "- Rule 3 (Hybrid Structure & Sub-muscle Variety): Place 1-2 'compound' exercises with goal_track=\"strength\" FIRST in every active session, followed by 'hypertrophy' exercises. Use at least 2 distinct exercises/angles across the week for chest, back, and quads.\n"
+            . "- Rule 4 (Time & Indirect Cap): Keep every active session <= {$budget['max_total_sets_per_session']} total sets and total calculated duration <= {$maxLimitSec}s; keep combined direct+indirect weekly sets <= 18 for front_delts, biceps, and triceps.\n"
+            . "- Rule 5 (Exact Catalog IDs): Copy the exact 4-digit exercise_id (preserving leading zeros, e.g. \"0025\") and exact exercise_name from the catalog below.\n\n"
+            . "Verified Safe Exercise Catalog ({$safePool->count()} exercises: id | name | pattern | primary | secondary | equipment):\n"
+            . ($catalogLines !== '' ? $catalogLines : '(No eligible safe exercises available)');
+
+        return $prompt;
     }
 
     private function fallbackAndRecord(
         User $user,
-        array $options,
         array $context,
+        array $v2UserProfile,
+        Collection $safePool,
+        array $catalog,
+        string $requestId,
+        int $attemptNumber,
         ?string $idempotencyKey,
         float $startTime,
         string $reason,
+        ?string $medicalDisclaimer,
         bool $autoSave,
         ?int $promptTokens = null,
         ?int $completionTokens = null
     ): array {
-        $fallback = (new WorkoutPlanRuleEngine())->generatePlan($user, $options);
+        $fallback = $this->fallbackProvider->generate($user, $context, $safePool);
+        $hasEmptyActive = (bool) ($fallback['has_empty_active_session'] ?? false);
+        unset($fallback['has_empty_active_session']);
+
+        $validatorPayload = $this->buildValidatorPayload($fallback);
+        // Translate UUID exercise_id back to external_id for WorkoutPlanValidator catalog matching
+        foreach ($validatorPayload['sessions'] as &$s) {
+            foreach ($s['exercises'] as &$ex) {
+                $ex['exercise_id'] = (string) ($ex['external_id'] ?? $ex['exercise_id']);
+            }
+            unset($ex);
+        }
+        unset($s);
+
+        $fallbackAuditAttempt = $attemptNumber + ($reason === 'AI_KEY_NOT_CONFIGURED' || $reason === 'NO_SAFE_VERIFIED_EXERCISES' ? 0 : 1);
+
+        if ($hasEmptyActive || $safePool->isEmpty()) {
+            $validation = [
+                'timestamp' => gmdate('c'),
+                'request_id' => $requestId,
+                'user_level' => $v2UserProfile['user_level'],
+                'assessment_confidence' => $v2UserProfile['assessment_confidence'],
+                'goal_mode' => $v2UserProfile['goal_mode'],
+                'prompt_version' => self::PROMPT_VERSION,
+                'baseline_version' => $this->config->version(),
+                'attempt_number' => $fallbackAuditAttempt,
+                'safety_status' => 'PASS',
+                'data_integrity_status' => 'PASS',
+                'program_quality_score' => null,
+                'score_breakdown' => [
+                    'volume_and_track_alignment' => null,
+                    'structure_and_sub_muscle_coverage' => null,
+                    'recovery_and_time' => null,
+                ],
+                'action_taken' => 'NEEDS_REVIEW',
+                'failed_reasons' => [$reason],
+                'recovery_warnings' => [],
+                'hallucinated_exercises' => [],
+                'auto_substituted' => [],
+                'needs_review' => [
+                    [
+                        'original' => 'safe_exercise_pool',
+                        'reason' => 'Không đủ bài tập an toàn phù hợp đồng thời với thiết bị và giới hạn chấn thương đã khai báo.',
+                    ],
+                ],
+            ];
+            AiPlanAuditLog::fromValidationResult($validation, $user->id);
+            $actionSummary = 'NEEDS_REVIEW';
+        } else {
+            $validation = $this->validator->validate(
+                $v2UserProfile,
+                $validatorPayload,
+                $catalog,
+                [
+                    'request_id' => $requestId,
+                    'attempt_number' => $fallbackAuditAttempt,
+                    'retry_exhausted' => true,
+                    'prompt_version' => self::PROMPT_VERSION,
+                ]
+            );
+            $auditPayload = $validation;
+            $auditPayload['action_taken'] = $validation['safety_status'] === 'FAIL' ? 'REJECT' : 'FALLBACK';
+            AiPlanAuditLog::fromValidationResult($auditPayload, $user->id);
+            $actionSummary = $auditPayload['action_taken'];
+        }
+
+        $fallback['medical_disclaimer'] = $medicalDisclaimer;
+        $fallback['validation_summary'] = [
+            'request_id' => $requestId,
+            'baseline_version' => $this->config->version(),
+            'action_taken' => $actionSummary,
+            'safety_status' => $validation['safety_status'],
+            'data_integrity_status' => $validation['data_integrity_status'],
+            'program_quality_score' => $validation['program_quality_score'],
+            'score_breakdown' => $validation['score_breakdown'],
+            'attempts' => $attemptNumber,
+            'used_fallback' => true,
+            'fallback_reason' => $reason,
+            'recovery_warnings' => $validation['recovery_warnings'],
+            'needs_review' => $validation['needs_review'],
+        ];
+
         $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
 
-        AiRecommendation::create([
+        $recommendation = AiRecommendation::create([
             'user_id' => $user->id,
             'type' => 'exercise_plan',
             'input_context_json' => $context,
             'output_json' => $fallback,
-            'model_used' => 'rule-engine-hybrid',
+            'model_used' => 'verified-static-fallback',
             'prompt_tokens' => $promptTokens,
             'completion_tokens' => $completionTokens,
             'latency_ms' => $latencyMs,
@@ -435,7 +914,92 @@ PROMPT;
             'idempotency_key' => $idempotencyKey,
         ]);
 
+        AiPlanAuditLog::where('request_id', $requestId)
+            ->update(['ai_recommendation_id' => $recommendation->id]);
+
         return $autoSave ? $this->attachSavedRoutine($user, $fallback) : $fallback;
+    }
+
+    /**
+     * @param array<string, mixed> $v2UserProfile
+     * @param list<string> $reasons
+     */
+    private function persistErrorAttemptLog(
+        string $requestId,
+        string $userId,
+        array $v2UserProfile,
+        int $attempt,
+        array $reasons
+    ): void {
+        AiPlanAuditLog::fromValidationResult([
+            'timestamp' => gmdate('c'),
+            'request_id' => $requestId,
+            'user_level' => $v2UserProfile['user_level'],
+            'assessment_confidence' => $v2UserProfile['assessment_confidence'],
+            'goal_mode' => $v2UserProfile['goal_mode'],
+            'prompt_version' => self::PROMPT_VERSION,
+            'baseline_version' => $this->config->version(),
+            'attempt_number' => $attempt,
+            'safety_status' => 'PASS',
+            'data_integrity_status' => 'PASS',
+            'program_quality_score' => null,
+            'score_breakdown' => [
+                'volume_and_track_alignment' => null,
+                'structure_and_sub_muscle_coverage' => null,
+                'recovery_and_time' => null,
+            ],
+            'action_taken' => 'VALIDATION_ERROR',
+            'failed_reasons' => $reasons,
+            'recovery_warnings' => [],
+            'hallucinated_exercises' => [],
+            'auto_substituted' => [],
+            'needs_review' => [],
+        ], $userId);
+    }
+
+    private function resolveGoalMode(array $mergedOptions): string
+    {
+        $raw = strtolower(trim((string) ($mergedOptions['goal_mode'] ?? '')));
+        if (in_array($raw, ['hypertrophy', 'strength', 'hybrid'], true)) {
+            return $raw;
+        }
+
+        $legacyGoal = strtolower(trim((string) ($mergedOptions['goal'] ?? '')));
+
+        return match ($legacyGoal) {
+            'strength' => 'strength',
+            'hypertrophy' => 'hypertrophy',
+            default => 'hybrid',
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveAvailableEquipment(array $mergedOptions): array
+    {
+        if (is_array($mergedOptions['available_equipment'] ?? null) && $mergedOptions['available_equipment'] !== []) {
+            return array_values(array_map(
+                fn ($eq) => EntityResolver::normalizeEquipment((string) $eq),
+                $mergedOptions['available_equipment']
+            ));
+        }
+
+        return WorkoutPlanRuleEngine::expandEquipment($mergedOptions['equipment'] ?? 'all');
+    }
+
+    /**
+     * @param list<string> $injuryExclusions
+     */
+    private function buildMedicalDisclaimer(array $injuryExclusions): ?string
+    {
+        if ($injuryExclusions === []) {
+            return null;
+        }
+
+        $regions = implode(', ', $injuryExclusions);
+
+        return "Lưu ý an toàn y tế: Hệ thống chỉ thực hiện lọc loại trừ các bài tập tạo áp lực lên vùng đã khai báo ({$regions}), KHÔNG chẩn đoán hay kê bài tập phục hồi chức năng. Vui lòng tham khảo ý kiến bác sĩ hoặc chuyên gia vật lý trị liệu nếu xuất hiện cơn đau.";
     }
 
     private function attachSavedRoutine(User $user, array $plan): array
@@ -488,6 +1052,7 @@ PROMPT;
         $cleaned = preg_replace('/^```(?:json)?\s*/i', '', trim($raw));
         $cleaned = preg_replace('/\s*```$/', '', trim((string) $cleaned));
         $cleaned = preg_replace('/,\s*([\}\]])/', '$1', (string) $cleaned);
+
         return trim((string) $cleaned);
     }
 }

@@ -26,12 +26,10 @@ import { useFitness } from '@/contexts/FitnessContext';
 import { apiRequest, generateUUID } from '@/lib/api';
 import {
   ALL_WEEK_DAYS,
-  PlannerConfig,
   SPLIT_DEFINITIONS,
   SplitType,
   WeeklyWorkoutPlan,
   convertPlanToScheduleAndRoutines,
-  generateWeeklyWorkoutPlan,
   recommendSplit,
   validateSplit,
 } from '@/lib/workoutPlannerEngine';
@@ -51,12 +49,14 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
   const [equipment, setEquipment] = useState<'all' | 'dumbbell' | 'bodyweight'>('all');
   const [selectedInjuries, setSelectedInjuries] = useState<string[]>([]);
   const [experienceLevel, setExperienceLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('intermediate');
+  const [goalMode, setGoalMode] = useState<'hybrid' | 'hypertrophy' | 'strength'>('hybrid');
 
   // ─── Generation & Preview State ───────────────────────────────────────────
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatedPlan, setGeneratedPlan] = useState<WeeklyWorkoutPlan | null>(null);
-  const [isLocalFallback, setIsLocalFallback] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [appliedSuccess, setAppliedSuccess] = useState<boolean>(false);
+  const [isApplying, setIsApplying] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [activeSessionTab, setActiveSessionTab] = useState<number>(0);
 
@@ -93,58 +93,59 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
   const handleGeneratePlan = async () => {
     setIsGenerating(true);
     setAppliedSuccess(false);
+    setErrorMessage(null);
 
-    const config: PlannerConfig = {
-      splitMode,
-      splitType: effectiveSplit,
-      daysPerWeek,
-      targetDays: isCustomDaysActive && customDays.length > 0 ? customDays : undefined,
-      durationMinutes,
-      equipment,
-      injuryConstraints: selectedInjuries,
-      goal: profile.goal as any,
-      experience: experienceLevel,
+    const injuryMap: Record<string, string> = {
+      knee: 'knee_pain',
+      lower_back: 'lower_back_pain',
+      shoulder: 'shoulder_impingement',
     };
+    const canonicalInjuries = selectedInjuries.map((k) => injuryMap[k] || k);
 
     try {
-      // 1. Attempt Backend AI Generation via API
-      const result = await apiRequest<{ data: any }>('/ai/exercise-plan', {
+      // Backend AI Scaler + 3-Layer Safety/Quality Validator (60s budget for max 2 retries)
+      const result = await apiRequest<{ data: WeeklyWorkoutPlan }>('/ai/exercise-plan', {
         method: 'POST',
         body: JSON.stringify({
           goal: profile.goal,
+          goal_mode: goalMode,
           experience: experienceLevel,
           days_per_week: daysPerWeek,
           split_type: splitMode === 'auto' ? 'auto' : selectedSplit,
           equipment,
           duration_minutes: durationMinutes,
+          hard_session_time_limit_min: durationMinutes,
           injuries: selectedInjuries,
+          injury_exclusions: canonicalInjuries,
           target_days: isCustomDaysActive ? customDays : null,
         }),
         useIdempotency: true,
-        timeoutMs: 30000,
+        timeoutMs: 90000,
       });
 
       if (result?.data?.sessions && Array.isArray(result.data.sessions) && result.data.sessions.length >= 7) {
         setGeneratedPlan(result.data);
-        setIsLocalFallback(false);
         setActiveSessionTab(0);
         return;
       }
-      throw new Error('Incomplete backend plan');
-    } catch {
-      // 2. Triple-layer Fallback: Client-side science-based rule engine
-      const plan = generateWeeklyWorkoutPlan(config, profile);
-      setGeneratedPlan(plan);
-      setIsLocalFallback(true);
-      setActiveSessionTab(0);
+      throw new Error('Dữ liệu kế hoạch trả về từ máy chủ chưa đầy đủ.');
+    } catch (err: any) {
+      setGeneratedPlan(null);
+      setErrorMessage(
+        err?.message ||
+          'Không thể kết nối máy chủ AI để kiểm định an toàn lịch tập. Vui lòng kiểm tra mạng và thử lại.'
+      );
     } finally {
       setIsGenerating(false);
     }
   };
 
   // ─── Apply to Schedule ────────────────────────────────────────────────────
-  const handleConfirmApply = () => {
-    if (!generatedPlan) return;
+  const handleConfirmApply = async () => {
+    if (!generatedPlan || isApplying) return;
+
+    setIsApplying(true);
+    setErrorMessage(null);
 
     const { newSchedule, newRoutines } = convertPlanToScheduleAndRoutines(
       generatedPlan,
@@ -156,9 +157,16 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
       }
     );
 
-    applyWeeklySchedule(newSchedule, newRoutines);
+    const res = await applyWeeklySchedule(newSchedule, newRoutines, generatedPlan.split_type);
+    setIsApplying(false);
     setShowConfirmModal(false);
-    setAppliedSuccess(true);
+
+    if (res.ok) {
+      setAppliedSuccess(true);
+    } else {
+      setAppliedSuccess(false);
+      setErrorMessage(res.error || 'Không thể lưu lịch tập vào cơ sở dữ liệu.');
+    }
   };
 
   // Remove exercise from plan
@@ -370,7 +378,20 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
             <h3 className="font-bold text-sm text-slate-900">Thông số buổi tập &amp; Thể chất</h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700 block">Mục tiêu giáo án</label>
+              <select
+                value={goalMode}
+                onChange={(e) => setGoalMode(e.target.value as any)}
+                className="w-full text-xs font-medium border border-slate-200 rounded-lg p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#FF5722]"
+              >
+                <option value="hybrid">Hybrid (Sức mạnh + Cơ bắp)</option>
+                <option value="hypertrophy">Hypertrophy (Tăng cơ)</option>
+                <option value="strength">Strength (Sức mạnh)</option>
+              </select>
+            </div>
+
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 block">Thời lượng</label>
               <select
@@ -482,6 +503,24 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
         </div>
       )}
 
+      {/* ── Network / Server Error State (No unverified client fallback) ── */}
+      {errorMessage && !isGenerating && (
+        <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs text-rose-800">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{errorMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleGeneratePlan}
+            className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Thử lại</span>
+          </button>
+        </div>
+      )}
+
       {/* ── Generated Plan Preview ── */}
       {generatedPlan && !isGenerating && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-6 p-5 sm:p-7">
@@ -490,7 +529,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  Chu kỳ 4 tuần
+                  Chu kỳ {generatedPlan.duration_weeks || 4} tuần
                 </span>
                 <span className="text-xs font-bold text-[#FF5722] bg-[#FF5722]/10 px-2.5 py-0.5 rounded-full">
                   {generatedPlan.split_label}
@@ -518,13 +557,48 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
             </div>
           </div>
 
-          {/* Local Fallback Indicator */}
-          {isLocalFallback && (
-            <div className="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-xs text-amber-800">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                Đang sử dụng bộ sinh lịch ngoại tuyến (máy chủ AI tạm thời không phản hồi). Bạn vẫn có thể xem trước và áp dụng giáo án này.
-              </span>
+          {/* Medical Safety Disclosure Banner */}
+          {generatedPlan.medical_disclaimer && (
+            <div className="bg-rose-50 border border-rose-200 px-4 py-3 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
+              <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{generatedPlan.medical_disclaimer}</span>
+            </div>
+          )}
+
+          {/* NEEDS_REVIEW State Banner */}
+          {(generatedPlan.validation_summary?.action_taken === 'NEEDS_REVIEW' ||
+            (generatedPlan.validation_summary?.needs_review?.length ?? 0) > 0) && (
+            <div className="bg-amber-50 border border-amber-300 px-4 py-3 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <strong className="block">Lịch tập cần rà soát thêm (NEEDS_REVIEW)</strong>
+                <span>
+                  {generatedPlan.validation_summary?.needs_review?.[0]?.reason ||
+                    'Một số ràng buộc thiết bị/chấn thương chưa đủ bài tập xác minh để tự động lắp lịch hoàn chỉnh.'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Verified Static Fallback / Recovery Warnings Banner */}
+          {generatedPlan.validation_summary?.used_fallback &&
+            generatedPlan.validation_summary?.action_taken !== 'NEEDS_REVIEW' && (
+              <div className="bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-xs text-blue-800">
+                <Info className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>
+                  Đang sử dụng bộ giáo án chuẩn đã kiểm định an toàn (Verified Fallback) sau khi kiểm tra qua Validation Engine.
+                </span>
+              </div>
+            )}
+
+          {(generatedPlan.validation_summary?.recovery_warnings?.length ?? 0) > 0 && (
+            <div className="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl flex items-start gap-2.5 text-xs text-amber-800">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <ul className="list-disc list-inside space-y-0.5">
+                {generatedPlan.validation_summary!.recovery_warnings!.map((w, idx) => (
+                  <li key={idx}>{w}</li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -649,6 +723,17 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
                             <span className="font-bold text-xs sm:text-sm text-slate-900">
                               {ex.exercise_name}
                             </span>
+                            {ex.goal_track && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase ${
+                                  ex.goal_track === 'strength'
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    : 'bg-orange-50 text-[#FF5722] border-orange-200'
+                                }`}
+                              >
+                                {ex.goal_track}
+                              </span>
+                            )}
                             {(ex.has_ai_check || (ex as any).has_pose_check) && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                 <Video className="w-2.5 h-2.5" />
@@ -670,7 +755,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
                             {ex.sets} sets × {ex.reps}
                           </span>
                           <span className="text-[10px] text-slate-400 block">
-                            RPE {ex.rpe} • Nghỉ {ex.rest_seconds}s
+                            {ex.target_rir !== undefined ? `RIR ${ex.target_rir}` : `RPE ${ex.rpe}`} • Nghỉ {ex.rest_seconds}s
                           </span>
                         </div>
 
@@ -722,18 +807,20 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
+                disabled={isApplying}
                 onClick={() => setShowConfirmModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
               >
                 Hủy bỏ
               </button>
               <button
                 type="button"
                 id="btn-confirm-apply-plan"
+                disabled={isApplying}
                 onClick={handleConfirmApply}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow cursor-pointer"
               >
-                Đồng ý Áp dụng
+                {isApplying ? 'Đang lưu...' : 'Đồng ý Áp dụng'}
               </button>
             </div>
           </div>

@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Exercise;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
@@ -47,7 +48,9 @@ class ExerciseDatasetSeeder extends Seeder
     public function run(): void
     {
         $cdnBase = $this->cdnBaseUrl();
-        $filePath = database_path('data/exercises.json');
+        $enrichedPath = database_path('data/master_exercises_enriched.json');
+        $rawPath = database_path('data/exercises.json');
+        $filePath = File::exists($enrichedPath) ? $enrichedPath : $rawPath;
 
         if (!File::exists($filePath)) {
             $this->command?->error("File not found: {$filePath}");
@@ -58,110 +61,135 @@ class ExerciseDatasetSeeder extends Seeder
         $dataset = json_decode($jsonContent, true);
 
         if (!is_array($dataset)) {
-            $this->command?->error('Invalid JSON content in exercises.json');
+            $this->command?->error("Invalid JSON content in {$filePath}");
             return;
         }
 
         $total = count($dataset);
-        $this->command?->info("Importing {$total} exercises from exercises.json...");
+        $this->command?->info("Upserting {$total} exercises from " . basename($filePath) . '...');
 
-        // Clear existing dataset exercises to ensure idempotency
-        Exercise::whereNotNull('external_id')->delete();
+        $existingByExternalId = Exercise::withTrashed()
+            ->whereNotNull('external_id')
+            ->get(['id', 'external_id'])
+            ->keyBy('external_id');
 
         $chunks = array_chunk($dataset, 150);
         $insertedCount = 0;
+        $updatedCount = 0;
         $now = now()->toDateTimeString();
 
-        foreach ($chunks as $chunkIndex => $chunk) {
-            $records = [];
+        DB::transaction(function () use ($chunks, $cdnBase, $existingByExternalId, $now, &$insertedCount, &$updatedCount): void {
+            foreach ($chunks as $chunk) {
+                $toInsert = [];
 
-            foreach ($chunk as $item) {
-                $name = trim($item['name'] ?? 'Unknown Exercise');
-                $nameLower = strtolower($name);
+                foreach ($chunk as $item) {
+                    $externalId = (string) ($item['id'] ?? Str::random(8));
+                    $name = trim((string) ($item['canonical_name'] ?? $item['name'] ?? 'Unknown Exercise'));
+                    $nameLower = strtolower($name);
 
-                $hasAi = false;
-                $poseRulesKey = null;
+                    $hasAi = false;
+                    $poseRulesKey = null;
 
-                if (str_contains($nameLower, 'squat')) {
-                    $hasAi = true;
-                    $poseRulesKey = 'squat';
-                } elseif (
-                    str_contains($nameLower, 'push up') ||
-                    str_contains($nameLower, 'push-up') ||
-                    str_contains($nameLower, 'pushup')
-                ) {
-                    $hasAi = true;
-                    $poseRulesKey = 'pushup';
-                } elseif (str_contains($nameLower, 'plank')) {
-                    $hasAi = true;
-                    $poseRulesKey = 'plank';
+                    if (str_contains($nameLower, 'squat')) {
+                        $hasAi = true;
+                        $poseRulesKey = 'squat';
+                    } elseif (
+                        str_contains($nameLower, 'push up') ||
+                        str_contains($nameLower, 'push-up') ||
+                        str_contains($nameLower, 'pushup')
+                    ) {
+                        $hasAi = true;
+                        $poseRulesKey = 'pushup';
+                    } elseif (str_contains($nameLower, 'plank')) {
+                        $hasAi = true;
+                        $poseRulesKey = 'plank';
+                    }
+
+                    $gifUrl = $this->normalizeMediaUrl($item['gif_url'] ?? null, $cdnBase);
+
+                    if (!empty($item['thumbnail_url'])) {
+                        $thumbUrl = $this->normalizeMediaUrl($item['thumbnail_url'], $cdnBase);
+                    } elseif (!empty($item['image'])) {
+                        $thumbUrl = $this->normalizeMediaUrl($item['image'], $cdnBase);
+                    } else {
+                        $thumbUrl = $gifUrl;
+                    }
+
+                    // Format description prioritizing Vietnamese instructions if available
+                    if (isset($item['instruction_steps']['vi']) && is_array($item['instruction_steps']['vi']) && count($item['instruction_steps']['vi']) > 0) {
+                        $desc = implode(' ', $item['instruction_steps']['vi']);
+                    } elseif (isset($item['instructions']['vi']) && is_string($item['instructions']['vi'])) {
+                        $desc = $item['instructions']['vi'];
+                    } elseif (isset($item['instructions']['en']) && is_string($item['instructions']['en'])) {
+                        $desc = $item['instructions']['en'];
+                    } elseif (isset($item['instruction_steps']['en']) && is_array($item['instruction_steps']['en'])) {
+                        $desc = implode(' ', $item['instruction_steps']['en']);
+                    } else {
+                        $desc = "Exercise: {$name}";
+                    }
+
+                    $instructions = $item['instructions'] ?? $item['instruction_steps'] ?? null;
+                    $secondaryMuscles = $item['secondary_muscles'] ?? $item['secondaryMuscles'] ?? null;
+
+                    $targetMuscle = $item['target_vi'] ?? $item['target'] ?? $item['target_muscle'] ?? null;
+                    $equipment = $item['equipment_vi'] ?? $item['equipment'] ?? 'body weight';
+                    $bodyPart = $item['body_part_vi'] ?? $item['body_part'] ?? $item['bodyPart'] ?? null;
+
+                    $payload = [
+                        'external_id' => $externalId,
+                        'created_by' => null,
+                        'name' => $name,
+                        'aliases' => isset($item['aliases']) ? json_encode($item['aliases']) : null,
+                        'description' => $desc,
+                        'category' => $item['category'] ?? null,
+                        'movement_pattern' => $item['movement_pattern'] ?? null,
+                        'body_part' => $bodyPart,
+                        'target_muscle' => $targetMuscle,
+                        'primary_muscles' => isset($item['primary_muscles']) ? json_encode($item['primary_muscles']) : null,
+                        'secondary_muscles' => $secondaryMuscles !== null ? json_encode($secondaryMuscles) : null,
+                        'sub_muscle_targets' => isset($item['sub_muscle_targets']) ? json_encode($item['sub_muscle_targets']) : null,
+                        'muscle_group' => $bodyPart ?? $item['category'] ?? $item['muscle_group'] ?? 'general',
+                        'equipment' => $equipment,
+                        'equipment_slug' => $item['equipment_slug'] ?? null,
+                        'difficulty' => $item['difficulty'] ?? 'beginner',
+                        'injury_exclusion_tags' => isset($item['injury_exclusion_tags']) ? json_encode($item['injury_exclusion_tags']) : null,
+                        'rep_range_guidance' => isset($item['rep_range_guidance']) ? json_encode($item['rep_range_guidance']) : null,
+                        'source_ids' => isset($item['source_ids']) ? json_encode($item['source_ids']) : null,
+                        'enrichment_meta' => isset($item['enrichment_meta']) ? json_encode($item['enrichment_meta']) : null,
+                        'video_url' => null,
+                        'thumbnail_url' => $thumbUrl,
+                        'gif_url' => $gifUrl,
+                        'instructions' => $instructions ? json_encode($instructions) : null,
+                        'has_pose_check' => $hasAi,
+                        'has_ai_check' => $hasAi,
+                        'pose_rules_key' => $poseRulesKey,
+                        'verified' => true,
+                        'taxonomy_verified' => (bool) ($item['taxonomy_verified'] ?? false),
+                        'status' => 'active',
+                        'deleted_at' => null,
+                        'updated_at' => $now,
+                    ];
+
+                    $existing = $existingByExternalId->get($externalId);
+                    if ($existing !== null) {
+                        DB::table('exercises')->where('id', $existing->id)->update($payload);
+                        $updatedCount++;
+                    } else {
+                        $payload['id'] = (string) Str::uuid();
+                        $payload['avg_rating'] = 0.00;
+                        $payload['rating_count'] = 0;
+                        $payload['created_at'] = $now;
+                        $toInsert[] = $payload;
+                        $insertedCount++;
+                    }
                 }
 
-                $gifUrl = $this->normalizeMediaUrl($item['gif_url'] ?? null, $cdnBase);
-
-                $thumbUrl = null;
-                if (!empty($item['thumbnail_url'])) {
-                    $thumbUrl = $this->normalizeMediaUrl($item['thumbnail_url'], $cdnBase);
-                } elseif (!empty($item['image'])) {
-                    $thumbUrl = $this->normalizeMediaUrl($item['image'], $cdnBase);
-                } else {
-                    $thumbUrl = $gifUrl;
+                if ($toInsert !== []) {
+                    Exercise::insert($toInsert);
                 }
-
-                // Format description prioritizing Vietnamese instructions if available
-                $desc = null;
-                if (isset($item['instruction_steps']['vi']) && is_array($item['instruction_steps']['vi']) && count($item['instruction_steps']['vi']) > 0) {
-                    $desc = implode(' ', $item['instruction_steps']['vi']);
-                } elseif (isset($item['instructions']['vi']) && is_string($item['instructions']['vi'])) {
-                    $desc = $item['instructions']['vi'];
-                } elseif (isset($item['instructions']['en']) && is_string($item['instructions']['en'])) {
-                    $desc = $item['instructions']['en'];
-                } elseif (isset($item['instruction_steps']['en']) && is_array($item['instruction_steps']['en'])) {
-                    $desc = implode(' ', $item['instruction_steps']['en']);
-                } else {
-                    $desc = "Exercise: {$name}";
-                }
-
-                $instructions = $item['instructions'] ?? $item['instruction_steps'] ?? null;
-                $secondaryMuscles = $item['secondary_muscles'] ?? $item['secondaryMuscles'] ?? null;
-
-                $targetMuscle = $item['target_vi'] ?? $item['target'] ?? $item['target_muscle'] ?? null;
-                $equipment = $item['equipment_vi'] ?? $item['equipment'] ?? 'body weight';
-                $bodyPart = $item['body_part_vi'] ?? $item['body_part'] ?? $item['bodyPart'] ?? null;
-
-                $records[] = [
-                    'id' => (string) Str::uuid(),
-                    'external_id' => (string) ($item['id'] ?? Str::random(8)),
-                    'created_by' => null,
-                    'name' => $name,
-                    'description' => $desc,
-                    'category' => $item['category'] ?? null,
-                    'body_part' => $bodyPart,
-                    'target_muscle' => $targetMuscle,
-                    'secondary_muscles' => $secondaryMuscles ? json_encode($secondaryMuscles) : null,
-                    'muscle_group' => $bodyPart ?? $item['category'] ?? $item['muscle_group'] ?? 'general',
-                    'equipment' => $equipment,
-                    'difficulty' => 'beginner',
-                    'video_url' => null,
-                    'thumbnail_url' => $thumbUrl,
-                    'gif_url' => $gifUrl,
-                    'instructions' => $instructions ? json_encode($instructions) : null,
-                    'has_pose_check' => $hasAi,
-                    'has_ai_check' => $hasAi,
-                    'pose_rules_key' => $poseRulesKey,
-                    'verified' => true,
-                    'avg_rating' => 0.00,
-                    'rating_count' => 0,
-                    'status' => 'active',
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
             }
+        });
 
-            Exercise::insert($records);
-            $insertedCount += count($records);
-        }
-
-        $this->command?->info("Successfully imported {$insertedCount} exercises into the database.");
+        $this->command?->info("Upsert complete: {$insertedCount} inserted, {$updatedCount} updated (UUIDs preserved).");
     }
 }

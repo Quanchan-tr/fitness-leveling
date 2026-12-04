@@ -284,7 +284,11 @@ interface FitnessContextType {
   schedule: DaySchedule[];
   assignRoutineToDay: (dayOfWeek: WeekDayVi, routineId: string) => void;
   removeRoutineFromDay: (dayOfWeek: WeekDayVi, routineId?: string) => void;
-  applyWeeklySchedule: (newSchedule: DaySchedule[], createdRoutines?: RoutineItem[]) => void;
+  applyWeeklySchedule: (
+    newSchedule: DaySchedule[],
+    createdRoutines?: RoutineItem[],
+    targetSplit?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   todaySchedule: DaySchedule;
 
   // Live Workout Session
@@ -1293,10 +1297,96 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const applyWeeklySchedule = useCallback(
-    (newSchedule: DaySchedule[], createdRoutines?: RoutineItem[]) => {
+    async (
+      newSchedule: DaySchedule[],
+      createdRoutines?: RoutineItem[],
+      targetSplit?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
       if (createdRoutines && createdRoutines.length > 0) {
+        const routinesPayload = createdRoutines
+          .map((routine) => {
+            const days = newSchedule
+              .filter((day) => day.assignedRoutine?.id === routine.id)
+              .map((day) => WEEKDAY_VI_TO_EN[day.dayOfWeek])
+              .filter(Boolean);
+            return {
+              localId: routine.id,
+              routine,
+              payload: {
+                title: routine.title,
+                description: routine.notes || '',
+                target_split: targetSplit || 'custom',
+                schedule_days: Array.from(new Set(days)),
+                routine_data: {
+                  exercises: routine.exercises,
+                  rest_timer_seconds: routine.restTimerSeconds ?? 60,
+                },
+                is_active: true,
+              },
+            };
+          })
+          .filter((entry) => entry.payload.schedule_days.length > 0);
+
+        let updatedRoutines = createdRoutines;
+        let updatedSchedule = newSchedule;
+        let deletedIds: string[] = [];
+
+        if (routinesPayload.length > 0) {
+          try {
+            const res = await apiRequest<{
+              data?: {
+                created?: Array<{ id: string }>;
+                deleted_ids?: string[];
+              };
+            }>('/routines/apply-ai-schedule', {
+              method: 'POST',
+              useIdempotency: true,
+              body: JSON.stringify({
+                conflict_strategy: 'overwrite',
+                routines: routinesPayload.map((entry) => entry.payload),
+              }),
+            });
+
+            const createdFromServer = res?.data?.created ?? [];
+            deletedIds = res?.data?.deleted_ids ?? [];
+            const idMap = new Map<string, string>();
+            routinesPayload.forEach((entry, index) => {
+              const serverId = createdFromServer[index]?.id;
+              if (serverId) {
+                idMap.set(entry.localId, serverId);
+              }
+            });
+
+            if (idMap.size > 0) {
+              updatedRoutines = createdRoutines.map((r) => {
+                const realId = idMap.get(r.id);
+                return realId ? { ...r, id: realId } : r;
+              });
+              updatedSchedule = newSchedule.map((day) => {
+                const mapRoutine = (r?: RoutineItem): RoutineItem | undefined => {
+                  if (!r) return undefined;
+                  const realId = idMap.get(r.id);
+                  return realId ? { ...r, id: realId } : r;
+                };
+                return {
+                  ...day,
+                  assignedRoutine: mapRoutine(day.assignedRoutine),
+                  assignedRoutines: day.assignedRoutines?.map((r) => mapRoutine(r)!).filter(Boolean),
+                };
+              });
+            }
+          } catch (err: any) {
+            return {
+              ok: false,
+              error: err?.message || 'Không thể lưu lịch tập vào cơ sở dữ liệu. Vui lòng thử lại.',
+            };
+          }
+        }
+
+        const deletedSet = new Set(deletedIds);
         setRoutines((prev) => {
-          const next = [...createdRoutines, ...prev];
+          const filtered = prev.filter((r) => !deletedSet.has(r.id));
+          const next = [...updatedRoutines, ...filtered];
           if (typeof window !== 'undefined') {
             try {
               localStorage.setItem(STORAGE_KEY_ROUTINES, JSON.stringify(next));
@@ -1305,26 +1395,25 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return next;
         });
 
-        createdRoutines.forEach((routine) => {
-          const days = newSchedule
-            .filter((day) => day.assignedRoutine?.id === routine.id)
-            .map((day) => WEEKDAY_VI_TO_EN[day.dayOfWeek])
-            .filter(Boolean);
-          persistRoutineToBackend(
-            routine.id,
-            routine,
-            days.length > 0 ? days : ['monday', 'wednesday', 'friday']
-          );
-        });
+        setSchedule(updatedSchedule);
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(updatedSchedule));
+          } catch (e) {}
+        }
+
+        return { ok: true };
       }
+
       setSchedule(newSchedule);
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(newSchedule));
         } catch (e) {}
       }
+      return { ok: true };
     },
-    [persistRoutineToBackend]
+    []
   );
 
   // ----------------------------------------------------
