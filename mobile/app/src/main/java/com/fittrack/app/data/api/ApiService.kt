@@ -277,10 +277,23 @@ interface ApiService {
     @GET("pose-check/sessions")
     suspend fun getPoseSessions(): Response<ApiResponse<List<PoseSessionDto>>>
 
+    @GET("pose-check/sessions/{id}")
+    suspend fun getPoseSessionDetail(
+        @Path("id") sessionId: String
+    ): Response<ApiResponse<PoseSessionDto>>
+
     @POST("pose-check/realtime/result")
     suspend fun submitPoseRealtimeResult(
         @Body request: PoseRealtimeResultRequest
     ): Response<ApiResponse<PoseSessionDto>>
+
+    @Multipart
+    @POST("pose-check/upload")
+    suspend fun uploadPoseVideo(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Part("exercise_id") exerciseId: okhttp3.RequestBody,
+        @Part video: okhttp3.MultipartBody.Part
+    ): Response<ApiResponse<PoseUploadResponseDto>>
 
     // ── Admin Console ──────────────────────────────────────────
     @GET("admin/stats")

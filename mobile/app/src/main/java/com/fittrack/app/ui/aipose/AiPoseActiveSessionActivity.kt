@@ -1,9 +1,9 @@
 package com.fittrack.app.ui.aipose
 
-import com.fittrack.app.ui.BaseActivity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Matrix
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -11,13 +11,13 @@ import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.BuildConfig
 import com.fittrack.app.R
@@ -25,6 +25,8 @@ import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.PoseRealtimeResultRequest
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityAiPoseActiveSessionBinding
+import com.fittrack.app.ui.BaseActivity
+import com.fittrack.app.util.WindowInsetsHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,6 +39,7 @@ import okio.ByteString.Companion.toByteString
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -91,7 +94,13 @@ class AiPoseActiveSessionActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAiPoseActiveSessionBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        com.fittrack.app.util.WindowInsetsHelper.applySystemInsets(
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        WindowInsetsHelper.applySystemInsets(
             this,
             binding.root,
             binding.layoutTopOverlay,
@@ -112,10 +121,10 @@ class AiPoseActiveSessionActivity : BaseActivity() {
     private fun initTextToSpeech() {
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val res = tts?.setLanguage(java.util.Locale("vi", "VN"))
+                val res = tts?.setLanguage(Locale("vi", "VN"))
                 ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
                 if (!ttsReady) {
-                    tts?.setLanguage(java.util.Locale.US)
+                    tts?.setLanguage(Locale.US)
                     ttsReady = true
                 }
             }
@@ -134,7 +143,11 @@ class AiPoseActiveSessionActivity : BaseActivity() {
 
         runOnUiThread {
             if (!isFinishing && !isDestroyed) {
-                binding.tvFormStatus.text = "ĐANG KẾT NỐI AI..."
+                updateFormStatusBadge(
+                    "ĐANG KẾT NỐI",
+                    R.color.pose_badge_neutral_bg,
+                    R.color.pose_badge_neutral_text
+                )
                 binding.btnRetryWs.visibility = View.GONE
             }
         }
@@ -144,7 +157,11 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                 wsConnected = true
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
-                        binding.tvFormStatus.text = "ĐANG THEO DÕI"
+                        updateFormStatusBadge(
+                            "ĐANG THEO DÕI",
+                            R.color.pose_badge_good_bg,
+                            R.color.pose_badge_good_text
+                        )
                         binding.btnRetryWs.visibility = View.GONE
                     }
                 }
@@ -190,12 +207,24 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                             binding.poseOverlayView.clear()
                         }
                         binding.tvRepCount.text = repCount.toString()
-                        binding.tvAngleIndicator.text = "${angle.toInt()}°"
-                        binding.tvHipIndicator.text = state
-                        binding.tvFormStatus.text = when {
-                            !detected -> "KHÔNG THẤY NGƯỜI"
-                            status == "BAD_FORM" -> "CHỈNH FORM"
-                            else -> "ĐANG THEO DÕI"
+                        binding.tvAngleIndicator.text = "Góc: ${angle.toInt()}°"
+                        binding.tvHipIndicator.text = "Trạng thái: $state"
+                        when {
+                            !detected -> updateFormStatusBadge(
+                                "KHÔNG THẤY NGƯỜI",
+                                R.color.pose_badge_neutral_bg,
+                                R.color.pose_badge_neutral_text
+                            )
+                            status == "BAD_FORM" -> updateFormStatusBadge(
+                                "CHỈNH FORM",
+                                R.color.pose_badge_warn_bg,
+                                R.color.pose_badge_warn_text
+                            )
+                            else -> updateFormStatusBadge(
+                                "ĐANG THEO DÕI",
+                                R.color.pose_badge_good_bg,
+                                R.color.pose_badge_good_text
+                            )
                         }
                         if (feedback.isNotBlank()) {
                             binding.tvAngleGuidance.text = feedback
@@ -217,7 +246,11 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
                         binding.poseOverlayView.clear()
-                        binding.tvFormStatus.text = "ĐÃ NGẮT KẾT NỐI AI"
+                        updateFormStatusBadge(
+                            "ĐÃ NGẮT KẾT NỐI",
+                            R.color.pose_badge_neutral_bg,
+                            R.color.pose_badge_neutral_text
+                        )
                         binding.btnRetryWs.visibility = View.VISIBLE
                     }
                 }
@@ -229,7 +262,11 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
                         binding.poseOverlayView.clear()
-                        binding.tvFormStatus.text = "MẤT KẾT NỐI AI"
+                        updateFormStatusBadge(
+                            "MẤT KẾT NỐI",
+                            R.color.pose_badge_warn_bg,
+                            R.color.pose_badge_warn_text
+                        )
                         binding.tvAngleGuidance.text = "Không kết nối được Pose Server. Kiểm tra mạng và thử lại."
                         binding.btnRetryWs.visibility = View.VISIBLE
                     }
@@ -427,16 +464,29 @@ class AiPoseActiveSessionActivity : BaseActivity() {
             binding.btnVoiceFeedback.setIconResource(
                 if (isVoiceEnabled) R.drawable.ic_volume_up_solid else R.drawable.ic_volume_off_solid
             )
+            val tintColorRes = if (isVoiceEnabled) R.color.on_dark_primary else R.color.on_dark_secondary
+            binding.btnVoiceFeedback.setTextColor(ContextCompat.getColor(this, tintColorRes))
+            binding.btnVoiceFeedback.iconTint = ContextCompat.getColorStateList(this, tintColorRes)
         }
+    }
+
+    private fun updateFormStatusBadge(label: String, bgColorRes: Int, textColorRes: Int) {
+        binding.tvFormStatus.text = label
+        binding.tvFormStatus.backgroundTintList = ContextCompat.getColorStateList(this, bgColorRes)
+        binding.tvFormStatus.setTextColor(ContextCompat.getColor(this, textColorRes))
     }
 
     private fun initLivePoseSessionUi() {
         val option = PoseExerciseCatalog.findOption(exerciseType)
-        binding.tvLiveTag.text = "LIVE • ${exerciseType.uppercase()}"
+        binding.tvLiveTag.text = "LIVE • ${option.label.uppercase(Locale.US)}"
         binding.tvRepCount.text = "0"
-        binding.tvAngleIndicator.text = "Camera trực tiếp"
-        binding.tvHipIndicator.text = "Sẵn sàng ghi nhận"
-        binding.tvFormStatus.text = "ĐANG KẾT NỐI AI..."
+        binding.tvAngleIndicator.text = "Góc: --°"
+        binding.tvHipIndicator.text = "Trạng thái: Sẵn sàng"
+        updateFormStatusBadge(
+            "ĐANG KẾT NỐI",
+            R.color.pose_badge_neutral_bg,
+            R.color.pose_badge_neutral_text
+        )
         binding.tvAngleGuidance.text = option.hint
 
         val session = SessionManager.getInstance(this)
@@ -490,7 +540,7 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                     )
                 }
                 if (res.isSuccessful) {
-                    Toast.makeText(this@AiPoseActiveSessionActivity, "✓ Đã lưu phiên AI Pose Check!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AiPoseActiveSessionActivity, "✓ Đã lưu phiên Pose Check!", Toast.LENGTH_SHORT).show()
                     finish()
                 } else {
                     binding.btnFinishAiPose.isEnabled = true

@@ -54,6 +54,11 @@ import java.util.Locale
 
 class WorkoutsFragment : Fragment() {
 
+    private companion object {
+        const val INITIAL_VISIBLE_ROUTINES = 3
+        const val LOAD_MORE_ROUTINES_STEP = 4
+    }
+
     private var _binding: ActivityWorkoutsBinding? = null
     private val binding get() = _binding!!
 
@@ -62,6 +67,7 @@ class WorkoutsFragment : Fragment() {
     private val loadedRoutines = mutableListOf<WorkoutRoutineDto>()
     private val selectedRoutineIds = linkedSetOf<String>()
     private var isRoutineSelectionMode = false
+    private var visibleRoutineCount = INITIAL_VISIBLE_ROUTINES
     private var lastRoutinesFetchAtMs = 0L
 
     private val fullExerciseCatalog = mutableListOf<ExerciseDto>()
@@ -447,6 +453,7 @@ class WorkoutsFragment : Fragment() {
         val ctx = context ?: return
         if (!session.isLoggedIn) {
             loadedRoutines.clear()
+            visibleRoutineCount = INITIAL_VISIBLE_ROUTINES
             renderFoldersAndRoutines()
             setupWeeklyScheduleCards()
             onFinished?.invoke()
@@ -457,6 +464,7 @@ class WorkoutsFragment : Fragment() {
             b.tvRoutinesStatus.visibility = View.VISIBLE
             b.tvRoutinesStatus.text = "Đang tải lịch tập..."
             b.layoutRoutinesEmpty.visibility = View.GONE
+            b.layoutLoadMoreRoutines.visibility = View.GONE
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -494,6 +502,7 @@ class WorkoutsFragment : Fragment() {
             b.tvRoutinesStatus.text = msg
             b.tvRoutinesStatus.setOnClickListener { fetchRoutinesFromBackend() }
             b.layoutRoutinesEmpty.visibility = View.GONE
+            b.layoutLoadMoreRoutines.visibility = View.GONE
         } else {
             Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
         }
@@ -510,12 +519,14 @@ class WorkoutsFragment : Fragment() {
         val visibleRoutines = loadedRoutines.filterNot { isRestDayRoutine(it) }
         if (visibleRoutines.isEmpty()) {
             b.layoutRoutinesEmpty.visibility = View.VISIBLE
+            b.layoutLoadMoreRoutines.visibility = View.GONE
             if (isRoutineSelectionMode) exitRoutineSelectionMode()
             return
         }
 
         b.layoutRoutinesEmpty.visibility = View.GONE
-        visibleRoutines.forEachIndexed { idx, routine ->
+        val displayedRoutines = visibleRoutines.take(visibleRoutineCount)
+        displayedRoutines.forEachIndexed { idx, routine ->
             if (idx > 0) {
                 container.addView(View(requireContext()).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -526,6 +537,14 @@ class WorkoutsFragment : Fragment() {
                 })
             }
             container.addView(buildRoutineCardView(routine))
+        }
+
+        val remaining = visibleRoutines.size - displayedRoutines.size
+        if (remaining > 0) {
+            b.layoutLoadMoreRoutines.visibility = View.VISIBLE
+            b.btnLoadMoreRoutines.text = "Xem thêm lịch tập ($remaining lịch nữa)"
+        } else {
+            b.layoutLoadMoreRoutines.visibility = View.GONE
         }
     }
 
@@ -749,6 +768,11 @@ class WorkoutsFragment : Fragment() {
 
         binding.btnDeleteSelectedRoutines.setOnClickListener {
             confirmBatchDeleteRoutines()
+        }
+
+        binding.btnLoadMoreRoutines.setOnClickListener {
+            visibleRoutineCount += LOAD_MORE_ROUTINES_STEP
+            renderFoldersAndRoutines()
         }
     }
 

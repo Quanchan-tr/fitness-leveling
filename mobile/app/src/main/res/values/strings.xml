@@ -217,10 +217,10 @@
     <string name="muscle_legs_short">Chân</string>
     <string name="muscle_shoulders_short">Vai</string>
 
-    <!-- 003. AI Pose Coach -->
-    <string name="pose_coach_title">AI Pose Coach</string>
-    <string name="pose_camera_badge">CAMERA SỬA FORM TỰ ĐỘNG 60FPS</string>
-    <string name="pose_detect_sub">Phát hiện 33 khớp xương thời gian thực</string>
+    <!-- 003. Pose Check -->
+    <string name="pose_coach_title">Pose Check</string>
+    <string name="pose_camera_badge">MEDIAPIPE • 33 KHỚP XƯƠNG</string>
+    <string name="pose_detect_sub">Phân tích góc khớp &amp; đếm rep trực tiếp qua camera</string>
     <string name="pose_tracking_status">Skeleton Tracking Active • Góc gối 92° • Lưng 178°</string>
     <string name="pose_supported_exercises_title">Bài tập AI hỗ trợ phân tích form:</string>
     <string name="pose_exercise_squat">Squat</string>
@@ -311,17 +311,17 @@
     <string name="routine_ex5_desc">4 sets • 12-15 reps • Rest 45s</string>
 
     <!-- 009. AI Pose Active Session -->
-    <string name="live_squat_check_tag">LIVE AI CAMERA SQUAT CHECK</string>
+    <string name="live_squat_check_tag">LIVE • SQUAT</string>
     <string name="live_rep_count">REP 8 / 10</string>
     <string name="live_form_status">FORM CHUẨN 98% - LƯNG THẲNG</string>
     <string name="live_angle_guidance">Góc gối 92° • Hạ thấp thêm 3cm ở điểm sâu nhất</string>
-    <string name="btn_finish_ai_pose">Hoàn thành phiên AI Pose</string>
+    <string name="btn_finish_ai_pose">Hoàn thành</string>
     <string name="cd_close_session">Đóng phiên tập</string>
     <string name="cd_flip_camera">Đổi camera</string>
     <string name="live_knee_angle">Gối: 92°</string>
     <string name="live_hip_angle">Hông: 84°</string>
-    <string name="voice_feedback_on">Giọng nói: BẬT</string>
-    <string name="voice_feedback_off">Giọng nói: TẮT</string>
+    <string name="voice_feedback_on">Giọng nói: Bật</string>
+    <string name="voice_feedback_off">Giọng nói: Tắt</string>
 
     <!-- 010 & 011. Active Workout -->
     <string name="active_workout_exercise_title">Chi tiết tập luyện</string>
@@ -533,8 +533,8 @@
     <string name="workouts_routine_pull_ex1">Conventional Deadlift (Kéo đòn)\n3 sets × 6 reps</string>
     <string name="workouts_routine_pull_ex2">Lat Pulldown (Kéo xô máy cáp)\n3 sets × 10 reps</string>
     <string name="workouts_routine_pull_ex3">Barbell Biceps Curl (Cuốn tay trước)\n2 sets × 12 reps</string>
-    <string name="workouts_ai_pose_banner_title">AI Pose Coach • Sửa form &amp; Đếm rep</string>
-    <string name="workouts_ai_pose_banner_desc">Kiểm tra tư thế bằng camera theo thời gian thực</string>
+    <string name="workouts_ai_pose_banner_title">Pose Check • Sửa form &amp; Đếm rep</string>
+    <string name="workouts_ai_pose_banner_desc">Nhận diện 33 khớp xương qua camera theo thời gian thực</string>
     <string name="workouts_ai_pose_banner_cta">Mở</string>
 
     <!-- Body Metrics -->
@@ -622,7 +622,7 @@
 
     <!-- AI Pose Active Session Extras -->
     <string name="btn_back_to_workouts_session">Trở về</string>
-    <string name="btn_finish_ai_session_figma">Hoàn thành phiên AI Pose</string>
+    <string name="btn_finish_ai_session_figma">Hoàn thành</string>
 
     <!-- Settings Extras -->
     <string name="btn_back_to_profile">Hồ sơ</string>

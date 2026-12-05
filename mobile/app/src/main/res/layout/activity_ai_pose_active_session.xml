@@ -32,67 +32,81 @@
         android:id="@+id/layout_top_overlay"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:paddingStart="20dp"
+        android:background="@drawable/bg_pose_top_scrim"
+        android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="16dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
+        <ImageView
             android:id="@+id/btn_close"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@color/pose_scrim"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_pose_circle_button"
             android:clickable="true"
-            android:contentDescription="@string/cd_close_session"
+            android:contentDescription="@string/cd_back_button"
             android:focusable="true"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="10dp"
+            android:padding="10dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_back"
+            app:tint="@color/on_dark_primary" />
+
+        <LinearLayout
+            android:id="@+id/pill_live_tag"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_pose_pill_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="@id/btn_close"
+            app:layout_constraintEnd_toStartOf="@id/btn_flip_camera"
+            app:layout_constraintStart_toEndOf="@id/btn_close"
+            app:layout_constraintTop_toTopOf="@id/btn_close">
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/bg_pose_live_dot" />
 
             <TextView
+                android:id="@+id/tv_live_tag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/btn_back_to_workouts_session"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.04"
+                android:maxLines="1"
+                android:text="@string/live_squat_check_tag"
                 android:textColor="@color/on_dark_primary"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_live_tag"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@color/pose_live_red"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:text="@string/live_squat_check_tag"
-            android:textColor="@color/on_dark_primary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
         <ImageView
             android:id="@+id/btn_flip_camera"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_icon_container_white"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_pose_circle_button"
+            android:clickable="true"
             android:contentDescription="@string/cd_flip_camera"
-            android:padding="8dp"
-            app:srcCompat="@drawable/ic_rotate_solid"
-            app:tint="@color/text_primary"
-            app:layout_constraintBottom_toBottomOf="parent"
+            android:focusable="true"
+            android:padding="11dp"
+            app:layout_constraintBottom_toBottomOf="@id/btn_close"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="@id/btn_close"
+            app:srcCompat="@drawable/ic_rotate_solid"
+            app:tint="@color/on_dark_primary" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Center Viewfinder / Skeleton Target Frame -->
@@ -100,53 +114,66 @@
         android:id="@+id/layout_viewfinder"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="28dp"
-        android:layout_marginTop="20dp"
-        android:layout_marginEnd="28dp"
-        android:layout_marginBottom="24dp"
-        android:background="@drawable/bg_border_gray"
-        android:backgroundTint="@color/pose_pill_blue_bg"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_pose_viewfinder_frame"
         app:layout_constraintBottom_toTopOf="@id/layout_feedback_hud"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layout_top_overlay">
 
-        <!-- Pose Skeleton Dots & Target Lines -->
-        <TextView
-            android:id="@+id/tv_angle_indicator"
-            android:layout_width="wrap_content"
+        <!-- Aligned Bottom Telemetry Pills -->
+        <LinearLayout
+            android:id="@+id/layout_telemetry_pills"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="80dp"
-            android:background="@color/pose_pill_green_bg"
-            android:paddingStart="8dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="4dp"
-            android:text="@string/live_knee_angle"
-            android:textColor="@color/on_dark_primary"
-            android:textSize="12sp"
-            android:textStyle="bold"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
-            android:id="@+id/tv_hip_indicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="120dp"
-            android:background="@color/pose_pill_blue_solid_bg"
-            android:paddingStart="8dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="4dp"
-            android:text="@string/live_hip_angle"
-            android:textColor="@color/on_dark_primary"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            <TextView
+                android:id="@+id/tv_hip_indicator"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pose_pill_dark"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:text="@string/live_hip_angle"
+                android:textColor="@color/on_dark_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/tv_angle_indicator"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pose_pill_dark"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:text="@string/live_knee_angle"
+                android:textColor="@color/pose_badge_good_text"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Feedback HUD Card -->
@@ -154,60 +181,109 @@
         android:id="@+id/layout_feedback_hud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="20dp"
-        android:background="@color/pose_hud_card_bg"
-        android:gravity="center_horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_pose_hud_card"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp"
         app:layout_constraintBottom_toTopOf="@id/layout_bottom_controls"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
-            android:id="@+id/tv_rep_count"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/live_rep_count"
-            android:textColor="@color/on_dark_primary"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tv_form_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@color/pose_badge_good_bg"
-            android:paddingStart="12dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="4dp"
-            android:text="@string/live_form_status"
-            android:textColor="@color/pose_badge_good_text"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_rep_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="@string/live_rep_count"
+                    android:textColor="@color/on_dark_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_rep_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginBottom="3dp"
+                    android:includeFontPadding="false"
+                    android:text="REPS"
+                    android:textColor="@color/pose_hud_muted"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_form_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pose_status_pill"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="12dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:text="@string/live_form_status"
+                android:textColor="@color/pose_badge_good_text"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
+            android:background="@color/pose_hud_divider" />
 
         <TextView
             android:id="@+id/tv_angle_guidance"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
             android:text="@string/live_angle_guidance"
-            android:textColor="@color/pose_hud_muted"
-            android:textSize="12sp" />
+            android:textColor="@color/on_dark_secondary"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_retry_ws"
-            style="@style/Widget.FitTrack.Button.Secondary"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Kết nối lại AI"
-            android:textSize="12sp"
-            android:visibility="gone" />
+            android:layout_marginTop="10dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="38dp"
+            android:text="Kết nối lại"
+            android:textAllCaps="false"
+            android:textColor="@color/on_dark_primary"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@color/pose_control_surface"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/pose_control_stroke"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 
     <!-- Bottom Controls -->
@@ -218,9 +294,9 @@
         android:background="@color/pose_bottom_bar_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
+        android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="16dp"
         android:paddingBottom="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -228,26 +304,45 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_voice_feedback"
-            style="@style/Widget.FitTrack.Button.Secondary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
             android:text="@string/voice_feedback_on"
-            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:textColor="@color/on_dark_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/pose_control_surface"
+            app:cornerRadius="12dp"
             app:icon="@drawable/ic_volume_up_solid"
             app:iconGravity="textStart"
-            app:iconPadding="4dp" />
+            app:iconPadding="6dp"
+            app:iconSize="18dp"
+            app:iconTint="@color/on_dark_primary"
+            app:strokeColor="@color/pose_control_stroke"
+            app:strokeWidth="1dp" />
 
         <Space
             android:layout_width="12dp"
             android:layout_height="wrap_content" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_finish_ai_pose"
             style="@style/Widget.FitTrack.Button.Primary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:text="@string/btn_finish_ai_session_figma" />
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:text="@string/btn_finish_ai_session_figma"
+            android:textSize="14sp"
+            app:cornerRadius="12dp" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

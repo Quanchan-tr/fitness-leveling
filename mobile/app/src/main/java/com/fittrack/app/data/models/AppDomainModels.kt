@@ -515,13 +515,20 @@ data class PoseRealtimeResultRequest(
     @SerializedName("feedback_json") val feedbackJson: Map<String, Any> = emptyMap()
 )
 
+data class PoseUploadResponseDto(
+    @SerializedName("session_id") val sessionId: String,
+    @SerializedName("status") val status: String? = null
+)
+
 data class PoseSessionDto(
     @SerializedName("id") val id: String,
     @SerializedName("exercise_id") val exerciseId: String? = null,
     @SerializedName("mode") val mode: String? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("rep_count") val repCount: Int? = null,
-    @SerializedName("score") val score: Int? = null,
+    @SerializedName("score") val score: Double? = null,
+    @SerializedName("feedback_json") val feedbackJson: com.google.gson.JsonElement? = null,
+    @SerializedName("error_message") val errorMessage: String? = null,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("xp_awarded") val xpAwarded: Int = 0,
     @SerializedName("gamification") val gamification: GamificationDto? = null

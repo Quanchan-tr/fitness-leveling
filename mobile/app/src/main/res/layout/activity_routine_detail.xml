@@ -221,7 +221,7 @@
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
                 android:minHeight="48dp"
-                android:text="Kiểm tra tư thế bằng AI (AI Pose Check)"
+                android:text="Pose Check qua Camera"
                 android:textAllCaps="false"
                 android:textColor="@color/on_primary"
                 android:textSize="13sp"

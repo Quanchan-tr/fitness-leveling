@@ -13,79 +13,79 @@ object PoseExerciseCatalog {
     val ALL: List<PoseExerciseOption> = listOf(
         PoseExerciseOption(
             key = "squat",
-            label = "🏋️ Squat — Kiểm tra độ sâu & lưng",
+            label = "Squat",
             hint = "Đứng thẳng trước camera, thấy toàn thân trong khung hình.",
             keywords = listOf("squat")
         ),
         PoseExerciseOption(
             key = "pushup",
-            label = "💪 Push-up (Hít đất) — Khuỷu tay & hông",
+            label = "Push-up",
             hint = "Đặt camera nhìn từ bên cạnh để thấy rõ tay, vai và hông.",
             keywords = listOf("push up", "push-up", "pushup")
         ),
         PoseExerciseOption(
             key = "plank",
-            label = "🧘 Plank — Đường thẳng vai-hông-gót",
+            label = "Plank",
             hint = "Đặt camera ngang tầm người từ bên hông.",
             keywords = listOf("plank")
         ),
         PoseExerciseOption(
             key = "lunge",
-            label = "🦵 Lunge (Chùng chân) — Gối & thân trên",
+            label = "Lunge",
             hint = "Quay nghiêng 45°–90°, thấy rõ hai chân và thân trên.",
             keywords = listOf("lunge")
         ),
         PoseExerciseOption(
             key = "glute_bridge",
-            label = "🍑 Glute Bridge (Nâng hông) — Độ cao hông",
+            label = "Glute Bridge",
             hint = "Nằm ngửa ngang camera, thấy rõ vai, hông và gối.",
             keywords = listOf("glute bridge", "hip thrust")
         ),
         PoseExerciseOption(
             key = "jumping_jack",
-            label = "⚡ Jumping Jack (Bật nhảy) — Tay & chân",
+            label = "Jumping Jack",
             hint = "Đứng chính diện và lùi xa để thấy cả tay giơ cao và chân.",
             keywords = listOf("jumping jack")
         ),
         PoseExerciseOption(
             key = "mountain_climber",
-            label = "🧗 Mountain Climber (Leo núi) — Hông & gối",
+            label = "Mountain Climber",
             hint = "Quay ngang camera ở tư thế plank cao, thấy toàn thân.",
             keywords = listOf("mountain climber")
         ),
         PoseExerciseOption(
             key = "wall_sit",
-            label = "🧱 Wall Sit (Ngồi tường) — Góc gối 90°",
+            label = "Wall Sit",
             hint = "Quay ngang khi dựa lưng vào tường, thấy rõ hông, gối, cổ chân.",
             keywords = listOf("wall sit", "wall-sit")
         ),
         PoseExerciseOption(
             key = "bicep_curl",
-            label = "💪 Bicep Curl (Cuốn tạ tay) — Khuỷu & đung đưa",
+            label = "Bicep Curl",
             hint = "Đứng hơi nghiêng hoặc chính diện, thấy rõ vai, khuỷu, cổ tay.",
             keywords = listOf("bicep curl", "hammer curl", "barbell curl", "dumbbell curl")
         ),
         PoseExerciseOption(
             key = "shoulder_press",
-            label = "🙌 Shoulder Press (Đẩy vai) — Cân bằng hai tay",
+            label = "Shoulder Press",
             hint = "Đứng chính diện, chừa khoảng trống phía trên đầu.",
             keywords = listOf("shoulder press", "overhead press", "military press")
         ),
         PoseExerciseOption(
             key = "deadlift",
-            label = "🏋️ Deadlift — Góc lưng & hông",
+            label = "Deadlift",
             hint = "Đứng ngang 90° so với camera để kiểm tra trục lưng.",
             keywords = listOf("deadlift")
         ),
         PoseExerciseOption(
             key = "situp",
-            label = "🔥 Sit-up (Gập bụng) — Biên độ gập thân",
+            label = "Sit-up",
             hint = "Nằm nghiêng ngang camera, thấy đầu, vai, hông và gối.",
             keywords = listOf("sit up", "sit-up", "situp", "crunch")
         ),
         PoseExerciseOption(
             key = "lateral_raise",
-            label = "🦅 Lateral Raise (Dang vai) — Độ cao khuỷu tay",
+            label = "Lateral Raise",
             hint = "Đứng chính diện, đảm bảo đủ chiều ngang hai sải tay.",
             keywords = listOf("lateral raise", "side raise")
         )
