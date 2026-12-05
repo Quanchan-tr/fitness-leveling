@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminUploadController extends Controller
 {
-    private const ALLOWED_FOLDERS = ['exercises', 'foods', 'community'];
+    private const ALLOWED_FOLDERS = ['exercises', 'foods', 'community', 'avatars'];
     private const FILENAME_PATTERN = '/^[a-f0-9-]+\.(jpg|jpeg|png|webp|gif|mp4|mov|webm)$/i';
 
     public function store(Request $request): JsonResponse
@@ -29,9 +29,14 @@ class AdminUploadController extends Controller
         $filename = Str::uuid()->toString() . '.' . $ext;
         $path = $file->storeAs("uploads/{$folder}", $filename, 'public');
 
+        $useHttps = $request->isSecure()
+            || strcasecmp((string) $request->header('X-Forwarded-Proto', ''), 'https') === 0
+            || str_starts_with((string) config('app.url'), 'https://');
+        $mediaPath = "/api/v1/media/{$folder}/{$filename}";
+
         return response()->json([
             'data' => [
-                'url' => url("/api/v1/media/{$folder}/{$filename}"),
+                'url' => $useHttps ? secure_url($mediaPath) : url($mediaPath),
                 'path' => $path,
             ],
         ], 201);

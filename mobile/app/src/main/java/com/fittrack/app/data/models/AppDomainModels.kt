@@ -155,6 +155,7 @@ data class WorkoutLogDto(
     @SerializedName("user_id") val userId: String,
     @SerializedName("routine_id") val routineId: String? = null,
     @SerializedName("log_date") val logDate: String,
+    @SerializedName("notes") val notes: String? = null,
     @SerializedName("duration_sec") val durationSec: Int? = null,
     @SerializedName("completed_at") val completedAt: String? = null,
     @SerializedName("status") val status: String? = null,
@@ -169,7 +170,8 @@ data class WorkoutLogSetDto(
     @SerializedName("set_number") val setNumber: Int = 1,
     @SerializedName("reps") val reps: Int = 0,
     @SerializedName("weight_kg") val weightKg: Double? = 0.0,
-    @SerializedName("duration_sec") val durationSec: Int? = 0
+    @SerializedName("duration_sec") val durationSec: Int? = 0,
+    @SerializedName("exercise") val exercise: ExerciseDto? = null
 )
 
 // ── Nutrition Logs ──────────────────────────────────────────
@@ -266,6 +268,56 @@ data class GenerateAiPlanRequest(
 )
 
 // ── Community ───────────────────────────────────────────────
+data class CommunityMediaItemDto(
+    @SerializedName("url") val url: String,
+    @SerializedName("type") val type: String = "image"
+)
+
+data class CommunityWorkoutSetDto(
+    @SerializedName("set_number") val setNumber: Int = 1,
+    @SerializedName("weight_kg") val weightKg: Double? = null,
+    @SerializedName("reps") val reps: Int? = null,
+    @SerializedName("duration_sec") val durationSec: Int? = null
+)
+
+data class CommunityWorkoutExerciseDto(
+    @SerializedName("exercise_id") val exerciseId: String? = null,
+    @SerializedName("name") val name: String,
+    @SerializedName("target_muscle") val targetMuscle: String? = null,
+    @SerializedName("equipment") val equipment: String? = null,
+    @SerializedName("sets") val sets: List<CommunityWorkoutSetDto> = emptyList()
+)
+
+data class CommunityWorkoutSnapshotDto(
+    @SerializedName("source") val source: String? = "routine",
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("title") val title: String,
+    @SerializedName("date") val date: String? = null,
+    @SerializedName("duration_min") val durationMin: Int? = null,
+    @SerializedName("total_volume_kg") val totalVolumeKg: Double? = null,
+    @SerializedName("exercises") val exercises: List<CommunityWorkoutExerciseDto> = emptyList()
+)
+
+data class CommunityMealItemDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("food_name") val foodName: String,
+    @SerializedName("meal_type") val mealType: String? = null,
+    @SerializedName("log_date") val logDate: String? = null,
+    @SerializedName("calories") val calories: Int = 0,
+    @SerializedName("protein_grams") val proteinGrams: Double = 0.0,
+    @SerializedName("carbs_grams") val carbsGrams: Double = 0.0,
+    @SerializedName("fat_grams") val fatGrams: Double = 0.0
+)
+
+data class CommunityMealSnapshotDto(
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("total_calories") val totalCalories: Int = 0,
+    @SerializedName("total_protein") val totalProtein: Double = 0.0,
+    @SerializedName("total_carbs") val totalCarbs: Double = 0.0,
+    @SerializedName("total_fat") val totalFat: Double = 0.0,
+    @SerializedName("items") val items: List<CommunityMealItemDto> = emptyList()
+)
+
 data class CommunityPostDto(
     @SerializedName("id") val id: String,
     @SerializedName("user_id") val userId: String,
@@ -274,6 +326,10 @@ data class CommunityPostDto(
     @SerializedName("content") val content: String = "",
     @SerializedName("media_url") val mediaUrl: String? = null,
     @SerializedName("media_type") val mediaType: String? = null,
+    @SerializedName("media_items") val mediaItems: List<CommunityMediaItemDto>? = null,
+    @SerializedName("workout_log_id") val workoutLogId: String? = null,
+    @SerializedName("workout_snapshot") val workoutSnapshot: CommunityWorkoutSnapshotDto? = null,
+    @SerializedName("meal_snapshot") val mealSnapshot: CommunityMealSnapshotDto? = null,
     @SerializedName("likes_count") val likesCount: Int = 0,
     @SerializedName("comments_count") val commentsCount: Int = 0,
     @SerializedName("is_liked") val isLiked: Boolean = false,
@@ -291,9 +347,20 @@ data class CommunityPostDto(
     val isVideoMedia: Boolean
         get() {
             if (mediaType.equals("video", ignoreCase = true)) return true
-            val clean = mediaUrl?.substringBefore('?')?.lowercase().orEmpty()
+            val firstMedia = resolvedMediaItems.firstOrNull()
+            if (firstMedia?.type.equals("video", ignoreCase = true)) return true
+            val clean = (firstMedia?.url ?: mediaUrl)?.substringBefore('?')?.lowercase().orEmpty()
             return clean.endsWith(".mp4") || clean.endsWith(".mov") ||
                 clean.endsWith(".webm") || clean.endsWith(".mkv")
+        }
+
+    val resolvedMediaItems: List<CommunityMediaItemDto>
+        get() {
+            val explicit = mediaItems?.filter { it.url.isNotBlank() }.orEmpty()
+            if (explicit.isNotEmpty()) return explicit
+            val fallbackUrl = mediaUrl?.takeIf { it.isNotBlank() } ?: return emptyList()
+            val fallbackType = if (mediaType.equals("video", ignoreCase = true)) "video" else "image"
+            return listOf(CommunityMediaItemDto(url = fallbackUrl, type = fallbackType))
         }
 }
 
@@ -301,7 +368,10 @@ data class CreatePostRequest(
     @SerializedName("content") val content: String,
     @SerializedName("media_url") val mediaUrl: String? = null,
     @SerializedName("media_type") val mediaType: String? = null,
+    @SerializedName("media_items") val mediaItems: List<CommunityMediaItemDto>? = null,
     @SerializedName("workout_log_id") val workoutLogId: String? = null,
+    @SerializedName("workout_snapshot") val workoutSnapshot: CommunityWorkoutSnapshotDto? = null,
+    @SerializedName("meal_snapshot") val mealSnapshot: CommunityMealSnapshotDto? = null,
     @SerializedName("pose_check_session_id") val poseCheckSessionId: String? = null
 )
 

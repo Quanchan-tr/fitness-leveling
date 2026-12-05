@@ -56,6 +56,12 @@ interface ApiService {
         @Body request: com.fittrack.app.data.models.UpdateProfileRequest
     ): Response<ApiResponse<Any>>
 
+    @Multipart
+    @POST("auth/avatar")
+    suspend fun uploadAvatar(
+        @Part file: okhttp3.MultipartBody.Part
+    ): Response<ApiResponse<AvatarUploadResponseDto>>
+
     @POST("auth/change-password")
     suspend fun changePassword(
         @Body request: ChangePasswordRequest

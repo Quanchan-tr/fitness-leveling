@@ -21,6 +21,8 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -504,6 +506,49 @@ class AuthController extends Controller
                     'gamification' => $gamification,
                 ],
                 'message' => 'Profile updated successfully.',
+            ],
+        ]);
+    }
+
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        $user = $request->user();
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        $filename = Str::uuid()->toString() . '.' . $ext;
+        $file->storeAs('uploads/avatars', $filename, 'public');
+
+        $previousUrl = (string) ($user->avatar_url ?? '');
+        if (preg_match('#/api/v1/media/avatars/([a-f0-9-]+\.(?:jpg|jpeg|png|webp))$#i', $previousUrl, $m)) {
+            $oldPath = 'uploads/avatars/' . $m[1];
+            if (Storage::disk('public')->exists($oldPath)) {
+                Storage::disk('public')->delete($oldPath);
+            }
+        }
+
+        $useHttps = $request->isSecure()
+            || strcasecmp((string) $request->header('X-Forwarded-Proto', ''), 'https') === 0
+            || str_starts_with((string) config('app.url'), 'https://');
+        $avatarPath = "/api/v1/media/avatars/{$filename}";
+        $avatarUrl = $useHttps ? secure_url($avatarPath) : url($avatarPath);
+        $user->avatar_url = $avatarUrl;
+        $user->save();
+
+        $freshUser = $user->fresh();
+        $gamification = $this->gamificationService->getGamificationSummary($freshUser);
+
+        return response()->json([
+            'data' => [
+                'avatar_url' => $avatarUrl,
+                'user' => [
+                    ...$freshUser->toArray(),
+                    'gamification' => $gamification,
+                ],
+                'message' => 'Cập nhật ảnh đại diện thành công.',
             ],
         ]);
     }

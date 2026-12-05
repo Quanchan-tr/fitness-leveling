@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::get('stats', [AuthController::class, 'stats']);
             Route::put('profile', [AuthController::class, 'updateProfile']);
+            Route::post('avatar', [AuthController::class, 'uploadAvatar']);
             Route::post('change-password', [AuthController::class, 'changePassword']);
             Route::post('logout', [AuthController::class, 'logout']);
         });
@@ -61,7 +62,7 @@ Route::prefix('v1')->group(function () {
     // --- PUBLIC ADMIN & COMMUNITY MEDIA ---
     Route::get('media/{folder}/{filename}', [AdminUploadController::class, 'serve'])
         ->where([
-            'folder' => 'exercises|foods|community',
+            'folder' => 'exercises|foods|community|avatars',
             'filename' => '[a-f0-9-]+\.(jpg|jpeg|png|webp|gif|mp4|mov|webm)',
         ]);
 

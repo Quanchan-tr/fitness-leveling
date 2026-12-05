@@ -2,8 +2,13 @@ package com.fittrack.app.ui.profile
 
 import com.fittrack.app.ui.BaseActivity
 import android.app.DatePickerDialog
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -13,9 +18,14 @@ import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityEditProfileBinding
 import com.fittrack.app.ui.BottomNavTab
 import com.fittrack.app.ui.setupBottomNav
+import com.fittrack.app.util.loadAvatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -45,6 +55,18 @@ class EditProfileActivity : BaseActivity() {
     private val displayDateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.US)
     private val backendDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
+    private val pickAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) uploadSelectedAvatar(uri)
+    }
+
+    private val fallbackAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) uploadSelectedAvatar(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEditProfileBinding.inflate(layoutInflater)
@@ -58,6 +80,17 @@ class EditProfileActivity : BaseActivity() {
         )
 
         session = SessionManager.getInstance(this)
+
+        binding.ivAvatar.loadAvatar(session.userAvatarUrl)
+        binding.flEditAvatar.setOnClickListener {
+            try {
+                pickAvatarLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            } catch (_: Exception) {
+                fallbackAvatarLauncher.launch("image/*")
+            }
+        }
 
         setupPickers()
 
@@ -163,6 +196,8 @@ class EditProfileActivity : BaseActivity() {
                 }
                 if (response.isSuccessful && response.body()?.data != null) {
                     val user = response.body()!!.data!!
+                    session.hydrateFromUserProfile(user)
+                    binding.ivAvatar.loadAvatar(user.avatarUrl ?: session.userAvatarUrl)
                     binding.etFullName.setText(user.name)
                     user.heightCm?.let { binding.etHeight.setText(it.toString()) }
                     user.weightKg?.let { binding.etWeight.setText(it.toString()) }
@@ -297,6 +332,84 @@ class EditProfileActivity : BaseActivity() {
                     "Lỗi kết nối mạng: không thể cập nhật hồ sơ.",
                     Toast.LENGTH_LONG
                 ).show()
+            }
+        }
+    }
+
+    private fun uploadSelectedAvatar(uri: Uri) {
+        if (!session.isLoggedIn) {
+            Toast.makeText(this, "Vui lòng đăng nhập để đổi ảnh đại diện.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        binding.flEditAvatar.isEnabled = false
+        lifecycleScope.launch {
+            var tempFile: File? = null
+            try {
+                val prepared = withContext(Dispatchers.IO) {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    }
+                    val maxOrig = maxOf(bounds.outWidth, bounds.outHeight)
+                    if (maxOrig <= 0) return@withContext null
+
+                    var sampleSize = 1
+                    while (maxOrig / sampleSize > 1024) {
+                        sampleSize *= 2
+                    }
+                    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    val bmp = contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, decodeOpts)
+                    } ?: return@withContext null
+
+                    val out = File.createTempFile("avatar_upload_", ".jpg", cacheDir)
+                    out.outputStream().use { fos ->
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 85, fos)
+                    }
+                    bmp to out
+                }
+
+                if (prepared == null) {
+                    Toast.makeText(this@EditProfileActivity, "Không thể đọc ảnh đã chọn.", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
+                val (previewBitmap, file) = prepared
+                tempFile = file
+                binding.ivAvatar.setPadding(0, 0, 0, 0)
+                binding.ivAvatar.clearColorFilter()
+                binding.ivAvatar.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                binding.ivAvatar.setImageBitmap(previewBitmap)
+
+                val part = MultipartBody.Part.createFormData(
+                    "file",
+                    "avatar_${System.currentTimeMillis()}.jpg",
+                    file.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                )
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@EditProfileActivity).uploadAvatar(part)
+                }
+                val dto = res.body()?.data
+                if (res.isSuccessful && dto != null && dto.avatarUrl.isNotBlank()) {
+                    session.userAvatarUrl = dto.avatarUrl
+                    binding.ivAvatar.loadAvatar(dto.avatarUrl)
+                    setResult(RESULT_OK)
+                    Toast.makeText(this@EditProfileActivity, "Đã cập nhật ảnh đại diện!", Toast.LENGTH_SHORT).show()
+                } else {
+                    binding.ivAvatar.loadAvatar(session.userAvatarUrl)
+                    Toast.makeText(
+                        this@EditProfileActivity,
+                        "Không thể tải ảnh đại diện (${res.code()}).",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (_: Exception) {
+                binding.ivAvatar.loadAvatar(session.userAvatarUrl)
+                Toast.makeText(this@EditProfileActivity, "Lỗi kết nối khi tải ảnh đại diện.", Toast.LENGTH_SHORT).show()
+            } finally {
+                tempFile?.delete()
+                binding.flEditAvatar.isEnabled = true
             }
         }
     }

@@ -13,6 +13,26 @@ export function removeVietnameseTones(str: string): string {
     .trim();
 }
 
+function scoreFoodMatch(food: FoodItem, rawLower: string, normalizedQuery: string): number {
+  const nameLower = food.name.toLowerCase().trim();
+  const normName = removeVietnameseTones(nameLower);
+
+  if (nameLower === rawLower) return 0;
+  if (nameLower.startsWith(rawLower)) return 1;
+  if (nameLower.includes(` ${rawLower}`)) return 2;
+  if (nameLower.includes(rawLower)) return 3;
+
+  if (normName === normalizedQuery) return 4;
+  if (normName.startsWith(normalizedQuery)) return 5;
+  if (normName.includes(` ${normalizedQuery}`)) return 6;
+  if (normName.includes(normalizedQuery)) return 7;
+
+  const normCategory = removeVietnameseTones(food.category || '');
+  if (normCategory.includes(normalizedQuery)) return 8;
+
+  return 9;
+}
+
 export function useFoodSearch(foods: FoodItem[]) {
   const [query, setQuery] = useState('');
 
@@ -25,7 +45,7 @@ export function useFoodSearch(foods: FoodItem[]) {
     const normalizedQuery = removeVietnameseTones(rawTrimmed);
     const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
 
-    return foods.filter((food) => {
+    const matched = foods.filter((food) => {
       const name = food.name.toLowerCase();
       const normalizedName = removeVietnameseTones(name);
       const nameEn = (food.name_en || '').toLowerCase();
@@ -34,7 +54,6 @@ export function useFoodSearch(foods: FoodItem[]) {
       const tags = (food.tags || []).map((t) => t.toLowerCase());
       const normalizedTags = (food.tags || []).map((t) => removeVietnameseTones(t));
 
-      // Direct full match check
       const fullMatch =
         name.includes(rawTrimmed) ||
         normalizedName.includes(normalizedQuery) ||
@@ -46,7 +65,6 @@ export function useFoodSearch(foods: FoodItem[]) {
 
       if (fullMatch) return true;
 
-      // Multi-token match check (e.g. "uc ga", "bo nuong", "bun cha")
       if (queryTokens.length > 1) {
         const matchesAllTokens = queryTokens.every(
           (token) =>
@@ -59,6 +77,14 @@ export function useFoodSearch(foods: FoodItem[]) {
       }
 
       return false;
+    });
+
+    return matched.sort((a, b) => {
+      const sa = scoreFoodMatch(a, rawTrimmed, normalizedQuery);
+      const sb = scoreFoodMatch(b, rawTrimmed, normalizedQuery);
+      if (sa !== sb) return sa - sb;
+      if (a.name.length !== b.name.length) return a.name.length - b.name.length;
+      return a.name.localeCompare(b.name, 'vi');
     });
   }, [foods, query]);
 

@@ -1108,6 +1108,11 @@ class BodyMetricsFragment : Fragment() {
             }
         }
 
+        var pickerPage = 1
+        var pickerLastPage = 1
+        val pickerFoods = mutableListOf<FoodItemDto>()
+        lateinit var runFoodSearch: (String, Boolean) -> Unit
+
         fun renderPickerFoods(foods: List<FoodItemDto>) {
             llFoodResults.removeAllViews()
             if (foods.isEmpty()) {
@@ -1121,7 +1126,6 @@ class BodyMetricsFragment : Fragment() {
             }
 
             foods.forEach { food ->
-                val typeTag = if (food.itemType.equals("RAW", true)) "[Nguyên liệu]" else "[Món ăn]"
                 val row = LinearLayout(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1141,7 +1145,7 @@ class BodyMetricsFragment : Fragment() {
                 }
                 val label = TextView(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    text = "$typeTag ${food.name} (${food.calories} kcal • ${food.protein.roundToInt()}g P)"
+                    text = "${food.name} (${food.calories} kcal • ${food.protein.roundToInt()}g P)"
                     textSize = 11.5f
                 }
 
@@ -1180,13 +1184,43 @@ class BodyMetricsFragment : Fragment() {
                 row.addView(label)
                 llFoodResults.addView(row)
             }
+
+            if (pickerPage < pickerLastPage) {
+                llFoodResults.addView(TextView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dpToPx(4) }
+                    gravity = Gravity.CENTER
+                    setPadding(dpToPx(8), dpToPx(10), dpToPx(8), dpToPx(10))
+                    text = "Tải thêm món (${foods.size} đang hiển thị)..."
+                    textSize = 12f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        runFoodSearch(etSearch.text?.toString().orEmpty(), false)
+                    }
+                })
+            }
         }
 
-        fun runFoodSearch(q: String) {
+        runFoodSearch = { q, reset ->
             searchJob?.cancel()
             searchJob = viewLifecycleOwner.lifecycleScope.launch {
-                val results = foodRepository.searchFoods(q, category = "ALL", limit = 30, itemType = activeItemType)
-                if (isAdded) renderPickerFoods(results)
+                val targetPage = if (reset) 1 else (pickerPage + 1)
+                val res = foodRepository.searchFoodsWithMeta(q, category = "ALL", limit = 40, itemType = activeItemType, page = targetPage)
+                pickerPage = res.currentPage
+                pickerLastPage = res.lastPage
+                if (reset) {
+                    pickerFoods.clear()
+                    pickerFoods.addAll(res.items)
+                } else {
+                    val existing = pickerFoods.map { it.id }.toSet()
+                    pickerFoods.addAll(res.items.filter { it.id !in existing })
+                }
+                if (isAdded) renderPickerFoods(pickerFoods)
             }
         }
 
@@ -1202,7 +1236,7 @@ class BodyMetricsFragment : Fragment() {
                     )
                     v.setTextColor(ContextCompat.getColor(ctx, if (active) R.color.on_primary else R.color.text_dark))
                 }
-                runFoodSearch(etSearch.text?.toString().orEmpty())
+                runFoodSearch(etSearch.text?.toString().orEmpty(), true)
             }
         }
 
@@ -1214,7 +1248,7 @@ class BodyMetricsFragment : Fragment() {
                 debounceJob?.cancel()
                 debounceJob = viewLifecycleOwner.lifecycleScope.launch {
                     delay(200)
-                    runFoodSearch(s?.toString().orEmpty())
+                    runFoodSearch(s?.toString().orEmpty(), true)
                 }
             }
         })
@@ -1336,7 +1370,7 @@ class BodyMetricsFragment : Fragment() {
         }
 
         updateMacroPreview()
-        runFoodSearch("")
+        runFoodSearch("", true)
         dialog.show()
     }
 

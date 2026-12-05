@@ -51,9 +51,29 @@ class CommunityController extends Controller
                 ->get()
                 ->groupBy('post_id');
 
-        $items = collect($posts->items())->map(function ($post) use ($userLikes, $previewCommentsByPost) {
+        $useHttps = $this->shouldUseHttps($request);
+        $items = collect($posts->items())->map(function ($post) use ($userLikes, $previewCommentsByPost, $useHttps) {
             $data = $post->toArray();
             $data['is_liked'] = isset($userLikes[$post->id]);
+            $data['media_url'] = $this->normalizeMediaUrl($post->media_url, $useHttps);
+
+            if (!empty($data['user']['avatar_url'])) {
+                $data['user']['avatar_url'] = $this->normalizeMediaUrl((string) $data['user']['avatar_url'], $useHttps);
+            }
+
+            if (!empty($data['media_items']) && is_array($data['media_items'])) {
+                $data['media_items'] = array_values(array_map(function ($item) use ($useHttps) {
+                    if (is_array($item) && !empty($item['url'])) {
+                        $item['url'] = $this->normalizeMediaUrl((string) $item['url'], $useHttps);
+                    }
+                    return $item;
+                }, $data['media_items']));
+            } elseif (!empty($data['media_url'])) {
+                $data['media_items'] = [[
+                    'url' => $data['media_url'],
+                    'type' => $post->media_type ?: 'image',
+                ]];
+            }
             $previews = $previewCommentsByPost->get($post->id, collect())
                 ->take(2)
                 ->reverse()
@@ -79,9 +99,12 @@ class CommunityController extends Controller
         $userId = $request->user()->id;
 
         $validated = $request->validate([
-            'content' => 'required_without:media_url|nullable|string|max:2000',
+            'content' => 'nullable|string|max:2000',
             'media_url' => 'nullable|url|max:500',
             'media_type' => 'nullable|in:image,video',
+            'media_items' => 'nullable|array|max:6',
+            'media_items.*.url' => 'required_with:media_items|url|max:500',
+            'media_items.*.type' => 'required_with:media_items|in:image,video',
             'workout_log_id' => [
                 'nullable',
                 'uuid',
@@ -95,14 +118,73 @@ class CommunityController extends Controller
                 Rule::exists('pose_check_sessions', 'id')
                     ->where('user_id', $userId),
             ],
+            'workout_snapshot' => 'nullable|array',
+            'workout_snapshot.source' => 'nullable|in:routine,log',
+            'workout_snapshot.id' => 'nullable|string|max:100',
+            'workout_snapshot.title' => 'required_with:workout_snapshot|string|max:150',
+            'workout_snapshot.date' => 'nullable|string|max:40',
+            'workout_snapshot.duration_min' => 'nullable|integer|min:0|max:1440',
+            'workout_snapshot.total_volume_kg' => 'nullable|numeric|min:0',
+            'workout_snapshot.exercises' => 'nullable|array|max:40',
+            'meal_snapshot' => 'nullable|array',
+            'meal_snapshot.title' => 'nullable|string|max:150',
+            'meal_snapshot.total_calories' => 'nullable|numeric|min:0',
+            'meal_snapshot.total_protein' => 'nullable|numeric|min:0',
+            'meal_snapshot.total_carbs' => 'nullable|numeric|min:0',
+            'meal_snapshot.total_fat' => 'nullable|numeric|min:0',
+            'meal_snapshot.items' => 'required_with:meal_snapshot|array|min:1|max:30',
         ]);
+
+        $useHttps = $this->shouldUseHttps($request);
+        $rawContent = trim((string) ($validated['content'] ?? ''));
+        $mediaItems = array_values(array_map(function (array $item) use ($useHttps): array {
+            $item['url'] = $this->normalizeMediaUrl((string) $item['url'], $useHttps) ?? $item['url'];
+            return $item;
+        }, $validated['media_items'] ?? []));
+
+        if ($mediaItems !== []) {
+            $hasVideo = collect($mediaItems)->contains(fn ($m) => ($m['type'] ?? 'image') === 'video');
+            if ($hasVideo && count($mediaItems) > 1) {
+                return response()->json([
+                    'error' => [
+                        'code' => 'INVALID_MEDIA_COMBINATION',
+                        'message' => 'Chỉ hỗ trợ tối đa 6 ảnh hoặc 1 video mỗi bài viết.',
+                    ],
+                ], 422);
+            }
+            $mediaUrl = $mediaItems[0]['url'];
+            $mediaType = $mediaItems[0]['type'];
+        } elseif (!empty($validated['media_url'])) {
+            $mediaUrl = $this->normalizeMediaUrl((string) $validated['media_url'], $useHttps) ?? $validated['media_url'];
+            $mediaType = $validated['media_type'] ?? 'image';
+            $mediaItems = [['url' => $mediaUrl, 'type' => $mediaType]];
+        } else {
+            $mediaUrl = null;
+            $mediaType = null;
+            $mediaItems = null;
+        }
+
+        $workoutSnapshot = $validated['workout_snapshot'] ?? null;
+        $mealSnapshot = $validated['meal_snapshot'] ?? null;
+
+        if ($rawContent === '' && $mediaItems === null && $workoutSnapshot === null && $mealSnapshot === null) {
+            return response()->json([
+                'error' => [
+                    'code' => 'EMPTY_POST',
+                    'message' => 'Bài viết cần có nội dung, hình ảnh/video hoặc đính kèm buổi tập/bữa ăn.',
+                ],
+            ], 422);
+        }
 
         $post = CommunityPost::create([
             'user_id' => $userId,
-            'content' => (string) ($validated['content'] ?? ''),
-            'media_url' => $validated['media_url'] ?? null,
-            'media_type' => $validated['media_type'] ?? null,
+            'content' => $rawContent,
+            'media_url' => $mediaUrl,
+            'media_type' => $mediaType,
+            'media_items' => $mediaItems,
             'workout_log_id' => $validated['workout_log_id'] ?? null,
+            'workout_snapshot' => $workoutSnapshot,
+            'meal_snapshot' => $mealSnapshot,
             'pose_check_session_id' => $validated['pose_check_session_id'] ?? null,
             'likes_count' => 0,
             'comments_count' => 0,
@@ -135,13 +217,38 @@ class CommunityController extends Controller
         $filename = Str::uuid()->toString() . '.' . $ext;
         $path = $file->storeAs('uploads/community', $filename, 'public');
 
+        $mediaPath = "/api/v1/media/community/{$filename}";
+        $mediaUrl = $this->shouldUseHttps($request) ? secure_url($mediaPath) : url($mediaPath);
+
         return response()->json([
             'data' => [
-                'url' => url("/api/v1/media/community/{$filename}"),
+                'url' => $mediaUrl,
                 'path' => $path,
                 'media_type' => $mediaType,
             ],
         ], 201);
+    }
+
+    private function shouldUseHttps(Request $request): bool
+    {
+        return $request->isSecure()
+            || strcasecmp((string) $request->header('X-Forwarded-Proto', ''), 'https') === 0
+            || str_starts_with((string) config('app.url'), 'https://');
+    }
+
+    private function normalizeMediaUrl(?string $url, bool $useHttps): ?string
+    {
+        if ($url === null || trim($url) === '') {
+            return $url;
+        }
+        $trimmed = trim($url);
+        if (str_starts_with($trimmed, '/')) {
+            return $useHttps ? secure_url($trimmed) : url($trimmed);
+        }
+        if ($useHttps && str_starts_with($trimmed, 'http://') && !str_contains($trimmed, 'http://localhost') && !str_contains($trimmed, 'http://127.0.0.1') && !str_contains($trimmed, 'http://10.0.2.2')) {
+            return 'https://' . substr($trimmed, 7);
+        }
+        return $trimmed;
     }
 
     public function toggleLike(Request $request, string $id): JsonResponse

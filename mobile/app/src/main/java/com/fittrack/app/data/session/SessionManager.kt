@@ -31,6 +31,7 @@ class SessionManager(context: Context) {
         private const val KEY_USER_XP = "user_xp"
         private const val KEY_USER_STREAK = "user_streak"
         private const val KEY_USER_ROLE = "user_role"
+        private const val KEY_USER_AVATAR_URL = "user_avatar_url"
         private const val KEY_BASE_URL = "base_url"
 
         // User Physical Metrics
@@ -119,6 +120,10 @@ class SessionManager(context: Context) {
     var userRole: String
         get() = prefs.getString(KEY_USER_ROLE, "user") ?: "user"
         set(value) = prefs.edit().putString(KEY_USER_ROLE, value).apply()
+
+    var userAvatarUrl: String?
+        get() = prefs.getString(KEY_USER_AVATAR_URL, null)
+        set(value) = prefs.edit().putString(KEY_USER_AVATAR_URL, value).apply()
 
     val isAdmin: Boolean
         get() = userRole.equals("admin", ignoreCase = true)
@@ -614,6 +619,7 @@ class SessionManager(context: Context) {
         userXp = user.xp
         userStreak = user.currentStreak
         if (!user.role.isNullOrBlank()) userRole = user.role
+        userAvatarUrl = user.avatarUrl?.takeIf { it.isNotBlank() }
         if (!user.gender.isNullOrBlank()) userGender = user.gender
         if (!user.birthDate.isNullOrBlank()) userBirthDate = user.birthDate
         if (!user.goal.isNullOrBlank()) {
@@ -628,6 +634,7 @@ class SessionManager(context: Context) {
         userName = me.name
         userEmail = me.email
         if (!me.role.isNullOrBlank()) userRole = me.role
+        userAvatarUrl = me.avatarUrl?.takeIf { it.isNotBlank() }
         if (!me.gender.isNullOrBlank()) userGender = me.gender
         if (!me.birthDate.isNullOrBlank()) userBirthDate = me.birthDate
         if (!me.goal.isNullOrBlank()) {

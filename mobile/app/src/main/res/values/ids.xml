@@ -4,4 +4,5 @@
     <item name="tag_initial_padding_bottom" type="id" />
     <item name="tag_onboarding_orig_text_color" type="id" />
     <item name="tag_back_callback_registered" type="id" />
+    <item name="tag_avatar_orig_padding" type="id" />
 </resources>

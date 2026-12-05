@@ -18,6 +18,7 @@ import com.fittrack.app.databinding.ActivityCommunityLikesBinding
 import com.fittrack.app.databinding.ItemCommunityLikeUserBinding
 import com.fittrack.app.ui.BaseActivity
 import com.fittrack.app.util.WindowInsetsHelper
+import com.fittrack.app.util.loadAvatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -201,6 +202,7 @@ class CommunityLikesActivity : BaseActivity() {
 
             fun bind(user: PostLikeUserDto) {
                 val ctx = itemBinding.root.context
+                itemBinding.ivLikeUserAvatar.loadAvatar(user.avatarUrl)
                 itemBinding.tvLikeUserName.text = user.name.ifBlank { "Người dùng FitTrack" }
                 itemBinding.tvLikeUserMeta.text = "Cấp ${user.level}"
 

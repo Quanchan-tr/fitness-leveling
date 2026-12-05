@@ -20,13 +20,19 @@ class CommunityPost extends Model
         'content',
         'media_url',
         'media_type',
+        'media_items',
         'workout_log_id',
+        'workout_snapshot',
+        'meal_snapshot',
         'pose_check_session_id',
         'likes_count',
         'comments_count',
     ];
 
     protected $casts = [
+        'media_items' => 'array',
+        'workout_snapshot' => 'array',
+        'meal_snapshot' => 'array',
         'likes_count' => 'integer',
         'comments_count' => 'integer',
     ];

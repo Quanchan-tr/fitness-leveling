@@ -1,16 +1,22 @@
 package com.fittrack.app.ui.modal
 
-import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.CreateNutritionLogRequest
@@ -19,18 +25,25 @@ import com.fittrack.app.data.repository.FoodRepository
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityModalLogMealBinding
 import com.fittrack.app.databinding.ItemModalFoodRowBinding
+import com.fittrack.app.ui.BaseActivity
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class LogMealModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalLogMealBinding
     private lateinit var foodRepository: FoodRepository
+    private lateinit var foodAdapter: FoodResultsAdapter
+
     private val selectedMeals = mutableListOf<CreateNutritionLogRequest>()
     private val selectedMealKeys = mutableMapOf<Int, String>()
     private val syncedMealIndices = mutableSetOf<Int>()
@@ -40,7 +53,15 @@ class LogMealModalActivity : BaseActivity() {
     private var currentCategory = "ALL"
     private var currentItemType: String? = null // null (ALL), "DISH", "RAW"
     private var currentMealType = "lunch" // breakfast, lunch, dinner, snack
+    private var currentQuery = ""
     private var searchJob: Job? = null
+
+    private val loadedFoods = mutableListOf<FoodItemDto>()
+    private var currentPage = 1
+    private var lastPage = 1
+    private var totalMatches = 0
+    private var isLoadingPage = false
+    private var searchGeneration = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,17 +76,65 @@ class LogMealModalActivity : BaseActivity() {
         foodRepository = FoodRepository.getInstance(this)
 
         initDefaultMealType()
+        setupFoodRecycler()
         setupListeners()
         setupMealTypeChips()
         setupItemTypeTabs()
         setupCategoryChips()
         setupSearchInput()
 
-        loadFoodResults("", currentCategory)
+        loadFoodResults("", currentCategory, reset = true)
+    }
+
+    private fun setupFoodRecycler() {
+        val lm = LinearLayoutManager(this)
+        foodAdapter = FoodResultsAdapter { food, isRaw ->
+            if (!selectedFoodIds.contains(food.id)) {
+                showPortionDialog(food, isRaw) { multiplier, portionDesc ->
+                    selectedFoodIds.add(food.id)
+                    val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                    val cal = (food.calories * multiplier).toInt()
+                    val p = food.protein * multiplier
+                    val c = food.carbs * multiplier
+                    val f = food.fat * multiplier
+
+                    selectedMeals.add(
+                        CreateNutritionLogRequest(
+                            logDate = todayDate,
+                            mealType = currentMealType,
+                            foodName = "${food.name} ($portionDesc)",
+                            calories = cal,
+                            proteinGrams = p,
+                            carbsGrams = c,
+                            fatGrams = f
+                        )
+                    )
+
+                    foodAdapter.notifyDataSetChanged()
+                    Toast.makeText(
+                        this,
+                        "Đã thêm $portionDesc ${food.name} vào bữa $currentMealType!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+        binding.rvFoodResults.layoutManager = lm
+        binding.rvFoodResults.adapter = foodAdapter
+        binding.rvFoodResults.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
+                val totalItemCount = lm.itemCount
+                val lastVisible = lm.findLastVisibleItemPosition()
+                if (!isLoadingPage && currentPage < lastPage && lastVisible >= totalItemCount - 8) {
+                    loadFoodResults(currentQuery, currentCategory, reset = false)
+                }
+            }
+        })
     }
 
     private fun initDefaultMealType() {
-        val requested = intent.getStringExtra("MEAL_TYPE")?.lowercase(java.util.Locale.ROOT)
+        val requested = intent.getStringExtra("MEAL_TYPE")?.lowercase(Locale.ROOT)
         if (requested in listOf("breakfast", "lunch", "dinner", "snack")) {
             currentMealType = requested!!
             updateMealTypeChipStyles()
@@ -143,7 +212,7 @@ class LogMealModalActivity : BaseActivity() {
             tab.setOnClickListener {
                 currentItemType = type
                 updateTypeTabStyles(tab)
-                loadFoodResults(binding.etSearchFood.text?.toString().orEmpty(), currentCategory)
+                loadFoodResults(binding.etSearchFood.text?.toString().orEmpty(), currentCategory, reset = true)
             }
         }
         updateTypeTabStyles(binding.tabFoodTypeAll)
@@ -167,7 +236,7 @@ class LogMealModalActivity : BaseActivity() {
                 searchJob?.cancel()
                 searchJob = lifecycleScope.launch {
                     delay(200)
-                    loadFoodResults(s?.toString().orEmpty(), currentCategory)
+                    loadFoodResults(s?.toString().orEmpty(), currentCategory, reset = true)
                 }
             }
         })
@@ -186,7 +255,7 @@ class LogMealModalActivity : BaseActivity() {
             view.setOnClickListener {
                 currentCategory = category
                 updateChipStyles(view, chips.map { it.first })
-                loadFoodResults(binding.etSearchFood.text?.toString().orEmpty(), currentCategory)
+                loadFoodResults(binding.etSearchFood.text?.toString().orEmpty(), currentCategory, reset = true)
             }
         }
     }
@@ -203,103 +272,139 @@ class LogMealModalActivity : BaseActivity() {
         }
     }
 
-    private fun loadFoodResults(query: String, category: String) {
+    private fun loadFoodResults(query: String, category: String, reset: Boolean) {
+        if (reset) {
+            searchGeneration++
+            currentQuery = query
+            currentPage = 1
+            lastPage = 1
+            isLoadingPage = false
+        } else {
+            if (isLoadingPage || currentPage >= lastPage) return
+        }
+
+        val gen = searchGeneration
+        val pageToFetch = if (reset) 1 else (currentPage + 1)
+        isLoadingPage = true
+        updateStatusText(loadingMore = !reset)
+
         lifecycleScope.launch {
-            val result = foodRepository.searchFoodsWithMeta(
-                query = query,
-                category = category,
-                limit = 60,
-                itemType = currentItemType,
-                page = 1
-            )
-            if (result.fromOfflineFallback && !lastOfflineWarningShown) {
-                lastOfflineWarningShown = true
-                Toast.makeText(
-                    this@LogMealModalActivity,
-                    "Mất kết nối máy chủ (${result.errorMessage ?: "offline"}). Đang tra cứu dữ liệu ngoại tuyến.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else if (!result.fromOfflineFallback) {
-                lastOfflineWarningShown = false
+            try {
+                val result = foodRepository.searchFoodsWithMeta(
+                    query = query,
+                    category = category,
+                    limit = 40,
+                    itemType = currentItemType,
+                    page = pageToFetch
+                )
+                if (gen != searchGeneration) return@launch
+
+                if (result.fromOfflineFallback && !lastOfflineWarningShown) {
+                    lastOfflineWarningShown = true
+                    Toast.makeText(
+                        this@LogMealModalActivity,
+                        "Mất kết nối máy chủ (${result.errorMessage ?: "offline"}). Đang tra cứu dữ liệu ngoại tuyến.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else if (!result.fromOfflineFallback) {
+                    lastOfflineWarningShown = false
+                }
+
+                currentPage = result.currentPage
+                lastPage = result.lastPage
+                totalMatches = result.total
+
+                if (reset) {
+                    loadedFoods.clear()
+                    loadedFoods.addAll(result.items)
+                    binding.rvFoodResults.scrollToPosition(0)
+                } else {
+                    val existingIds = loadedFoods.map { it.id }.toSet()
+                    loadedFoods.addAll(result.items.filter { it.id !in existingIds })
+                }
+
+                foodAdapter.submitList(loadedFoods.toList())
+                binding.tvFoodEmpty.visibility = if (loadedFoods.isEmpty()) View.VISIBLE else View.GONE
+            } finally {
+                if (gen == searchGeneration) {
+                    isLoadingPage = false
+                    updateStatusText(loadingMore = false)
+                }
             }
-            renderFoodList(result.items)
         }
     }
 
-    private fun renderFoodList(foods: List<FoodItemDto>) {
-        binding.layoutFoodResults.removeAllViews()
+    private fun updateStatusText(loadingMore: Boolean) {
+        binding.tvFoodCountStatus.text = when {
+            loadingMore -> "Đang tải thêm món (${loadedFoods.size}/$totalMatches)..."
+            totalMatches == 0 -> ""
+            loadedFoods.size < totalMatches -> "Hiển thị ${loadedFoods.size} / $totalMatches kết quả • Cuộn xuống để xem thêm"
+            else -> "Tất cả ${loadedFoods.size} kết quả"
+        }
+    }
 
-        if (foods.isEmpty()) {
-            val emptyTv = TextView(this).apply {
-                text = "Không tìm thấy món ăn nào phù hợp"
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(context, R.color.modal_chip_gray_text))
-                setPadding(16, 24, 16, 24)
-                textAlignment = View.TEXT_ALIGNMENT_CENTER
-            }
-            binding.layoutFoodResults.addView(emptyTv)
-            return
+    private inner class FoodResultsAdapter(
+        private val onAddClick: (FoodItemDto, Boolean) -> Unit
+    ) : RecyclerView.Adapter<FoodResultsAdapter.FoodViewHolder>() {
+
+        private var items: List<FoodItemDto> = emptyList()
+
+        fun submitList(newItems: List<FoodItemDto>) {
+            items = newItems
+            notifyDataSetChanged()
         }
 
-        for (food in foods) {
-            val rowBinding = ItemModalFoodRowBinding.inflate(layoutInflater, binding.layoutFoodResults, false)
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FoodViewHolder {
+            val rowBinding = ItemModalFoodRowBinding.inflate(
+                LayoutInflater.from(parent.context), parent, false
+            )
+            return FoodViewHolder(rowBinding)
+        }
 
-            val isRaw = food.itemType.equals("RAW", ignoreCase = true) || food.id.startsWith("raw_")
-            val typeTag = if (isRaw) "[RAW]" else "[Món]"
-            val serving = food.servingSize ?: food.baseServing ?: if (isRaw) "100g" else "1 suất"
-            rowBinding.tvFoodName.text = "$typeTag ${food.name} ($serving)"
+        override fun onBindViewHolder(holder: FoodViewHolder, position: Int) {
+            holder.bind(items[position])
+        }
 
-            val macroText = "${food.calories} kcal • P: ${food.protein}g • C: ${food.carbs}g • F: ${food.fat}g"
-            rowBinding.tvFoodMacro.text = macroText
+        override fun getItemCount(): Int = items.size
 
-            val isSelected = selectedFoodIds.contains(food.id)
-            if (isSelected) {
-                rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_added)
-                rowBinding.btnAddFood.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_food_item)
-                rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.modal_chip_gray_text))
-            } else {
-                rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_add_item)
-                rowBinding.btnAddFood.background = ContextCompat.getDrawable(this, R.drawable.bg_primary_button)
-                rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.white))
-            }
+        inner class FoodViewHolder(
+            private val rowBinding: ItemModalFoodRowBinding
+        ) : RecyclerView.ViewHolder(rowBinding.root) {
 
-            rowBinding.btnAddFood.setOnClickListener {
-                if (!selectedFoodIds.contains(food.id)) {
-                    showPortionDialog(food, isRaw) { multiplier, portionDesc ->
-                        selectedFoodIds.add(food.id)
-                        val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                        val cal = (food.calories * multiplier).toInt()
-                        val p = food.protein * multiplier
-                        val c = food.carbs * multiplier
-                        val f = food.fat * multiplier
+            fun bind(food: FoodItemDto) {
+                val isRaw = food.itemType.equals("RAW", ignoreCase = true) || food.id.startsWith("raw_")
+                val serving = food.servingSize ?: food.baseServing ?: if (isRaw) "100g" else "1 phần"
+                rowBinding.tvFoodName.text = food.name
 
-                        selectedMeals.add(
-                            CreateNutritionLogRequest(
-                                logDate = todayDate,
-                                mealType = currentMealType,
-                                foodName = "${food.name} ($portionDesc)",
-                                calories = cal,
-                                proteinGrams = p,
-                                carbsGrams = c,
-                                fatGrams = f
-                            )
-                        )
+                val macroText = "$serving • ${food.calories} kcal • P: ${food.protein}g • C: ${food.carbs}g • F: ${food.fat}g"
+                rowBinding.tvFoodMacro.text = macroText
 
-                        rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_added)
-                        rowBinding.btnAddFood.background = ContextCompat.getDrawable(this, R.drawable.bg_modal_food_item)
-                        rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this, R.color.modal_chip_gray_text))
+                val isSelected = selectedFoodIds.contains(food.id)
+                if (isSelected) {
+                    rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_added)
+                    rowBinding.btnAddFood.background = ContextCompat.getDrawable(this@LogMealModalActivity, R.drawable.bg_modal_food_item)
+                    rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this@LogMealModalActivity, R.color.modal_chip_gray_text))
+                } else {
+                    rowBinding.btnAddFood.text = getString(R.string.modal_meal_btn_add_item)
+                    rowBinding.btnAddFood.background = ContextCompat.getDrawable(this@LogMealModalActivity, R.drawable.bg_primary_button)
+                    rowBinding.btnAddFood.setTextColor(ContextCompat.getColor(this@LogMealModalActivity, R.color.white))
+                }
 
-                        Toast.makeText(
-                            this,
-                            "Đã thêm $portionDesc ${food.name} vào bữa $currentMealType!",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                rowBinding.btnAddFood.setOnClickListener {
+                    onAddClick(food, isRaw)
                 }
             }
-
-            binding.layoutFoodResults.addView(rowBinding.root)
         }
+    }
+
+    private fun extractServingUnit(serving: String): String {
+        val cleaned = serving.replace(Regex("\\([^)]*\\)"), "").trim()
+        val match = Regex("^[\\d.,]+\\s*(.+)$").find(cleaned)
+        return match?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() } ?: "phần"
+    }
+
+    private fun formatCompactNumber(v: Double): String {
+        return if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.US, "%.1f", v)
     }
 
     private fun showPortionDialog(
@@ -317,48 +422,151 @@ class LogMealModalActivity : BaseActivity() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_meal_portion_edit, null, false)
         val tvName = dialogView.findViewById<TextView>(R.id.tv_edit_food_name)
         val tvMeal = dialogView.findViewById<TextView>(R.id.tv_edit_meal_label)
+        val tvBaseServing = dialogView.findViewById<TextView>(R.id.tv_edit_base_serving)
+        val tvInputLabel = dialogView.findViewById<TextView>(R.id.tv_portion_input_label)
+        val btnMinus = dialogView.findViewById<TextView>(R.id.btn_portion_minus)
+        val etPortionValue = dialogView.findViewById<EditText>(R.id.et_portion_value)
+        val tvPortionUnit = dialogView.findViewById<TextView>(R.id.tv_portion_unit)
+        val btnPlus = dialogView.findViewById<TextView>(R.id.btn_portion_plus)
+        val llSliderSection = dialogView.findViewById<LinearLayout>(R.id.ll_portion_slider_section)
         val tvMacros = dialogView.findViewById<TextView>(R.id.tv_edit_macros)
         val tvPortionPercent = dialogView.findViewById<TextView>(R.id.tv_edit_portion_percent)
-        val slider = dialogView.findViewById<android.widget.SeekBar>(R.id.slider_edit_portion)
-        val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_edit_cancel)
-        val btnSave = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_edit_save)
+        val slider = dialogView.findViewById<SeekBar>(R.id.slider_edit_portion)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btn_edit_cancel)
+        val btnSave = dialogView.findViewById<MaterialButton>(R.id.btn_edit_save)
+
+        val baseServingText = food.servingSize ?: food.baseServing ?: if (isRaw) "100g" else "1 phần"
+        val baseWeightG = (food.servingWeightG ?: 100.0).takeIf { it > 0 } ?: 100.0
+        val unit = if (isRaw) "g" else extractServingUnit(baseServingText)
 
         tvName.text = food.name
         tvMeal.text = "Ghi nhận vào: $mealLabel"
+        tvBaseServing.text = "Định lượng cơ bản: $baseServingText • ${food.calories} kcal"
         btnSave.text = "Thêm vào nhật ký"
 
-        var currentRatio = 1.0
+        var isSyncingPortion = false
 
-        fun updateDisplay(ratio: Double) {
-            currentRatio = ratio
-            val cal = (food.calories * ratio).toInt()
-            val p = String.format(java.util.Locale.US, "%.1f", food.protein * ratio)
-            val c = String.format(java.util.Locale.US, "%.1f", food.carbs * ratio)
-            val f = String.format(java.util.Locale.US, "%.1f", food.fat * ratio)
-            val percent = (ratio * 100).toInt()
-
-            val desc = if (isRaw) {
-                "${(ratio * 100).toInt()}g"
-            } else {
-                "$percent%"
-            }
-
-            tvPortionPercent.text = "$desc (${if (percent < 100) "Ít hơn" else if (percent == 100) "Tiêu chuẩn" else "Nhiều hơn"})"
+        fun renderMacroSummary(totalRatio: Double) {
+            val safeRatio = totalRatio.coerceAtLeast(0.01)
+            val cal = (food.calories * safeRatio).toInt()
+            val p = String.format(Locale.US, "%.1f", food.protein * safeRatio)
+            val c = String.format(Locale.US, "%.1f", food.carbs * safeRatio)
+            val f = String.format(Locale.US, "%.1f", food.fat * safeRatio)
             tvMacros.text = "⚡ $cal kcal  •  🍗 ${p}g Đạm  •  🍚 ${c}g Carb  •  🥑 ${f}g Béo"
         }
 
-        slider.max = 200
-        slider.progress = 100
-        updateDisplay(1.0)
+        var quantityInt = 1
+        var portionPercent = 100
 
-        slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                val ratio = progress.coerceAtLeast(40) / 100.0
-                updateDisplay(ratio)
+        fun updateDishSummary() {
+            val sizeLabel = when {
+                portionPercent < 100 -> "Nhỏ hơn"
+                portionPercent == 100 -> "Tiêu chuẩn"
+                else -> "Lớn hơn"
             }
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
-        })
+            tvPortionPercent.text = "$portionPercent% ($sizeLabel) • Tổng: $quantityInt $unit × $portionPercent%"
+            renderMacroSummary(quantityInt * (portionPercent / 100.0))
+        }
+
+        if (isRaw) {
+            // RAW ingredients: direct numeric gram input ONLY, NO slider
+            llSliderSection.visibility = View.GONE
+            tvInputLabel.text = "Khối lượng (gram):"
+            tvPortionUnit.text = "g"
+            etPortionValue.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            etPortionValue.setText(formatCompactNumber(baseWeightG))
+            renderMacroSummary(1.0)
+
+            etPortionValue.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (isSyncingPortion) return
+                    val g = s?.toString()?.trim()?.replace(',', '.')?.toDoubleOrNull()
+                    if (g != null && g > 0) {
+                        renderMacroSummary(g / baseWeightG)
+                    }
+                }
+            })
+
+            btnMinus.setOnClickListener {
+                val cur = etPortionValue.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: baseWeightG
+                val next = (cur - 25.0).coerceAtLeast(5.0)
+                isSyncingPortion = true
+                etPortionValue.setText(formatCompactNumber(next))
+                etPortionValue.setSelection(etPortionValue.text.length)
+                isSyncingPortion = false
+                renderMacroSummary(next / baseWeightG)
+            }
+
+            btnPlus.setOnClickListener {
+                val cur = etPortionValue.text.toString().trim().replace(',', '.').toDoubleOrNull() ?: baseWeightG
+                val next = (cur + 25.0).coerceAtMost(2000.0)
+                isSyncingPortion = true
+                etPortionValue.setText(formatCompactNumber(next))
+                etPortionValue.setSelection(etPortionValue.text.length)
+                isSyncingPortion = false
+                renderMacroSummary(next / baseWeightG)
+            }
+        } else {
+            // DISH: independent integer quantity (1, 2, 3...) × portion size slider (50%..150%)
+            llSliderSection.visibility = View.VISIBLE
+            tvInputLabel.text = "Số lượng (chẵn):"
+            tvPortionUnit.text = unit
+            etPortionValue.inputType = InputType.TYPE_CLASS_NUMBER
+            etPortionValue.setText("1")
+            slider.max = 100
+            slider.progress = 50
+            updateDishSummary()
+
+            etPortionValue.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (isSyncingPortion) return
+                    val typed = s?.toString()?.trim()?.toIntOrNull()
+                    if (typed != null && typed > 0) {
+                        val clamped = typed.coerceIn(1, 20)
+                        if (clamped != typed) {
+                            isSyncingPortion = true
+                            etPortionValue.setText(clamped.toString())
+                            etPortionValue.setSelection(etPortionValue.text.length)
+                            isSyncingPortion = false
+                        }
+                        quantityInt = clamped
+                        updateDishSummary()
+                    }
+                }
+            })
+
+            slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    portionPercent = (50 + ((progress + 2) / 5) * 5).coerceIn(50, 150)
+                    updateDishSummary()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+
+            btnMinus.setOnClickListener {
+                quantityInt = (quantityInt - 1).coerceIn(1, 20)
+                isSyncingPortion = true
+                etPortionValue.setText(quantityInt.toString())
+                etPortionValue.setSelection(etPortionValue.text.length)
+                isSyncingPortion = false
+                updateDishSummary()
+            }
+
+            btnPlus.setOnClickListener {
+                quantityInt = (quantityInt + 1).coerceIn(1, 20)
+                isSyncingPortion = true
+                etPortionValue.setText(quantityInt.toString())
+                etPortionValue.setSelection(etPortionValue.text.length)
+                isSyncingPortion = false
+                updateDishSummary()
+            }
+        }
 
         val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
@@ -368,8 +576,24 @@ class LogMealModalActivity : BaseActivity() {
 
         btnCancel.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
-            val desc = if (isRaw) "${(currentRatio * 100).toInt()}g" else "${(currentRatio * 100).toInt()}%"
-            onSelected(currentRatio, desc)
+            if (isRaw) {
+                val typedG = etPortionValue.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                if (typedG == null || typedG <= 0.0) {
+                    Toast.makeText(this, "Vui lòng nhập định lượng lớn hơn 0.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                onSelected(typedG / baseWeightG, "${formatCompactNumber(typedG)}g")
+            } else {
+                val rawQty = etPortionValue.text.toString().trim().toIntOrNull()
+                if (rawQty == null || rawQty < 1) {
+                    Toast.makeText(this, "Vui lòng nhập số lượng nguyên từ 1 trở lên.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val qty = rawQty.coerceAtMost(20)
+                val ratio = qty * (portionPercent / 100.0)
+                val desc = if (portionPercent == 100) "$qty $unit" else "$qty $unit ($portionPercent%)"
+                onSelected(ratio, desc)
+            }
             dialog.dismiss()
         }
 

@@ -118,18 +118,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="14dp"
+            android:paddingTop="8dp"
             android:paddingBottom="24dp">
 
             <!-- Category / Muscle Filter Chips -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
+                android:layout_marginBottom="0dp"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:paddingStart="@dimen/screen_padding_horizontal"
-                android:paddingEnd="@dimen/screen_padding_horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -140,11 +140,11 @@
                     <TextView
                         android:id="@+id/chip_filter_all"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="30dp"
                         android:background="@drawable/bg_subtab_pill_active"
                         android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
                         android:text="@string/community_filter_all"
                         android:textColor="@color/on_primary"
                         android:textSize="12sp"
@@ -153,12 +153,12 @@
                     <TextView
                         android:id="@+id/chip_filter_chest"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="8dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_subtab_pill_inactive"
                         android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
                         android:text="@string/community_filter_chest"
                         android:textColor="@color/text_dark"
                         android:textSize="12sp" />
@@ -166,12 +166,12 @@
                     <TextView
                         android:id="@+id/chip_filter_back"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="8dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_subtab_pill_inactive"
                         android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
                         android:text="@string/community_filter_back"
                         android:textColor="@color/text_dark"
                         android:textSize="12sp" />
@@ -179,12 +179,12 @@
                     <TextView
                         android:id="@+id/chip_filter_legs"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="8dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_subtab_pill_inactive"
                         android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
                         android:text="@string/community_filter_legs"
                         android:textColor="@color/text_dark"
                         android:textSize="12sp" />
@@ -192,12 +192,12 @@
                     <TextView
                         android:id="@+id/chip_filter_pr"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginStart="8dp"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
                         android:background="@drawable/bg_subtab_pill_inactive"
                         android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
                         android:text="@string/community_filter_pr"
                         android:textColor="@color/text_dark"
                         android:textSize="12sp" />
@@ -209,7 +209,7 @@
                 android:id="@+id/card_create_post"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:background="@color/surface"
                 android:clickable="true"
                 android:elevation="0dp"
@@ -222,6 +222,7 @@
                 android:paddingBottom="12dp">
 
                 <ImageView
+                    android:id="@+id/iv_composer_bar_avatar"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="@drawable/bg_avatar_circle_border"
@@ -333,6 +334,7 @@
                             android:padding="12dp">
 
                             <ImageView
+                                android:id="@+id/iv_suggested_avatar_1"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:background="@drawable/bg_avatar_circle_border"
@@ -388,6 +390,7 @@
                             android:padding="12dp">
 
                             <ImageView
+                                android:id="@+id/iv_suggested_avatar_2"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:background="@drawable/bg_avatar_circle_border"
@@ -443,6 +446,7 @@
                             android:padding="12dp">
 
                             <ImageView
+                                android:id="@+id/iv_suggested_avatar_3"
                                 android:layout_width="48dp"
                                 android:layout_height="48dp"
                                 android:background="@drawable/bg_avatar_circle_border"

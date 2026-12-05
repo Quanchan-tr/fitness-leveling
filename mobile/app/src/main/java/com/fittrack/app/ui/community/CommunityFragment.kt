@@ -31,6 +31,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.CommunityPostDto
+import com.fittrack.app.data.models.CommunityWorkoutSnapshotDto
+import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.SuggestedAthleteDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCommunityBinding
@@ -39,12 +41,14 @@ import com.fittrack.app.ui.MainHubActivity
 import com.fittrack.app.util.FitTrackDialogHelper
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
-import com.fittrack.app.util.loadUrl
+import com.fittrack.app.util.loadAvatar
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 class CommunityFragment : Fragment() {
 
@@ -85,6 +89,7 @@ class CommunityFragment : Fragment() {
         WindowInsetsHelper.applyTopHeaderInsets(binding.layoutHeader)
 
         session = SessionManager.getInstance(requireContext())
+        binding.ivComposerBarAvatar.loadAvatar(session.userAvatarUrl)
 
         setupRefresh()
         setupFeedRecycler()
@@ -103,6 +108,7 @@ class CommunityFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding == null || !isAdded) return
+        binding.ivComposerBarAvatar.loadAvatar(session.userAvatarUrl)
         val pending = (activity as? MainHubActivity)?.consumePendingCommunityShare()
         if (pending != null) {
             handlePendingShare(pending.first, pending.second)
@@ -134,10 +140,52 @@ class CommunityFragment : Fragment() {
             onLikesInspect = { post -> openLikesScreen(post) },
             onCommentClick = { post -> openCommentsScreen(post) },
             onShareClick = { post -> copyPostShareLink(post) },
-            onDeleteClick = { post -> confirmDeletePost(post) }
+            onDeleteClick = { post -> confirmDeletePost(post) },
+            onSaveRoutine = { snapshot -> saveSharedWorkoutToRoutine(snapshot) }
         )
         binding.rvCommunityPosts.layoutManager = LinearLayoutManager(requireContext())
         binding.rvCommunityPosts.adapter = feedAdapter
+    }
+
+    private fun saveSharedWorkoutToRoutine(snapshot: CommunityWorkoutSnapshotDto) {
+        val ctx = context ?: return
+        if (!session.isLoggedIn) {
+            Toast.makeText(ctx, "Vui lòng đăng nhập để lưu buổi tập.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val exercises = CommunityAttachmentDetailHelper.toRoutineExercises(snapshot)
+        if (exercises.isEmpty()) {
+            Toast.makeText(ctx, "Buổi tập này chưa có danh sách bài tập để lưu.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val request = CreateRoutineRequest(
+            title = snapshot.title,
+            description = "${exercises.size} bài tập • ${exercises.sumOf { it.setsCount }} hiệp",
+            targetSplit = "custom",
+            scheduleDays = emptyList(),
+            routineData = mapOf("exercises" to exercises, "is_rest_day" to false),
+            isActive = true
+        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getService(ctx).createRoutine(UUID.randomUUID().toString(), request)
+                }
+                if (!isAdded) return@launch
+                val saved = res.body()?.data
+                if (res.isSuccessful && saved != null) {
+                    session.saveRoutineExercises(saved.id, exercises)
+                    val cur = session.getUserRoutinesList().toMutableList()
+                    cur.add(0, saved)
+                    session.saveUserRoutines(cur)
+                    Toast.makeText(ctx, "Đã lưu \"${saved.title}\" vào Lịch tập của bạn!", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(ctx, "Không thể lưu buổi tập (${res.code()}).", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                if (isAdded) Toast.makeText(ctx, "Lỗi kết nối máy chủ.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun confirmDeletePost(post: CommunityPostDto) {
@@ -357,19 +405,25 @@ class CommunityFragment : Fragment() {
         b.cardSuggestedUsers.visibility = View.VISIBLE
 
         val slots = listOf(
-            Triple(b.cardSuggestedUser1, b.tvSuggestedName1 to b.tvSuggestedMeta1, b.btnFollowUser1),
-            Triple(b.cardSuggestedUser2, b.tvSuggestedName2 to b.tvSuggestedMeta2, b.btnFollowUser2),
-            Triple(b.cardSuggestedUser3, b.tvSuggestedName3 to b.tvSuggestedMeta3, b.btnFollowUser3)
+            Triple(b.cardSuggestedUser1, Triple(b.ivSuggestedAvatar1, b.tvSuggestedName1, b.tvSuggestedMeta1), b.btnFollowUser1),
+            Triple(b.cardSuggestedUser2, Triple(b.ivSuggestedAvatar2, b.tvSuggestedName2, b.tvSuggestedMeta2), b.btnFollowUser2),
+            Triple(b.cardSuggestedUser3, Triple(b.ivSuggestedAvatar3, b.tvSuggestedName3, b.tvSuggestedMeta3), b.btnFollowUser3)
         )
 
-        slots.forEachIndexed { idx, (card, nameMeta, btnFollow) ->
+        slots.forEachIndexed { idx, (card, avatarNameMeta, btnFollow) ->
             val athlete = visible.getOrNull(idx)
             if (athlete == null) {
                 card.visibility = View.GONE
             } else {
                 card.visibility = View.VISIBLE
-                nameMeta.first.text = athlete.name
-                nameMeta.second.text = "Cấp ${athlete.level} • ${athlete.badge ?: "Vận động viên"}"
+                val defaultTint = when (idx) {
+                    1 -> R.color.primary_blue
+                    2 -> R.color.badge_streak_text
+                    else -> R.color.primary
+                }
+                avatarNameMeta.first.loadAvatar(athlete.avatarUrl, defaultTint)
+                avatarNameMeta.second.text = athlete.name
+                avatarNameMeta.third.text = "Cấp ${athlete.level} • ${athlete.badge ?: "Vận động viên"}"
                 fun renderBtn() {
                     btnFollow.text = if (athlete.isFollowing) "Đang theo dõi" else "Theo dõi"
                     btnFollow.background = ContextCompat.getDrawable(
@@ -491,12 +545,23 @@ class CommunityFragment : Fragment() {
                     setPadding(padH, padV, padH, padV)
                 }
 
-                val infoCol = LinearLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        marginEnd = WindowInsetsHelper.dpToPx(ctx, 8f)
+                    val avatarSize = WindowInsetsHelper.dpToPx(ctx, 40f)
+                    val avatarPad = WindowInsetsHelper.dpToPx(ctx, 7f)
+                    val ivAvatar = ImageView(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(avatarSize, avatarSize).apply {
+                            marginEnd = WindowInsetsHelper.dpToPx(ctx, 10f)
+                        }
+                        background = ContextCompat.getDrawable(ctx, R.drawable.bg_avatar_circle_border)
+                        setPadding(avatarPad, avatarPad, avatarPad, avatarPad)
                     }
-                    orientation = LinearLayout.VERTICAL
-                }
+                    ivAvatar.loadAvatar(athlete.avatarUrl)
+
+                    val infoCol = LinearLayout(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            marginEnd = WindowInsetsHelper.dpToPx(ctx, 8f)
+                        }
+                        orientation = LinearLayout.VERTICAL
+                    }
                 infoCol.addView(TextView(ctx).apply {
                     text = athlete.name
                     maxLines = 1
@@ -585,6 +650,7 @@ class CommunityFragment : Fragment() {
                     }
                 }
 
+                row.addView(ivAvatar)
                 row.addView(infoCol)
                 row.addView(btnFollow)
                 row.addView(btnHide)
@@ -626,13 +692,18 @@ class CommunityFragment : Fragment() {
             Toast.makeText(ctx, "Bài viết chưa đồng bộ với máy chủ.", Toast.LENGTH_SHORT).show()
             return
         }
+        val gson = Gson()
         postActivityLauncher.launch(Intent(ctx, CommunityCommentsActivity::class.java).apply {
             putExtra(CommunityCommentsActivity.EXTRA_POST_ID, post.id)
             putExtra(CommunityCommentsActivity.EXTRA_AUTHOR_NAME, post.displayAuthor)
+            putExtra(CommunityCommentsActivity.EXTRA_AUTHOR_AVATAR, post.user?.avatarUrl)
             putExtra(CommunityCommentsActivity.EXTRA_POST_TIME, post.createdAt?.take(10) ?: "Cộng đồng FitTrack")
             putExtra(CommunityCommentsActivity.EXTRA_POST_CONTENT, post.content)
             putExtra(CommunityCommentsActivity.EXTRA_MEDIA_URL, post.mediaUrl)
             putExtra(CommunityCommentsActivity.EXTRA_IS_VIDEO, post.isVideoMedia)
+            putExtra(CommunityCommentsActivity.EXTRA_MEDIA_ITEMS_JSON, gson.toJson(post.resolvedMediaItems))
+            post.workoutSnapshot?.let { putExtra(CommunityCommentsActivity.EXTRA_WORKOUT_SNAPSHOT_JSON, gson.toJson(it)) }
+            post.mealSnapshot?.let { putExtra(CommunityCommentsActivity.EXTRA_MEAL_SNAPSHOT_JSON, gson.toJson(it)) }
             putExtra(CommunityCommentsActivity.EXTRA_LIKES_COUNT, post.likesCount)
             putExtra(CommunityCommentsActivity.EXTRA_COMMENTS_COUNT, post.commentsCount)
         })
@@ -651,7 +722,8 @@ class CommunityFragment : Fragment() {
         private val onLikesInspect: (CommunityPostDto) -> Unit,
         private val onCommentClick: (CommunityPostDto) -> Unit,
         private val onShareClick: (CommunityPostDto) -> Unit,
-        private val onDeleteClick: (CommunityPostDto) -> Unit
+        private val onDeleteClick: (CommunityPostDto) -> Unit,
+        private val onSaveRoutine: (CommunityWorkoutSnapshotDto) -> Unit
     ) : RecyclerView.Adapter<CommunityPostAdapter.PostViewHolder>() {
 
         private var items: List<CommunityPostDto> = emptyList()
@@ -680,26 +752,31 @@ class CommunityFragment : Fragment() {
 
             fun bind(post: CommunityPostDto) {
                 val ctx = itemBinding.root.context
+                itemBinding.ivPostAvatar.loadAvatar(post.user?.avatarUrl)
                 itemBinding.tvPostAuthor.text = post.displayAuthor
                 itemBinding.tvPostTime.text = post.createdAt?.take(10) ?: "Cộng đồng FitTrack"
 
                 itemBinding.tvPostContent.visibility = if (post.content.isBlank()) View.GONE else View.VISIBLE
                 itemBinding.tvPostContent.text = post.content
 
-                // Media rendering (photo or video thumbnail + play badge)
-                val mediaUrl = post.mediaUrl
-                if (!mediaUrl.isNullOrBlank()) {
-                    itemBinding.flPostMedia.visibility = View.VISIBLE
-                    itemBinding.ivPostMedia.loadUrl(mediaUrl)
-                    itemBinding.ivPostVideoPlay.visibility = if (post.isVideoMedia) View.VISIBLE else View.GONE
-                    itemBinding.flPostMedia.setOnClickListener {
-                        CommunityMediaViewer.open(ctx, mediaUrl, post.isVideoMedia)
-                    }
-                } else {
-                    itemBinding.flPostMedia.visibility = View.GONE
-                    itemBinding.ivPostMedia.setImageDrawable(null)
-                    itemBinding.flPostMedia.setOnClickListener(null)
+                // Media collage / video rendering + swipeable fullscreen gallery
+                val mediaItems = post.resolvedMediaItems
+                CommunityAttachmentDetailHelper.renderMediaCollage(itemBinding.flPostMedia, mediaItems) { idx ->
+                    CommunityMediaViewer.openGallery(ctx, mediaItems, idx)
                 }
+
+                // Clickable attached Workout & Meal summary cards
+                CommunityAttachmentDetailHelper.renderAttachmentCards(
+                    container = itemBinding.llPostAttachments,
+                    workout = post.workoutSnapshot,
+                    meal = post.mealSnapshot,
+                    onWorkoutClick = { w ->
+                        CommunityAttachmentDetailHelper.showWorkoutDetailDialog(ctx, w, onSaveRoutine)
+                    },
+                    onMealClick = { m ->
+                        CommunityAttachmentDetailHelper.showMealDetailDialog(ctx, m)
+                    }
+                )
 
                 itemBinding.tvPostLikesCount.text = "${post.likesCount} lượt thích"
                 itemBinding.tvPostCommentsCount.text = "${post.commentsCount} bình luận"

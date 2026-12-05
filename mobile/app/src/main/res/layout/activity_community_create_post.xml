@@ -180,7 +180,25 @@
                     android:textSize="12.5sp" />
             </LinearLayout>
 
-            <!-- Media Preview (Image or Video thumbnail + Remove ×) -->
+            <!-- Multi-Image Strip Preview (max 6 images) -->
+            <HorizontalScrollView
+                android:id="@+id/hs_media_strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/ll_media_strip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Single Video Preview (Video + Remove ×) -->
             <FrameLayout
                 android:id="@+id/fl_media_preview"
                 android:layout_width="match_parent"
@@ -193,7 +211,7 @@
                     android:id="@+id/iv_media_preview"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Xem trước ảnh hoặc video"
+                    android:contentDescription="Xem trước video"
                     android:scaleType="centerCrop" />
 
                 <LinearLayout
@@ -243,29 +261,117 @@
                     app:tint="@color/on_dark_primary" />
             </FrameLayout>
 
-            <!-- Workout / Meal Attachment Preview -->
+            <!-- Workout Attachment Preview (Independent) -->
             <LinearLayout
-                android:id="@+id/layout_attachment"
+                android:id="@+id/layout_workout_attachment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_card_selectable"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="12dp"
                 android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/tv_attachment_label"
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@string/cd_workout"
+                    app:srcCompat="@drawable/ic_dumbbell_solid"
+                    app:tint="@color/primary" />
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:textColor="@color/primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_workout_attachment_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_workout_attachment_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
 
                 <ImageView
-                    android:id="@+id/btn_remove_attachment"
+                    android:id="@+id/btn_remove_workout_attachment"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_close"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    app:srcCompat="@drawable/ic_close"
+                    app:tint="@color/text_slate" />
+            </LinearLayout>
+
+            <!-- Meal Attachment Preview (Independent) -->
+            <LinearLayout
+                android:id="@+id/layout_meal_attachment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card_selectable"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Bữa ăn"
+                    app:srcCompat="@drawable/ic_utensils_solid"
+                    app:tint="@color/success" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_meal_attachment_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_meal_attachment_meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btn_remove_meal_attachment"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:background="?attr/selectableItemBackgroundBorderless"

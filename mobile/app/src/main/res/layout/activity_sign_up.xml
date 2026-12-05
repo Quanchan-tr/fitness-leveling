@@ -38,10 +38,9 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="24dp"
-        android:layout_marginBottom="12dp"
         android:fillViewport="true"
         android:scrollbars="none"
-        app:layout_constraintBottom_toTopOf="@id/tv_sign_in_prompt"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btn_back">
@@ -198,21 +197,21 @@
                 android:layout_marginTop="@dimen/spacing_large"
                 android:text="@string/btn_signup" />
 
+            <!-- Footer text inside scroll container so keyboard never overlaps -->
+            <TextView
+                android:id="@+id/tv_sign_in_prompt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center"
+                android:padding="@dimen/spacing_small"
+                android:text="@string/have_account_full"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <!-- Bottom footer text: Have an Account? Sign in here -->
-    <TextView
-        android:id="@+id/tv_sign_in_prompt"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="@dimen/spacing_small"
-        android:text="@string/have_account_full"
-        android:textColor="@color/text_primary"
-        android:textSize="14sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

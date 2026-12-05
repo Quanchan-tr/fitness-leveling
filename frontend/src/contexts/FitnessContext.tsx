@@ -22,6 +22,9 @@ import {
   WorkoutHistoryRecord,
   CommunityPost,
   CommunityComment,
+  CommunityMediaItem,
+  CommunityWorkoutSnapshot,
+  CommunityMealSnapshot,
   SuggestedAthlete,
 } from '@/types/fittrack.types';
 import exerciseDataset from '@/data/exerciseDataset.json';
@@ -232,6 +235,18 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394A3B8'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z'/%3E%3C/svg%3E";
 
+export function normalizeMediaUrl(url?: string | null): string {
+  const trimmed = url?.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('http://myfittrack.io.vn/')) {
+    return `https://${trimmed.slice('http://'.length)}`;
+  }
+  if (trimmed.startsWith('/api/') || trimmed.startsWith('/uploads/')) {
+    return `https://myfittrack.io.vn${trimmed}`;
+  }
+  return trimmed;
+}
+
 export interface UserFitnessProfile {
   id: string;
   name: string;
@@ -319,12 +334,17 @@ interface FitnessContextType {
 
   // Community
   posts: CommunityPost[];
+  uploadCommunityMedia: (file: File) => Promise<{ url: string; media_type: 'image' | 'video' }>;
   createPost: (postData: {
     title: string;
     content: string;
     routineId?: string;
+    workoutLogId?: string;
     images?: string[];
     videoUrl?: string;
+    mediaItems?: CommunityMediaItem[];
+    workoutSnapshot?: CommunityWorkoutSnapshot;
+    mealSnapshot?: CommunityMealSnapshot;
     hasPoseCheck?: boolean;
     tags?: string[];
   }) => void;
@@ -337,6 +357,7 @@ interface FitnessContextType {
   // Profile & History
   profile: UserFitnessProfile;
   updateProfile: (updated: Partial<UserFitnessProfile>) => void;
+  uploadAvatar: (file: File) => Promise<string>;
   workoutHistory: WorkoutHistoryRecord[];
 }
 
@@ -849,24 +870,47 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
       apiRequest<{ data: any[] }>('/community/posts')
         .then((res) => {
           if (res?.data && Array.isArray(res.data)) {
-            const serverPosts: CommunityPost[] = res.data.map((p: any) => ({
-              id: p.id,
-              title: p.workout_log?.notes || 'Buổi tập cá nhân',
-              content: p.content,
-              author: {
-                id: p.user?.id || 'user',
-                name: p.user?.name || 'Vận động viên',
-                avatar: p.user?.avatar_url || DEFAULT_AVATAR,
-                level: p.user?.level || 1,
-                badge: 'Athlete',
-              },
-              createdAt: new Date(p.created_at).toLocaleDateString('vi-VN'),
-              likesCount: p.likes_count || 0,
-              isLiked: Boolean(p.is_liked),
-              commentsCount: Number(p.comments_count || 0),
-              comments: [],
-              tags: ['FITTRACK'],
-            }));
+            const serverPosts: CommunityPost[] = res.data.map((p: any) => {
+              const rawMediaItems: CommunityMediaItem[] = Array.isArray(p.media_items) && p.media_items.length > 0
+                ? p.media_items.map((m: any) => ({ ...m, url: normalizeMediaUrl(m.url) })).filter((m: any) => Boolean(m.url))
+                : p.media_url
+                ? [{ url: normalizeMediaUrl(p.media_url), type: p.media_type === 'video' ? 'video' : 'image' }]
+                : [];
+              const images = rawMediaItems.filter((m) => m.type !== 'video').map((m) => m.url);
+              const firstVideo = rawMediaItems.find((m) => m.type === 'video')?.url;
+              const ws: CommunityWorkoutSnapshot | undefined = p.workout_snapshot || undefined;
+              const ms: CommunityMealSnapshot | undefined = p.meal_snapshot || undefined;
+
+              return {
+                id: p.id,
+                title: ws?.title || p.workout_log?.notes || '',
+                content: p.content || '',
+                author: {
+                  id: p.user?.id || 'user',
+                  name: p.user?.name || 'Vận động viên',
+                  avatar: normalizeMediaUrl(p.user?.avatar_url) || DEFAULT_AVATAR,
+                  level: p.user?.level || 1,
+                  badge: 'Athlete',
+                },
+                createdAt: new Date(p.created_at).toLocaleDateString('vi-VN'),
+                images,
+                videoUrl: firstVideo,
+                mediaItems: rawMediaItems,
+                workoutSnapshot: ws,
+                mealSnapshot: ms,
+                metrics: ws
+                  ? {
+                      durationMinutes: ws.duration_min,
+                      volumeKg: ws.total_volume_kg,
+                    }
+                  : undefined,
+                likesCount: p.likes_count || 0,
+                isLiked: Boolean(p.is_liked),
+                commentsCount: Number(p.comments_count || 0),
+                comments: [],
+                tags: ['FITTRACK'],
+              };
+            });
             setPosts(serverPosts);
           }
         })
@@ -879,7 +923,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const mappedAthletes: SuggestedAthlete[] = res.data.map((a: any) => ({
               id: a.id,
               name: a.name || 'Vận động viên',
-              avatar: a.avatar_url || DEFAULT_AVATAR,
+              avatar: normalizeMediaUrl(a.avatar_url) || DEFAULT_AVATAR,
               level: Number(a.level || 1),
               badge: a.badge || 'Vận động viên',
               followersCount: Number(a.followers_count || 0),
@@ -1812,13 +1856,31 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // ----------------------------------------------------
   // Community Handlers
   // ----------------------------------------------------
+  const uploadCommunityMedia = useCallback(async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await apiRequest<{ data: { url: string; media_type: 'image' | 'video' } }>('/community/media', {
+      method: 'POST',
+      body: formData,
+      timeoutMs: 60000,
+    });
+    return {
+      ...res.data,
+      url: normalizeMediaUrl(res.data.url) || res.data.url,
+    };
+  }, []);
+
   const createPost = useCallback(
     (postData: {
       title: string;
       content: string;
       routineId?: string;
+      workoutLogId?: string;
       images?: string[];
       videoUrl?: string;
+      mediaItems?: CommunityMediaItem[];
+      workoutSnapshot?: CommunityWorkoutSnapshot;
+      mealSnapshot?: CommunityMealSnapshot;
       hasPoseCheck?: boolean;
       tags?: string[];
     }) => {
@@ -1826,10 +1888,12 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ? routines.find((r) => r.id === postData.routineId)
         : undefined;
 
-      let volumeKg = 0;
-      let durationMinutes = 45;
+      let volumeKg = postData.workoutSnapshot?.total_volume_kg || 0;
+      const durationMinutes = postData.workoutSnapshot?.duration_min || 45;
 
-      if (attached) {
+      let workoutSnapshot = postData.workoutSnapshot;
+      if (!workoutSnapshot && attached) {
+        volumeKg = 0;
         attached.exercises.forEach((item) => {
           item.sets.forEach((set) => {
             if (set.weightKg && set.reps) {
@@ -1837,7 +1901,33 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
             }
           });
         });
+        workoutSnapshot = {
+          source: 'routine',
+          id: attached.id,
+          title: attached.title,
+          duration_min: 45,
+          total_volume_kg: volumeKg > 0 ? volumeKg : undefined,
+          exercises: attached.exercises.map((ex) => ({
+            exercise_id: ex.exercise.id,
+            name: ex.exercise.name,
+            target_muscle: ex.exercise.targetMuscles?.[0] || ex.exercise.target_muscle,
+            equipment: ex.exercise.equipment,
+            sets: ex.sets.map((s, idx) => ({
+              set_number: s.setNumber || idx + 1,
+              weight_kg: s.weightKg,
+              reps: s.reps,
+              duration_sec: s.durationSeconds,
+            })),
+          })),
+        };
       }
+
+      const resolvedMediaItems: CommunityMediaItem[] =
+        postData.mediaItems && postData.mediaItems.length > 0
+          ? postData.mediaItems
+          : postData.videoUrl
+          ? [{ url: postData.videoUrl, type: 'video' }]
+          : (postData.images || []).map((url) => ({ url, type: 'image' as const }));
 
       const newPost: CommunityPost = {
         id: `post-com-${Date.now()}`,
@@ -1851,10 +1941,13 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
           badge: 'Member',
         },
         createdAt: 'Vừa xong',
-        images: postData.images || [],
-        videoUrl: postData.videoUrl,
+        images: resolvedMediaItems.filter((m) => m.type !== 'video').map((m) => m.url),
+        videoUrl: resolvedMediaItems.find((m) => m.type === 'video')?.url,
+        mediaItems: resolvedMediaItems,
         attachedRoutine: attached,
-        metrics: attached
+        workoutSnapshot,
+        mealSnapshot: postData.mealSnapshot,
+        metrics: workoutSnapshot
           ? {
               durationMinutes,
               volumeKg: volumeKg > 0 ? volumeKg : undefined,
@@ -1869,12 +1962,23 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       setPosts((prev) => [newPost, ...prev]);
 
+      const httpMediaItems = resolvedMediaItems.filter((m) => /^https?:\/\//i.test(m.url));
+      const fullContent = postData.title.trim()
+        ? `${postData.title.trim()}\n${postData.content.trim()}`
+        : postData.content.trim();
+
       // Synchronize with backend API
       apiRequest<{ data: { id: string } }>('/community/posts', {
         method: 'POST',
         useIdempotency: true,
         body: JSON.stringify({
-          content: `${postData.title}\n${postData.content}`,
+          content: fullContent,
+          media_url: httpMediaItems[0]?.url,
+          media_type: httpMediaItems[0]?.type,
+          media_items: httpMediaItems.length > 0 ? httpMediaItems : undefined,
+          workout_log_id: postData.workoutLogId || undefined,
+          workout_snapshot: workoutSnapshot || undefined,
+          meal_snapshot: postData.mealSnapshot || undefined,
         }),
       })
         .then((res) => {
@@ -1949,7 +2053,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const mapped: CommunityComment[] = res.data.map((c: any) => ({
           id: String(c.id),
           authorName: c.user?.name || 'Vận động viên',
-          authorAvatar: c.user?.avatar_url || DEFAULT_AVATAR,
+          authorAvatar: normalizeMediaUrl(c.user?.avatar_url) || DEFAULT_AVATAR,
           text: c.content || '',
           createdAt: c.created_at ? new Date(c.created_at).toLocaleDateString('vi-VN') : 'Vừa xong',
         }));
@@ -2059,6 +2163,21 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  const uploadAvatar = useCallback(async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await apiRequest<{ data: { avatar_url: string } }>('/auth/avatar', {
+      method: 'POST',
+      body: formData,
+      timeoutMs: 30000,
+    });
+    const nextUrl = normalizeMediaUrl(res.data.avatar_url) || res.data.avatar_url;
+    if (nextUrl) {
+      updateProfile({ avatar: nextUrl });
+    }
+    return nextUrl;
+  }, [updateProfile]);
+
   return (
     <FitnessContext.Provider
       value={{
@@ -2099,6 +2218,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateSleep,
         updateNutrition,
         posts,
+        uploadCommunityMedia,
         createPost,
         toggleLikePost,
         addComment,
@@ -2107,6 +2227,7 @@ export const FitnessProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toggleFollowAthlete,
         profile,
         updateProfile,
+        uploadAvatar,
         workoutHistory,
       }}
     >

@@ -28,6 +28,7 @@ class FoodDatasetSeeder extends Seeder
 
         $now = now()->toDateTimeString();
         $insertedCount = 0;
+        $validIds = [];
 
         foreach (array_chunk($dataset, 250) as $chunk) {
             $records = [];
@@ -56,8 +57,10 @@ class FoodDatasetSeeder extends Seeder
                     $description,
                 ])));
 
+                $id = (string) ($item['id'] ?? Str::uuid());
+                $validIds[] = $id;
                 $records[] = [
-                    'id' => (string) ($item['id'] ?? Str::uuid()),
+                    'id' => $id,
                     'name' => Str::limit($name, 255, ''),
                     'name_en' => $nameEn ? Str::limit($nameEn, 255, '') : null,
                     'search_text' => $searchText,
@@ -106,6 +109,19 @@ class FoodDatasetSeeder extends Seeder
                     ]
                 );
                 $insertedCount += count($records);
+            }
+        }
+
+        if ($validIds !== []) {
+            $deletedCount = Food::query()
+                ->where(function ($q) {
+                    $q->where('id', 'like', 'dish_%')
+                      ->orWhere('id', 'like', 'raw_%');
+                })
+                ->whereNotIn('id', $validIds)
+                ->delete();
+            if ($deletedCount > 0) {
+                $this->command?->info("Removed {$deletedCount} stale dataset food rows.");
             }
         }
 

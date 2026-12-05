@@ -38,13 +38,36 @@ class FoodController extends Controller
 
             if ($q !== '') {
                 $normalizedQ = Food::normalizeVietnamese($q);
+                $rawLower = mb_strtolower($q, 'UTF-8');
                 $tokens = array_values(array_filter(preg_split('/\s+/', $normalizedQ) ?: []));
                 foreach ($tokens as $token) {
                     $query->where('search_text', 'like', '%' . $token . '%');
                 }
+
+                $query->orderByRaw(
+                    "CASE
+                        WHEN LOWER(name) = ? THEN 0
+                        WHEN LOWER(name) LIKE ? THEN 1
+                        WHEN LOWER(name) LIKE ? THEN 2
+                        WHEN LOWER(name) LIKE ? THEN 3
+                        WHEN search_text LIKE ? THEN 4
+                        WHEN search_text LIKE ? THEN 5
+                        ELSE 6
+                    END ASC, LENGTH(name) ASC, name ASC",
+                    [
+                        $rawLower,
+                        $rawLower . '%',
+                        '% ' . $rawLower . '%',
+                        '%' . $rawLower . '%',
+                        $normalizedQ . '%',
+                        '% ' . $normalizedQ . '%',
+                    ]
+                );
+            } else {
+                $query->orderBy('name');
             }
 
-            $paginator = $query->orderBy('name')->paginate($perPage, ['*'], 'page', $page);
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
             $items = collect($paginator->items())->map(fn (Food $food) => $food->toApiArray())->values()->all();
 
             return response()->json([
@@ -92,13 +115,14 @@ class FoodController extends Controller
         });
 
         $filtered = array_values($filtered);
+        $rawLower = $q !== '' ? mb_strtolower($q, 'UTF-8') : '';
         $normalizedQ = $q !== '' ? Food::normalizeVietnamese($q) : '';
-        usort($filtered, function (array $a, array $b) use ($normalizedQ) {
+        usort($filtered, function (array $a, array $b) use ($rawLower, $normalizedQ) {
             $nameA = (string) ($a['name'] ?? '');
             $nameB = (string) ($b['name'] ?? '');
             if ($normalizedQ !== '') {
-                $scoreA = $this->matchRankScore($nameA, $normalizedQ);
-                $scoreB = $this->matchRankScore($nameB, $normalizedQ);
+                $scoreA = $this->matchRankScore($nameA, $rawLower, $normalizedQ);
+                $scoreB = $this->matchRankScore($nameB, $rawLower, $normalizedQ);
                 if ($scoreA !== $scoreB) {
                     return $scoreA <=> $scoreB;
                 }
@@ -154,22 +178,35 @@ class FoodController extends Controller
         ], 404);
     }
 
-    private function matchRankScore(string $name, string $normalizedQuery): int
+    private function matchRankScore(string $name, string $rawLower, string $normalizedQuery): int
     {
-        $normName = Food::normalizeVietnamese($name);
-        if ($normName === $normalizedQuery) {
+        $nameLower = mb_strtolower($name, 'UTF-8');
+        if ($nameLower === $rawLower) {
             return 0;
         }
-        if (str_starts_with($normName, $normalizedQuery)) {
+        if (str_starts_with($nameLower, $rawLower)) {
             return 1;
         }
-        if (str_contains($normName, ' ' . $normalizedQuery)) {
+        if (str_contains($nameLower, ' ' . $rawLower)) {
             return 2;
         }
-        if (str_contains($normName, $normalizedQuery)) {
+        if (str_contains($nameLower, $rawLower)) {
             return 3;
         }
-        return 4;
+        $normName = Food::normalizeVietnamese($name);
+        if ($normName === $normalizedQuery) {
+            return 4;
+        }
+        if (str_starts_with($normName, $normalizedQuery)) {
+            return 5;
+        }
+        if (str_contains($normName, ' ' . $normalizedQuery)) {
+            return 6;
+        }
+        if (str_contains($normName, $normalizedQuery)) {
+            return 7;
+        }
+        return 8;
     }
 
     private function loadDataset(): array

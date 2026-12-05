@@ -130,6 +130,12 @@ object FitTrackDialogHelper {
     ) {
         val root = createCardRoot(context)
         root.addView(createTitleView(context, title))
+        root.addView(createDivider(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                WindowInsetsHelper.dpToPx(context, 1f)
+            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 12f) }
+        })
 
         val dialog = buildTransparentDialog(context, root)
         val listContainer = LinearLayout(context).apply {
@@ -139,7 +145,7 @@ object FitTrackDialogHelper {
         val selectableBgRes = resolveSelectableItemBackground(context)
         val minRowHeight = WindowInsetsHelper.dpToPx(context, 48f)
         val pH = WindowInsetsHelper.dpToPx(context, 12f)
-        val pV = WindowInsetsHelper.dpToPx(context, 10f)
+        val pV = WindowInsetsHelper.dpToPx(context, 12f)
 
         items.forEachIndexed { index, label ->
             if (index > 0) {
@@ -192,7 +198,7 @@ object FitTrackDialogHelper {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 10f) }
+            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 4f) }
             addView(listContainer)
         }
         root.addView(scroll)
@@ -235,6 +241,12 @@ object FitTrackDialogHelper {
     ) {
         val root = createCardRoot(context)
         root.addView(createTitleView(context, title))
+        root.addView(createDivider(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                WindowInsetsHelper.dpToPx(context, 1f)
+            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 12f) }
+        })
 
         val pending = initiallySelected.toMutableSet()
         val listContainer = LinearLayout(context).apply {
@@ -244,7 +256,7 @@ object FitTrackDialogHelper {
         val selectableBgRes = resolveSelectableItemBackground(context)
         val minRowHeight = WindowInsetsHelper.dpToPx(context, 48f)
         val pH = WindowInsetsHelper.dpToPx(context, 12f)
-        val pV = WindowInsetsHelper.dpToPx(context, 8f)
+        val pV = WindowInsetsHelper.dpToPx(context, 12f)
         val rowPairs = mutableListOf<Triple<LinearLayout, TextView, CheckBox>>()
 
         fun syncRow(row: LinearLayout, tv: TextView, cb: CheckBox, checked: Boolean) {
@@ -311,7 +323,7 @@ object FitTrackDialogHelper {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 10f) }
+            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 4f) }
             addView(listContainer)
         }
         root.addView(scroll)

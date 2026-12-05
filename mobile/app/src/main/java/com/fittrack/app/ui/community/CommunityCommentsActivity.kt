@@ -18,30 +18,44 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
+import com.fittrack.app.data.models.CommunityMealSnapshotDto
+import com.fittrack.app.data.models.CommunityMediaItemDto
+import com.fittrack.app.data.models.CommunityWorkoutSnapshotDto
 import com.fittrack.app.data.models.CreateCommentRequest
+import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.PostCommentDto
+import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCommunityCommentsBinding
 import com.fittrack.app.databinding.ItemCommunityCommentBinding
 import com.fittrack.app.ui.BaseActivity
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
-import com.fittrack.app.util.loadUrl
+import com.fittrack.app.util.loadAvatar
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 class CommunityCommentsActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_POST_ID = "EXTRA_POST_ID"
         const val EXTRA_AUTHOR_NAME = "EXTRA_AUTHOR_NAME"
+        const val EXTRA_AUTHOR_AVATAR = "EXTRA_AUTHOR_AVATAR"
         const val EXTRA_POST_TIME = "EXTRA_POST_TIME"
         const val EXTRA_POST_CONTENT = "EXTRA_POST_CONTENT"
         const val EXTRA_MEDIA_URL = "EXTRA_MEDIA_URL"
         const val EXTRA_IS_VIDEO = "EXTRA_IS_VIDEO"
+        const val EXTRA_MEDIA_ITEMS_JSON = "EXTRA_MEDIA_ITEMS_JSON"
+        const val EXTRA_WORKOUT_SNAPSHOT_JSON = "EXTRA_WORKOUT_SNAPSHOT_JSON"
+        const val EXTRA_MEAL_SNAPSHOT_JSON = "EXTRA_MEAL_SNAPSHOT_JSON"
         const val EXTRA_LIKES_COUNT = "EXTRA_LIKES_COUNT"
         const val EXTRA_COMMENTS_COUNT = "EXTRA_COMMENTS_COUNT"
     }
+
+    private val gson = Gson()
 
     private lateinit var binding: ActivityCommunityCommentsBinding
     private lateinit var adapter: CommentsAdapter
@@ -100,25 +114,98 @@ class CommunityCommentsActivity : BaseActivity() {
 
     private fun bindPostSummary() {
         binding.tvSummaryAuthor.text = intent.getStringExtra(EXTRA_AUTHOR_NAME).orEmpty().ifBlank { "Người dùng FitTrack" }
+        binding.ivSummaryAvatar.loadAvatar(intent.getStringExtra(EXTRA_AUTHOR_AVATAR))
         binding.tvSummaryTime.text = intent.getStringExtra(EXTRA_POST_TIME).orEmpty().ifBlank { "Cộng đồng FitTrack" }
         val content = intent.getStringExtra(EXTRA_POST_CONTENT).orEmpty()
         binding.tvSummaryContent.visibility = if (content.isBlank()) View.GONE else View.VISIBLE
         binding.tvSummaryContent.text = content
 
-        val mediaUrl = intent.getStringExtra(EXTRA_MEDIA_URL)
-        val isVideo = intent.getBooleanExtra(EXTRA_IS_VIDEO, false)
-        if (!mediaUrl.isNullOrBlank()) {
-            binding.flSummaryMedia.visibility = View.VISIBLE
-            binding.ivSummaryMedia.loadUrl(mediaUrl)
-            binding.ivSummaryVideoPlay.visibility = if (isVideo) View.VISIBLE else View.GONE
-            binding.flSummaryMedia.setOnClickListener {
-                CommunityMediaViewer.open(this, mediaUrl, isVideo)
-            }
+        val mediaItemsJson = intent.getStringExtra(EXTRA_MEDIA_ITEMS_JSON)
+        val parsedItems: List<CommunityMediaItemDto> = if (!mediaItemsJson.isNullOrBlank()) {
+            runCatching {
+                val type = object : TypeToken<List<CommunityMediaItemDto>>() {}.type
+                gson.fromJson<List<CommunityMediaItemDto>>(mediaItemsJson, type)
+            }.getOrNull().orEmpty()
         } else {
-            binding.flSummaryMedia.visibility = View.GONE
+            emptyList()
+        }
+        val mediaItems = if (parsedItems.isNotEmpty()) {
+            parsedItems
+        } else {
+            val mediaUrl = intent.getStringExtra(EXTRA_MEDIA_URL)
+            val isVideo = intent.getBooleanExtra(EXTRA_IS_VIDEO, false)
+            if (!mediaUrl.isNullOrBlank()) {
+                listOf(CommunityMediaItemDto(url = mediaUrl, type = if (isVideo) "video" else "image"))
+            } else {
+                emptyList()
+            }
+        }
+        CommunityAttachmentDetailHelper.renderMediaCollage(binding.flSummaryMedia, mediaItems) { idx ->
+            CommunityMediaViewer.openGallery(this, mediaItems, idx)
         }
 
+        val workoutSnapshot = intent.getStringExtra(EXTRA_WORKOUT_SNAPSHOT_JSON)?.takeIf { it.isNotBlank() }?.let {
+            runCatching { gson.fromJson(it, CommunityWorkoutSnapshotDto::class.java) }.getOrNull()
+        }
+        val mealSnapshot = intent.getStringExtra(EXTRA_MEAL_SNAPSHOT_JSON)?.takeIf { it.isNotBlank() }?.let {
+            runCatching { gson.fromJson(it, CommunityMealSnapshotDto::class.java) }.getOrNull()
+        }
+        CommunityAttachmentDetailHelper.renderAttachmentCards(
+            container = binding.llSummaryAttachments,
+            workout = workoutSnapshot,
+            meal = mealSnapshot,
+            onWorkoutClick = { w ->
+                CommunityAttachmentDetailHelper.showWorkoutDetailDialog(this, w) { snapshot ->
+                    saveSharedWorkoutToRoutine(snapshot)
+                }
+            },
+            onMealClick = { m ->
+                CommunityAttachmentDetailHelper.showMealDetailDialog(this, m)
+            }
+        )
+
         updateStatsSummary()
+    }
+
+    private fun saveSharedWorkoutToRoutine(snapshot: CommunityWorkoutSnapshotDto) {
+        val session = SessionManager.getInstance(this)
+        if (!session.isLoggedIn) {
+            Toast.makeText(this, "Vui lòng đăng nhập để lưu buổi tập.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val exercises = CommunityAttachmentDetailHelper.toRoutineExercises(snapshot)
+        if (exercises.isEmpty()) {
+            Toast.makeText(this, "Buổi tập này chưa có danh sách bài tập để lưu.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val request = CreateRoutineRequest(
+            title = snapshot.title,
+            description = "${exercises.size} bài tập • ${exercises.sumOf { it.setsCount }} hiệp",
+            targetSplit = "custom",
+            scheduleDays = emptyList(),
+            routineData = mapOf("exercises" to exercises, "is_rest_day" to false),
+            isActive = true
+        )
+        lifecycleScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@CommunityCommentsActivity)
+                        .createRoutine(UUID.randomUUID().toString(), request)
+                }
+                val saved = res.body()?.data
+                if (res.isSuccessful && saved != null) {
+                    session.saveRoutineExercises(saved.id, exercises)
+                    val cur = session.getUserRoutinesList().toMutableList()
+                    cur.add(0, saved)
+                    session.saveUserRoutines(cur)
+                    Toast.makeText(this@CommunityCommentsActivity, "Đã lưu \"${saved.title}\" vào Lịch tập của bạn!", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@CommunityCommentsActivity, "Không thể lưu buổi tập (${res.code()}).", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(this@CommunityCommentsActivity, "Lỗi kết nối máy chủ.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun updateStatsSummary() {
@@ -375,6 +462,7 @@ class CommunityCommentsActivity : BaseActivity() {
                 val bottomPad = WindowInsetsHelper.dpToPx(ctx, 10f)
                 itemBinding.layoutCommentRow.setPadding(startPad, topPad, endPad, bottomPad)
 
+                itemBinding.ivCommentAvatar.loadAvatar(comment.user?.avatarUrl)
                 itemBinding.tvCommentAuthor.text = comment.user?.name?.ifBlank { "Thành viên" } ?: "Thành viên"
                 itemBinding.tvCommentTime.text = comment.createdAt?.take(10) ?: "Vừa xong"
                 itemBinding.tvCommentContent.text = comment.content

@@ -74,7 +74,7 @@ export default function CommunityPage() {
           {/* ================= LEFT / MAIN: FEED & TOOLBAR (8 cols) ================= */}
           <div className="lg:col-span-8 space-y-5">
             {/* Section 16.2: Feed Toolbar (Search, Muscle filter, AI filter) */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-sm space-y-2">
               {/* Search Bar */}
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -88,9 +88,9 @@ export default function CommunityPage() {
               </div>
 
               {/* Muscle Group Filter Pills + AI Feature Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 {/* Muscle Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1">
                   {[
                     { id: 'all', label: 'Tất cả' },
                     { id: 'ngực', label: 'Ngực' },
@@ -104,7 +104,7 @@ export default function CommunityPage() {
                     <button
                       key={m.id}
                       onClick={() => setFilterMuscle(m.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                         filterMuscle === m.id
                           ? 'bg-[#FF5722] text-white shadow-2xs'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -118,7 +118,7 @@ export default function CommunityPage() {
                 {/* Section 16.2: AI-feature Filter */}
                 <button
                   onClick={() => setOnlyPoseCheck(!onlyPoseCheck)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                     onlyPoseCheck
                       ? 'bg-sky-500 text-white border-sky-500 shadow-2xs'
                       : 'bg-white border-slate-300 text-slate-700 hover:border-sky-500 hover:text-sky-600'

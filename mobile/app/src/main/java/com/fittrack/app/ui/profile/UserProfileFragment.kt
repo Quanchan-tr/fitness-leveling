@@ -25,6 +25,7 @@ import com.fittrack.app.ui.admin.AdminDashboardActivity
 import com.fittrack.app.ui.settings.SettingsActivity
 import com.fittrack.app.util.GamificationProgressHelper
 import com.fittrack.app.util.WindowInsetsHelper
+import com.fittrack.app.util.loadAvatar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,6 +104,7 @@ class UserProfileFragment : Fragment() {
             reportedLevel = session.userLevel
         )
         b.tvProfileName.text = session.userName
+        b.ivAvatar.loadAvatar(session.userAvatarUrl)
         b.btnBadgesLinkLv.text = "Cấp ${prog.level}"
         b.btnBadgesLinkStreak.text = "Chuỗi ${session.userStreak} ngày"
         b.tvPostsCounter.text = "${userPosts.size} bài viết"
@@ -516,13 +518,18 @@ class UserProfileFragment : Fragment() {
 
             card.setOnClickListener {
                 if (post.id.isNotBlank()) {
+                    val gson = com.google.gson.Gson()
                     startActivity(Intent(ctx, com.fittrack.app.ui.community.CommunityCommentsActivity::class.java).apply {
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_ID, post.id)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_AUTHOR_NAME, post.displayAuthor)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_AUTHOR_AVATAR, post.user?.avatarUrl ?: session.userAvatarUrl)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_TIME, dateText)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_CONTENT, post.content)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_MEDIA_URL, post.mediaUrl)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_IS_VIDEO, post.isVideoMedia)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_MEDIA_ITEMS_JSON, gson.toJson(post.resolvedMediaItems))
+                        post.workoutSnapshot?.let { putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_WORKOUT_SNAPSHOT_JSON, gson.toJson(it)) }
+                        post.mealSnapshot?.let { putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_MEAL_SNAPSHOT_JSON, gson.toJson(it)) }
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_LIKES_COUNT, post.likesCount)
                         putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_COMMENTS_COUNT, post.commentsCount)
                     })

@@ -16,25 +16,41 @@ object NutritionSearchHelper {
             .trim()
     }
 
-    fun matchScore(name: String, normalizedQuery: String): Int {
-        if (normalizedQuery.isEmpty()) return 3
+    fun matchScore(name: String, normalizedQuery: String): Int =
+        matchScore(name, normalizedQuery, normalizedQuery)
+
+    fun matchScore(name: String, rawQuery: String, normalizedQuery: String): Int {
+        if (normalizedQuery.isEmpty()) return 8
+        val rawLower = rawQuery.trim().lowercase(Locale.ROOT)
+        val nameLower = name.trim().lowercase(Locale.ROOT)
         val normName = normalize(name)
+
+        if (rawLower.isNotEmpty()) {
+            when {
+                nameLower == rawLower -> return 0
+                nameLower.startsWith(rawLower) -> return 1
+                Regex("(?:^|\\s)${Regex.escape(rawLower)}").containsMatchIn(nameLower) -> return 2
+                nameLower.contains(rawLower) -> return 3
+            }
+        }
+
         return when {
-            normName == normalizedQuery -> 0
-            normName.startsWith(normalizedQuery) -> 1
-            Regex("(?:^|\\s)${Regex.escape(normalizedQuery)}").containsMatchIn(normName) -> 2
-            normName.contains(normalizedQuery) -> 3
-            else -> 4
+            normName == normalizedQuery -> 4
+            normName.startsWith(normalizedQuery) -> 5
+            Regex("(?:^|\\s)${Regex.escape(normalizedQuery)}").containsMatchIn(normName) -> 6
+            normName.contains(normalizedQuery) -> 7
+            else -> 8
         }
     }
 
     fun rankFoods(foods: List<FoodItemDto>, query: String): List<FoodItemDto> {
+        val rawLower = query.trim().lowercase(Locale.ROOT)
         val normQuery = normalize(query)
         if (normQuery.isEmpty()) {
             return foods.sortedBy { it.name }
         }
         return foods.sortedWith(
-            compareBy<FoodItemDto> { matchScore(it.name, normQuery) }
+            compareBy<FoodItemDto> { matchScore(it.name, rawLower, normQuery) }
                 .thenBy { it.name.length }
                 .thenBy { it.name }
         )

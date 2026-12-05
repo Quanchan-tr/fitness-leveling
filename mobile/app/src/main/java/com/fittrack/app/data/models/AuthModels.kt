@@ -73,7 +73,8 @@ data class UserDto(
     @SerializedName("height_cm") val heightCm: Double? = null,
     @SerializedName("level") val level: Int = 1,
     @SerializedName("xp") val xp: Int = 0,
-    @SerializedName("current_streak") val currentStreak: Int = 0
+    @SerializedName("current_streak") val currentStreak: Int = 0,
+    @SerializedName("avatar_url") val avatarUrl: String? = null
 )
 
 data class UserProfileDto(
@@ -81,6 +82,7 @@ data class UserProfileDto(
     @SerializedName("name") val name: String,
     @SerializedName("email") val email: String,
     @SerializedName("role") val role: String? = null,
+    @SerializedName("avatar_url") val avatarUrl: String? = null,
     @SerializedName("gender") val gender: String? = null,
     @SerializedName("weight_kg") val weightKg: Double? = null,
     @SerializedName("height_cm") val heightCm: Double? = null,
@@ -91,6 +93,11 @@ data class UserProfileDto(
     @SerializedName("level") val level: Int? = null,
     @SerializedName("current_streak") val currentStreak: Int? = null,
     @SerializedName("gamification") val gamification: GamificationDto? = null
+)
+
+data class AvatarUploadResponseDto(
+    @SerializedName("avatar_url") val avatarUrl: String,
+    @SerializedName("user") val user: UserProfileDto? = null
 )
 
 data class GamificationDto(

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { FoodItem, FoodItemType } from '@/types/nutrition.types';
 import { Search, X, Plus, Utensils, Apple, Soup } from 'lucide-react';
 import { NoSearchResults } from '@/components/ui/NoSearchResults';
@@ -35,7 +35,7 @@ const CATEGORIES = [
   'Món chay',
 ];
 
-const MAX_DISPLAY_RESULTS = 60;
+const PAGE_SIZE = 50;
 
 export const FoodSearch: React.FC<FoodSearchProps> = ({
   query,
@@ -46,6 +46,8 @@ export const FoodSearch: React.FC<FoodSearchProps> = ({
 }) => {
   const [activeType, setActiveType] = useState<'ALL' | FoodItemType>('ALL');
   const [activeCategory, setActiveCategory] = useState('Tất cả');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const filteredResults = useMemo(() => {
     return results.filter((item) => {
@@ -59,9 +61,30 @@ export const FoodSearch: React.FC<FoodSearchProps> = ({
     });
   }, [results, activeType, activeCategory]);
 
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query, activeType, activeCategory]);
+
   const displayedResults = useMemo(() => {
-    return filteredResults.slice(0, MAX_DISPLAY_RESULTS);
-  }, [filteredResults]);
+    return filteredResults.slice(0, visibleCount);
+  }, [filteredResults, visibleCount]);
+
+  const hasMore = displayedResults.length < filteredResults.length;
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => prev + PAGE_SIZE);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, displayedResults.length]);
 
   return (
     <div className="flex flex-col h-full space-y-3">
@@ -134,9 +157,9 @@ export const FoodSearch: React.FC<FoodSearchProps> = ({
         <span>
           Tìm thấy <strong className="text-slate-700">{filteredResults.length}</strong> món / nguyên liệu
         </span>
-        {filteredResults.length > MAX_DISPLAY_RESULTS && (
-          <span>Hiển thị {MAX_DISPLAY_RESULTS} kết quả đầu tiên</span>
-        )}
+        <span>
+          Đang hiển thị {displayedResults.length} / {filteredResults.length}
+        </span>
       </div>
 
       {/* Search Results List */}
@@ -171,7 +194,7 @@ export const FoodSearch: React.FC<FoodSearchProps> = ({
                           : 'bg-orange-50 text-orange-700 border border-orange-100'
                       }`}
                     >
-                      {isRaw ? 'RAW 100g' : 'Món ăn'}
+                      {isRaw ? 'Nguyên liệu' : 'Món ăn'}
                     </span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium shrink-0">
                       {food.category}
@@ -215,6 +238,17 @@ export const FoodSearch: React.FC<FoodSearchProps> = ({
             description={`Không tìm thấy kết quả nào khớp với "${query || activeCategory}". Bạn có thể chọn danh mục khác hoặc xóa bộ lọc tìm kiếm.`}
             className="py-6 border-dashed"
           />
+        )}
+        {hasMore && (
+          <div ref={loadMoreRef} className="pt-2 pb-1 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-orange-50 text-xs font-bold text-slate-700 hover:text-[#FF5722] transition-colors cursor-pointer"
+            >
+              Xem thêm ({filteredResults.length - displayedResults.length} món còn lại)
+            </button>
+          </div>
         )}
       </div>
     </div>

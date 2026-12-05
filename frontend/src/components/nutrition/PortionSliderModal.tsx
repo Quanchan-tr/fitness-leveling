@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FoodItem, FoodLogItem, MealType } from '@/types/nutrition.types';
 import { getDefaultMealByTime } from '@/hooks/useFoodLog';
 import { X, Sliders, Check, Clock, Scale, Utensils } from 'lucide-react';
@@ -20,6 +20,25 @@ interface PortionSliderModalProps {
   }) => void;
 }
 
+function deriveQuantityAndPercent(multiplier: number): { quantity: number; percent: number } {
+  const safeMult = multiplier > 0 ? multiplier : 1.0;
+  let bestQ = 1;
+  let bestP = 100;
+  let bestErr = Number.POSITIVE_INFINITY;
+  for (let q = 1; q <= 20; q++) {
+    const rawP = Math.round(((safeMult / q) * 100) / 5) * 5;
+    const clampedP = Math.min(150, Math.max(50, rawP));
+    const product = q * (clampedP / 100);
+    const err = Math.abs(product - safeMult) + Math.abs(clampedP - 100) * 1e-5;
+    if (err < bestErr) {
+      bestErr = err;
+      bestQ = q;
+      bestP = clampedP;
+    }
+  }
+  return { quantity: bestQ, percent: bestP };
+}
+
 export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
   isOpen,
   onClose,
@@ -28,11 +47,11 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
   onSave,
 }) => {
   const isRaw = food?.item_type === 'RAW';
+  const baseWeightG = (food?.serving_weight_g && food.serving_weight_g > 0 ? food.serving_weight_g : 100);
 
-  // For RAW items: store grams directly (default 100g)
-  // For DISH items: store multiplier directly (default 1.0)
-  const [grams, setGrams] = useState<number>(100);
-  const [multiplier, setMultiplier] = useState<number>(1.0);
+  const [gramsInput, setGramsInput] = useState<string>('100');
+  const [quantityInput, setQuantityInput] = useState<string>('1');
+  const [portionPercent, setPortionPercent] = useState<number>(100);
   const [selectedMeal, setSelectedMeal] = useState<MealType>('lunch');
 
   useEffect(() => {
@@ -40,15 +59,18 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
       if (editingLogItem) {
         setSelectedMeal(editingLogItem.meal);
         const m = editingLogItem.multiplier || 1.0;
-        setMultiplier(m);
-        setGrams(Math.round(m * 100));
+        const derived = deriveQuantityAndPercent(m);
+        setQuantityInput(String(derived.quantity));
+        setPortionPercent(derived.percent);
+        setGramsInput(String(Math.round(m * baseWeightG)));
       } else {
         setSelectedMeal(getDefaultMealByTime());
-        setMultiplier(1.0);
-        setGrams(100);
+        setQuantityInput('1');
+        setPortionPercent(100);
+        setGramsInput(String(Math.round(baseWeightG)));
       }
     }
-  }, [isOpen, editingLogItem, food]);
+  }, [isOpen, editingLogItem, food, baseWeightG]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -60,10 +82,17 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
 
   if (!isOpen || !food) return null;
 
-  // Active multiplier calculation
+  const parsedGrams = parseFloat(gramsInput.replace(',', '.'));
+  const validGrams = Number.isFinite(parsedGrams) && parsedGrams > 0 ? parsedGrams : 0;
+
+  const parsedQuantity = parseInt(quantityInput, 10);
+  const validQuantity = Number.isFinite(parsedQuantity) && parsedQuantity >= 1 ? Math.min(20, parsedQuantity) : 0;
+
   const currentMultiplier = isRaw
-    ? Math.max(0.1, Math.round((grams / 100) * 100) / 100)
-    : Math.max(0.2, Math.round(multiplier * 100) / 100);
+    ? Math.max(0, Math.round((validGrams / baseWeightG) * 1000) / 1000)
+    : validQuantity > 0
+    ? Number((validQuantity * (portionPercent / 100)).toFixed(3))
+    : 0;
 
   const currentCalories = Math.round(food.base_calories * currentMultiplier);
   const currentProtein = Number((food.base_macros.protein * currentMultiplier).toFixed(1));
@@ -71,11 +100,12 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
   const currentFat = Number((food.base_macros.fat * currentMultiplier).toFixed(1));
 
   const portionDescription = isRaw
-    ? `${grams} gram (${currentMultiplier}x định lượng chuẩn 100g)`
-    : `${currentMultiplier} suất (${food.base_serving || '1 khẩu phần'})`;
+    ? `${validGrams}g (nền chuẩn ${baseWeightG}g = ${food.base_calories} kcal)`
+    : `${validQuantity} suất × ${portionPercent}% (= ${Number(currentMultiplier.toFixed(2))} phần chuẩn • ${food.base_serving || '1 khẩu phần'})`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (currentMultiplier <= 0) return;
     onSave({
       foodId: food.id,
       name: food.name,
@@ -116,7 +146,7 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
                 {editingLogItem
                   ? 'Chỉnh sửa khẩu phần'
                   : isRaw
-                  ? 'Khối lượng nguyên liệu'
+                  ? 'Nhập khối lượng nguyên liệu'
                   : 'Khẩu phần món ăn'}
               </h2>
             </div>
@@ -146,7 +176,7 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
                     isRaw ? 'bg-sky-100 text-sky-700' : 'bg-orange-100 text-[#FF5722]'
                   }`}
                 >
-                  {isRaw ? 'Nguyên liệu thô (RAW)' : food.category}
+                  {isRaw ? 'Nguyên liệu' : food.category}
                 </span>
                 {isRaw && (
                   <span className="text-[10px] text-slate-500 font-medium">
@@ -158,7 +188,7 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
                 {food.name}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Định lượng gốc: <span className="font-semibold text-slate-700">{food.base_serving || '100g'}</span>
+                Định lượng cơ bản: <span className="font-semibold text-slate-700">{food.base_serving || '100g'}</span>
                 {food.base_calories ? ` (${food.base_calories} kcal)` : ''}
               </p>
             </div>
@@ -195,65 +225,39 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
             </select>
           </div>
 
-          {/* Portion Controls: Specialized for RAW (Grams) vs DISH (Servings) */}
+          {/* Portion Controls: RAW = direct numeric gram input only; DISH = independent integer quantity × portion percent slider */}
           {isRaw ? (
-            /* RAW INGREDIENT CONTROLS: Grams adjustment */
             <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-800 flex items-center gap-1.5">
                   <Scale className="w-3.5 h-3.5 text-sky-600" />
-                  <span>Khối lượng (gram)</span>
+                  <span>Nhập khối lượng (gram)</span>
                 </span>
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setGramsInput(String(Math.max(5, Math.round(validGrams - 25))))}
+                    className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
+                  >
+                    −
+                  </button>
                   <input
                     type="number"
-                    min="10"
-                    max="1000"
-                    step="5"
-                    value={grams}
-                    onChange={(e) => setGrams(Math.max(10, Number(e.target.value) || 0))}
-                    className="w-20 px-2.5 py-1 text-center font-bold text-sky-700 bg-white border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    min="1"
+                    step="any"
+                    value={gramsInput}
+                    onChange={(e) => setGramsInput(e.target.value)}
+                    className="w-24 px-2.5 py-1.5 text-center font-bold text-sky-700 bg-white border border-sky-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
                     aria-label="Nhập số gram"
                   />
                   <span className="text-xs font-bold text-slate-500">g</span>
-                </div>
-              </div>
-
-              {/* Quick Gram Preset Chips */}
-              <div className="flex items-center gap-2">
-                {[50, 100, 150, 200, 250, 300].map((preset) => (
                   <button
-                    key={preset}
                     type="button"
-                    onClick={() => setGrams(preset)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      grams === preset
-                        ? 'bg-sky-600 text-white shadow-xs'
-                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
+                    onClick={() => setGramsInput(String(Math.round((validGrams || 0) + 25)))}
+                    className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
                   >
-                    {preset}g
+                    +
                   </button>
-                ))}
-              </div>
-
-              {/* Range Slider for Grams */}
-              <div className="py-1">
-                <input
-                  type="range"
-                  min="20"
-                  max="500"
-                  step="10"
-                  id="gram-range-slider"
-                  value={grams}
-                  onChange={(e) => setGrams(Number(e.target.value))}
-                  aria-label="Thanh trượt gram"
-                  className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-400"
-                />
-                <div className="flex justify-between items-center text-[11px] font-semibold text-slate-400 mt-1.5">
-                  <span>20g</span>
-                  <span className="text-slate-600">100g (Chuẩn)</span>
-                  <span>500g</span>
                 </div>
               </div>
 
@@ -262,58 +266,75 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
               </p>
             </div>
           ) : (
-            /* DISH CONTROLS: Servings multiplier */
             <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-xs gap-2">
                 <span className="font-bold text-slate-800 flex items-center gap-1.5">
                   <Utensils className="w-3.5 h-3.5 text-[#FF5722]" />
-                  <span>Số lượng phần / Suất ăn</span>
+                  <span>Số lượng ({food.base_serving || '1 phần'})</span>
                 </span>
-                <span className="font-bold text-[#FF5722] tabular-nums px-2 py-0.5 bg-orange-100/60 rounded-md">
-                  {currentMultiplier} suất
-                </span>
-              </div>
-
-              {/* Quick Multiplier Chips */}
-              <div className="flex items-center gap-2">
-                {[
-                  { label: '0.5 phần', val: 0.5 },
-                  { label: '1 phần', val: 1.0 },
-                  { label: '1.5 phần', val: 1.5 },
-                  { label: '2 phần', val: 2.0 },
-                ].map((chip) => (
+                <div className="flex items-center gap-1.5">
                   <button
-                    key={chip.val}
                     type="button"
-                    onClick={() => setMultiplier(chip.val)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      Math.abs(multiplier - chip.val) < 0.05
-                        ? 'bg-[#FF5722] text-white shadow-xs'
-                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
+                    onClick={() => setQuantityInput(String(Math.max(1, (validQuantity || 1) - 1)))}
+                    className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
                   >
-                    {chip.label}
+                    −
                   </button>
-                ))}
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    step="1"
+                    value={quantityInput}
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/\D/g, '');
+                      if (digitsOnly === '') {
+                        setQuantityInput('');
+                        return;
+                      }
+                      const n = Math.min(20, Math.max(1, parseInt(digitsOnly, 10)));
+                      setQuantityInput(String(n));
+                    }}
+                    onBlur={() => {
+                      if (!validQuantity) setQuantityInput('1');
+                    }}
+                    className="w-20 px-2 py-1.5 text-center font-bold text-[#FF5722] bg-white border border-orange-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5722]/40"
+                    aria-label="Nhập số lượng suất"
+                  />
+                  <span className="text-xs font-bold text-slate-500">suất</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantityInput(String(Math.min(20, (validQuantity || 0) + 1)))}
+                    className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
 
-              {/* Range Slider for Multiplier */}
-              <div className="py-1">
+              {/* Independent Portion Size Slider (50% - 150%) */}
+              <div className="py-1 pt-2 border-t border-slate-200/80">
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="font-bold text-slate-700">Cỡ phần ăn</span>
+                  <span className="font-bold text-[#FF5722]">
+                    {portionPercent}% ({portionPercent < 100 ? 'Ít hơn' : portionPercent === 100 ? 'Tiêu chuẩn' : 'Nhiều hơn'})
+                  </span>
+                </div>
                 <input
                   type="range"
-                  min="0.5"
-                  max="3.0"
-                  step="0.1"
+                  min="50"
+                  max="150"
+                  step="5"
                   id="portion-range-slider"
-                  value={multiplier}
-                  onChange={(e) => setMultiplier(Number(e.target.value))}
-                  aria-label="Điều chỉnh khẩu phần ăn"
+                  value={portionPercent}
+                  onChange={(e) => setPortionPercent(Number(e.target.value))}
+                  aria-label="Điều chỉnh cỡ tô / đĩa theo phần trăm"
                   className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#FF5722] focus:outline-none focus:ring-2 focus:ring-[#FF5722]/40"
                 />
                 <div className="flex justify-between items-center text-[11px] font-semibold text-slate-400 mt-1.5">
-                  <span>0.5x (Ít)</span>
-                  <span className="text-slate-600">1.0x (Chuẩn)</span>
-                  <span>3.0x (Nhiều)</span>
+                  <span>50% (Ít)</span>
+                  <span className="text-slate-600">100% (Chuẩn)</span>
+                  <span>150% (Nhiều)</span>
                 </div>
               </div>
 
@@ -357,7 +378,8 @@ export const PortionSliderModal: React.FC<PortionSliderModalProps> = ({
             </button>
             <button
               type="submit"
-              className={`px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer ${
+              disabled={currentMultiplier <= 0}
+              className={`px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                 isRaw
                   ? 'bg-sky-600 hover:bg-sky-700'
                   : 'bg-[#FF5722] hover:bg-[#E64A19]'

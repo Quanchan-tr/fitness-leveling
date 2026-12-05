@@ -25,7 +25,7 @@ import {
 import Link from 'next/link';
 
 export default function ProfilePage() {
-  const { profile, updateProfile, workoutHistory } = useFitness();
+  const { profile, updateProfile, uploadAvatar, workoutHistory } = useFitness();
 
   // Statistics state: Tab & Time filter
   const [statTab, setStatTab] = useState<'duration' | 'reps'>('duration');
@@ -41,17 +41,22 @@ export default function ProfilePage() {
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        updateProfile({ avatar: dataUrl });
-      }
-    };
-    reader.readAsDataURL(file);
+    setAvatarError(null);
+    setIsUploadingAvatar(true);
+    try {
+      await uploadAvatar(file);
+    } catch (err) {
+      setAvatarError((err as Error)?.message || 'Không thể tải ảnh đại diện lên máy chủ.');
+    } finally {
+      setIsUploadingAvatar(false);
+      e.target.value = '';
+    }
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -195,10 +200,16 @@ export default function ProfilePage() {
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-orange-500/30 shadow-md group-hover:opacity-85 transition-opacity bg-slate-100"
                 />
                 <div
-                  className="absolute inset-0 bg-black/40 rounded-3xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white"
+                  className={`absolute inset-0 bg-black/40 rounded-3xl flex items-center justify-center transition-opacity text-white ${
+                    isUploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  }`}
                   title="Nhấn để đổi ảnh đại diện"
                 >
-                  <Camera className="w-7 h-7 text-white" />
+                  {isUploadingAvatar ? (
+                    <span className="text-[11px] font-bold px-2 py-1 rounded bg-black/60">Đang tải...</span>
+                  ) : (
+                    <Camera className="w-7 h-7 text-white" />
+                  )}
                 </div>
                 <button
                   type="button"
@@ -235,6 +246,9 @@ export default function ProfilePage() {
                   <Flame className="w-4 h-4 text-[#FF5722]" />
                   <span>{profile.streak} ngày streak liên tục</span>
                 </div>
+                {avatarError && (
+                  <p className="text-xs font-semibold text-rose-600 pt-1">{avatarError}</p>
+                )}
               </div>
             </div>
 

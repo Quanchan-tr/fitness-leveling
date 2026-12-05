@@ -151,6 +151,56 @@ export interface CommunityComment {
   createdAt: string;
 }
 
+export interface CommunityMediaItem {
+  url: string;
+  type: 'image' | 'video';
+}
+
+export interface CommunityWorkoutSet {
+  set_number: number;
+  weight_kg?: number;
+  reps?: number;
+  duration_sec?: number;
+}
+
+export interface CommunityWorkoutExercise {
+  exercise_id?: string;
+  name: string;
+  target_muscle?: string;
+  equipment?: string;
+  sets: CommunityWorkoutSet[];
+}
+
+export interface CommunityWorkoutSnapshot {
+  source?: 'routine' | 'log';
+  id?: string;
+  title: string;
+  date?: string;
+  duration_min?: number;
+  total_volume_kg?: number;
+  exercises: CommunityWorkoutExercise[];
+}
+
+export interface CommunityMealItem {
+  id?: string;
+  food_name: string;
+  meal_type?: string;
+  log_date?: string;
+  calories: number;
+  protein_grams: number;
+  carbs_grams: number;
+  fat_grams: number;
+}
+
+export interface CommunityMealSnapshot {
+  title?: string;
+  total_calories: number;
+  total_protein: number;
+  total_carbs: number;
+  total_fat: number;
+  items: CommunityMealItem[];
+}
+
 export interface CommunityPost {
   id: string;
   title: string;
@@ -165,7 +215,10 @@ export interface CommunityPost {
   createdAt: string;
   images?: string[];
   videoUrl?: string;
+  mediaItems?: CommunityMediaItem[];
   attachedRoutine?: RoutineItem;
+  workoutSnapshot?: CommunityWorkoutSnapshot;
+  mealSnapshot?: CommunityMealSnapshot;
   metrics?: {
     durationMinutes?: number;
     volumeKg?: number;
