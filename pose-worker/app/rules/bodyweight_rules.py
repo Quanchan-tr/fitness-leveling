@@ -19,7 +19,7 @@ from app.cv.angle_math import (
     calculate_vertical_angle,
     detect_camera_view,
 )
-from app.rules.base_rule import BasePoseRule, RepBasedRule, SEVERITY_PENALTIES
+from app.rules.base_rule import BasePoseRule, RepBasedRule, SEVERITY_PENALTIES, get_exercise_thresholds
 from app.schemas.response import (
     BreathingCue,
     PoseFeedbackResponse,
@@ -64,11 +64,12 @@ class LungeRule(RepBasedRule):
     START, END = 0.25, 0.12
     PEAK_OK = 0.9
 
-    BACK_KNEE_MAX = 120.0
-    LEAN_WARN, LEAN_HIGH = 20.0, 35.0
-    KNEE_OVER_TOE = 0.35      # Knee ahead of ankle fraction of shin
-    VALGUS = 0.25             # Knee inside ankle fraction of thigh
-    TOO_FAST_SEC = 1.0
+    _T = get_exercise_thresholds("lunge")
+    BACK_KNEE_MAX = float(_T.get("back_knee_max", 120.0))
+    LEAN_WARN, LEAN_HIGH = float(_T.get("lean_warn", 20.0)), float(_T.get("lean_high", 35.0))
+    KNEE_OVER_TOE = float(_T.get("knee_over_toe", 0.35))
+    VALGUS = float(_T.get("valgus", 0.25))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.0))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         if not self.has_landmarks(lm, "23", "24", "25", "26", "27", "28"):
@@ -111,12 +112,14 @@ class LungeRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if min(s["back_knee"]) > self.BACK_KNEE_MAX:
+        min_back = min(s["back_knee"])
+        if min_back > self.BACK_KNEE_MAX:
             out.append(self.create_issue(
                 "BACK_KNEE_HIGH",
                 "medium",
                 "Hạ gối sau thấp hơn, gần chạm sàn.",
                 "Gối chân sau nên gập khoảng 90° và gần chạm sàn để hai chân chia đều tải.",
+                evidence=self.build_evidence("BACK_KNEE_HIGH", min_back, self.BACK_KNEE_MAX, "°", ">"),
             ))
 
         if "lean" in s:
@@ -127,6 +130,7 @@ class LungeRule(RepBasedRule):
                     "high",
                     f"Thân nghiêng quá nhiều ({int(lean)}°). Giữ lưng thẳng!",
                     "Thân gập về trước tạo áp lực lên cột sống thắt lưng. Siết cơ bụng, giữ ngực mở.",
+                    evidence=self.build_evidence("EXCESSIVE_FORWARD_LEAN", lean, self.LEAN_HIGH, "°", ">"),
                 ))
             elif lean > self.LEAN_WARN:
                 out.append(self.create_issue(
@@ -134,30 +138,39 @@ class LungeRule(RepBasedRule):
                     "medium",
                     f"Thân hơi nghiêng ({int(lean)}°). Giữ thân thẳng đứng.",
                     "Thân trên nên thẳng đứng suốt động tác.",
+                    evidence=self.build_evidence("FORWARD_LEAN", lean, self.LEAN_WARN, "°", ">"),
                 ))
 
-        if "knee_over" in s and max(s["knee_over"]) > self.KNEE_OVER_TOE:
-            out.append(self.create_issue(
-                "KNEE_OVER_TOES",
-                "medium",
-                "Gối trước vượt quá mũi chân. Bước dài hơn.",
-                "Gối vượt mũi chân quá nhiều làm tăng lực cắt lên khớp gối. Bước chân dài hơn, dồn trọng tâm vào gót.",
-            ))
+        if "knee_over" in s:
+            max_ko = max(s["knee_over"])
+            if max_ko > self.KNEE_OVER_TOE:
+                out.append(self.create_issue(
+                    "KNEE_OVER_TOES",
+                    "medium",
+                    "Gối trước vượt quá mũi chân. Bước dài hơn.",
+                    "Gối vượt mũi chân quá nhiều làm tăng lực cắt lên khớp gối. Bước chân dài hơn, dồn trọng tâm vào gót.",
+                    evidence=self.build_evidence("KNEE_OVER_TOES", max_ko, self.KNEE_OVER_TOE, "ratio", ">"),
+                ))
 
-        if "valgus" in s and max(s["valgus"]) > self.VALGUS:
-            out.append(self.create_issue(
-                "KNEE_VALGUS",
-                "high",
-                "Gối trước chụm vào trong. Đẩy gối ra ngoài!",
-                "Gối khép vào trong gây xoắn dây chằng ACL. Hướng gối theo hướng các ngón chân.",
-            ))
+        if "valgus" in s:
+            max_val = max(s["valgus"])
+            if max_val > self.VALGUS:
+                out.append(self.create_issue(
+                    "KNEE_VALGUS",
+                    "high",
+                    "Gối trước chụm vào trong. Đẩy gối ra ngoài!",
+                    "Gối khép vào trong gây xoắn dây chằng ACL. Hướng gối theo hướng các ngón chân.",
+                    evidence=self.build_evidence("KNEE_VALGUS", max_val, self.VALGUS, "ratio", ">"),
+                ))
 
-        if len(s["effort"]) / max(fps, 1.0) < self.TOO_FAST_SEC:
+        dur = len(s["effort"]) / max(fps, 1.0)
+        if dur < self.TOO_FAST_SEC:
             out.append(self.create_issue(
                 "TOO_FAST",
                 "low",
                 "Động tác quá nhanh. Hạ xuống có kiểm soát.",
                 "Hạ người chậm (~2 giây) để cơ chân làm việc thay vì dùng quán tính.",
+                evidence=self.build_evidence("TOO_FAST", dur, self.TOO_FAST_SEC, "s", "<"),
             ))
 
         return out
@@ -195,12 +208,13 @@ class GluteBridgeRule(RepBasedRule):
     START, END = 0.25, 0.15
     PEAK_OK = 0.9
 
-    KNEE_MIN, KNEE_MAX = 70.0, 110.0
-    ARCH_WARN, ARCH_HIGH = 0.10, 0.18
-    HIP_TILT = 0.15
-    TOP_HOLD_SEC = 1.0
-    TOP_EFFORT = 0.85
-    DROP_SEC = 0.6
+    _T = get_exercise_thresholds("glute_bridge")
+    KNEE_MIN, KNEE_MAX = float(_T.get("knee_min", 70.0)), float(_T.get("knee_max", 110.0))
+    ARCH_WARN, ARCH_HIGH = float(_T.get("arch_warn", 0.10)), float(_T.get("arch_high", 0.18))
+    HIP_TILT = float(_T.get("hip_tilt", 0.15))
+    TOP_HOLD_SEC = float(_T.get("top_hold_sec", 1.0))
+    TOP_EFFORT = float(_T.get("top_effort", 0.85))
+    DROP_SEC = float(_T.get("drop_sec", 0.6))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         pts = self.get_side_landmarks_2d(lm, 11, 23, 25, 27)
@@ -239,6 +253,7 @@ class GluteBridgeRule(RepBasedRule):
                     "high",
                     "Ưỡn lưng quá mức. Siết bụng, dừng khi hông thẳng hàng.",
                     "Đẩy hông quá cao làm ưỡn thắt lưng, gây áp lực lên cột sống. Dừng khi vai-hông-gối thẳng hàng.",
+                    evidence=self.build_evidence("HIPS_OVER_EXTENDED", arch, self.ARCH_HIGH, "ratio", ">"),
                 ))
             elif arch > self.ARCH_WARN:
                 out.append(self.create_issue(
@@ -246,42 +261,53 @@ class GluteBridgeRule(RepBasedRule):
                     "medium",
                     "Hông hơi ưỡn. Siết cơ bụng khi ở đỉnh.",
                     "Siết cơ bụng và mông, tránh ưỡn thắt lưng ở đỉnh.",
+                    evidence=self.build_evidence("HIPS_OVER_EXTENDED", arch, self.ARCH_WARN, "ratio", ">"),
                 ))
 
         med_knee = float(np.median(s["knee"]))
         if not self.KNEE_MIN <= med_knee <= self.KNEE_MAX:
+            knee_target = self.KNEE_MIN if med_knee < self.KNEE_MIN else self.KNEE_MAX
+            knee_cmp = "<" if med_knee < self.KNEE_MIN else ">"
             out.append(self.create_issue(
                 "KNEE_ANGLE_OFF",
                 "low",
                 f"Góc gối {int(med_knee)}°. Giữ gối gập khoảng 90°.",
                 "Đặt bàn chân sao cho gối gập khoảng 80–100° để mông (không phải đùi sau) phát lực chính.",
+                evidence=self.build_evidence("KNEE_ANGLE_OFF", med_knee, knee_target, "°", knee_cmp),
             ))
 
-        if "tilt" in s and max(s["tilt"]) > self.HIP_TILT:
-            out.append(self.create_issue(
-                "HIP_TILT",
-                "medium",
-                "Hông lệch hai bên. Nâng đều hai bên hông.",
-                "Hông lệch cho thấy một bên mông yếu hơn. Dồn lực đều qua hai bàn chân.",
-            ))
+        if "tilt" in s:
+            max_tilt = max(s["tilt"])
+            if max_tilt > self.HIP_TILT:
+                out.append(self.create_issue(
+                    "HIP_TILT",
+                    "medium",
+                    "Hông lệch hai bên. Nâng đều hai bên hông.",
+                    "Hông lệch cho thấy một bên mông yếu hơn. Dồn lực đều qua hai bàn chân.",
+                    evidence=self.build_evidence("HIP_TILT", max_tilt, self.HIP_TILT, "ratio", ">"),
+                ))
 
         eff = s["effort"]
         top_frames = sum(1 for v in eff if v >= self.TOP_EFFORT)
-        if top_frames < fps * self.TOP_HOLD_SEC:
+        top_hold_sec = top_frames / max(fps, 1.0)
+        if top_hold_sec < self.TOP_HOLD_SEC:
             out.append(self.create_issue(
                 "NO_TOP_HOLD",
                 "low",
                 "Giữ ở đỉnh khoảng 1 giây rồi mới hạ.",
                 "Dừng ~1 giây ở đỉnh và siết mông để tăng hiệu quả kích hoạt cơ.",
+                evidence=self.build_evidence("NO_TOP_HOLD", top_hold_sec, self.TOP_HOLD_SEC, "s", "<"),
             ))
 
         last_top = max((i for i, v in enumerate(eff) if v >= self.TOP_EFFORT), default=0)
-        if (len(eff) - last_top) < fps * self.DROP_SEC:
+        drop_sec = (len(eff) - last_top) / max(fps, 1.0)
+        if drop_sec < self.DROP_SEC:
             out.append(self.create_issue(
                 "DROPPED_TOO_FAST",
                 "low",
                 "Hạ hông quá nhanh. Hạ có kiểm soát.",
                 "Hạ hông chậm (~1–2 giây) thay vì buông rơi để giữ cơ làm việc.",
+                evidence=self.build_evidence("DROPPED_TOO_FAST", drop_sec, self.DROP_SEC, "s", "<"),
             ))
 
         return out
@@ -320,11 +346,12 @@ class JumpingJackRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.3, 0.15, 0.85
 
-    ARMS_OVERHEAD = 0.85
-    LEGS_WIDE = 0.85
-    SYNC_MAX = 0.35
-    ARM_ASYM, LEG_ASYM = 0.25, 0.35
-    CLOSE_MAX = 0.4
+    _T = get_exercise_thresholds("jumping_jack")
+    ARMS_OVERHEAD = float(_T.get("arms_overhead", 0.85))
+    LEGS_WIDE = float(_T.get("legs_wide", 0.85))
+    SYNC_MAX = float(_T.get("sync_max", 0.35))
+    ARM_ASYM, LEG_ASYM = float(_T.get("arm_asym", 0.25)), float(_T.get("leg_asym", 0.35))
+    CLOSE_MAX = float(_T.get("close_max", 0.4))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         if not self.has_landmarks(lm, "11", "12", "15", "16", "23", "24", "27", "28"):
@@ -359,20 +386,24 @@ class JumpingJackRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if max(s["arm"]) < self.ARMS_OVERHEAD:
+        max_arm = max(s["arm"])
+        if max_arm < self.ARMS_OVERHEAD:
             out.append(self.create_issue(
                 "ARMS_NOT_OVERHEAD",
                 "medium",
                 "Đưa tay lên cao quá đầu.",
                 "Tay nên vượt qua đầu ở vị trí mở để đạt đủ biên độ vai.",
+                evidence=self.build_evidence("ARMS_NOT_OVERHEAD", max_arm, self.ARMS_OVERHEAD, "ratio", "<"),
             ))
 
-        if max(s["leg"]) < self.LEGS_WIDE:
+        max_leg = max(s["leg"])
+        if max_leg < self.LEGS_WIDE:
             out.append(self.create_issue(
                 "LEGS_NOT_WIDE",
                 "medium",
                 "Mở chân rộng hơn (rộng hơn vai).",
                 "Hai chân nên mở rộng hơn vai ở vị trí mở.",
+                evidence=self.build_evidence("LEGS_NOT_WIDE", max_leg, self.LEGS_WIDE, "ratio", "<"),
             ))
 
         sync = float(np.mean(np.abs(np.array(s["arm"]) - np.array(s["leg"]))))
@@ -382,22 +413,30 @@ class JumpingJackRule(RepBasedRule):
                 "medium",
                 "Tay và chân chưa đồng bộ.",
                 "Tay và chân cần mở/khép cùng lúc. Tập chậm lại để phối hợp nhịp nhàng.",
+                evidence=self.build_evidence("OUT_OF_SYNC", sync, self.SYNC_MAX, "ratio", ">"),
             ))
 
-        if max(s["arm_asym"]) > self.ARM_ASYM or max(s["leg_asym"]) > self.LEG_ASYM:
+        arm_asym = max(s["arm_asym"])
+        leg_asym = max(s["leg_asym"])
+        if arm_asym > self.ARM_ASYM or leg_asym > self.LEG_ASYM:
+            asym_val = arm_asym if arm_asym > self.ARM_ASYM else leg_asym
+            asym_thr = self.ARM_ASYM if arm_asym > self.ARM_ASYM else self.LEG_ASYM
             out.append(self.create_issue(
                 "ASYMMETRY",
                 "low",
                 "Hai bên cơ thể mở không đều.",
                 "Giữ hai tay lên cao đều nhau và hai chân mở đối xứng quanh trục thân.",
+                evidence=self.build_evidence("ASYMMETRY", asym_val, asym_thr, "ratio", ">"),
             ))
 
-        if max(s["arm"][-1], s["leg"][-1]) > self.CLOSE_MAX:
+        end_open = max(s["arm"][-1], s["leg"][-1])
+        if end_open > self.CLOSE_MAX:
             out.append(self.create_issue(
                 "INCOMPLETE_CLOSE",
                 "low",
                 "Khép tay và chân hoàn toàn ở cuối mỗi rep.",
                 "Khép chân sát nhau và hạ tay xuống hông trước khi bắt đầu rep tiếp theo.",
+                evidence=self.build_evidence("INCOMPLETE_CLOSE", end_open, self.CLOSE_MAX, "ratio", ">"),
             ))
 
         return out
@@ -438,9 +477,10 @@ class MountainClimberRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.3, 0.15, 0.9
 
-    PIKE_WARN, PIKE_HIGH, SAG_WARN = 0.10, 0.18, -0.10
-    SHOULDER_BEHIND = 0.5
-    SAME_LEG_RUN = 3
+    _T = get_exercise_thresholds("mountain_climber")
+    PIKE_WARN, PIKE_HIGH, SAG_WARN = float(_T.get("pike_warn", 0.10)), float(_T.get("pike_high", 0.18)), float(_T.get("sag_warn", -0.10))
+    SHOULDER_BEHIND = float(_T.get("shoulder_behind", 0.5))
+    SAME_LEG_RUN = int(_T.get("same_leg_run", 3))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         sh_any = self.get_midpoint_2d(lm, "11", "12")
@@ -495,6 +535,7 @@ class MountainClimberRule(RepBasedRule):
                     "high",
                     "Hông nhô quá cao. Hạ hông về ngang vai.",
                     "Hông nhô cao biến plank thành chữ V, giảm hiệu quả cơ bụng và tăng tải lên vai.",
+                    evidence=self.build_evidence("HIPS_TOO_HIGH", dev_hi, self.PIKE_HIGH, "ratio", ">"),
                 ))
             elif dev_hi > self.PIKE_WARN:
                 out.append(self.create_issue(
@@ -502,6 +543,7 @@ class MountainClimberRule(RepBasedRule):
                     "medium",
                     "Hông hơi cao. Giữ thân thành một đường thẳng.",
                     "Hạ hông xuống ngang thân để cơ bụng làm việc nhiều hơn.",
+                    evidence=self.build_evidence("HIPS_TOO_HIGH", dev_hi, self.PIKE_WARN, "ratio", ">"),
                 ))
 
             if dev_lo < self.SAG_WARN:
@@ -510,15 +552,19 @@ class MountainClimberRule(RepBasedRule):
                     "high",
                     "Hông võng xuống. Siết cơ bụng!",
                     "Hông võng làm ưỡn thắt lưng quá mức. Siết bụng, kéo rốn về phía cột sống.",
+                    evidence=self.build_evidence("HIPS_SAGGING", dev_lo, self.SAG_WARN, "ratio", "<"),
                 ))
 
-        if "wrist_off" in s and max(s["wrist_off"]) > self.SHOULDER_BEHIND:
-            out.append(self.create_issue(
-                "SHOULDERS_NOT_OVER_HANDS",
-                "medium",
-                "Vai lệch khỏi vị trí trên cổ tay.",
-                "Giữ vai nằm ngay phía trên cổ tay để ổn định vai và truyền lực tốt.",
-            ))
+        if "wrist_off" in s:
+            max_wo = max(s["wrist_off"])
+            if max_wo > self.SHOULDER_BEHIND:
+                out.append(self.create_issue(
+                    "SHOULDERS_NOT_OVER_HANDS",
+                    "medium",
+                    "Vai lệch khỏi vị trí trên cổ tay.",
+                    "Giữ vai nằm ngay phía trên cổ tay để ổn định vai và truyền lực tốt.",
+                    evidence=self.build_evidence("SHOULDERS_NOT_OVER_HANDS", max_wo, self.SHOULDER_BEHIND, "ratio", ">"),
+                ))
 
         if max(s["two_legs"]) > 0:
             legs = ctx.setdefault("legs", [])
@@ -529,6 +575,7 @@ class MountainClimberRule(RepBasedRule):
                     "medium",
                     "Hãy đổi chân luân phiên, đừng chỉ kéo một chân.",
                     "Kéo gối trái và phải luân phiên để hai bên được tập đều.",
+                    evidence=self.build_evidence("NOT_ALTERNATING", float(self.SAME_LEG_RUN), float(self.SAME_LEG_RUN), "reps", ">="),
                 ))
 
         return out
@@ -559,13 +606,14 @@ class WallSitRule(BasePoseRule):
 
     NAME = "Wall Sit"
     REQUIRED_LANDMARKS = ["23", "24", "25", "26", "27", "28"]
-    MIN_HOLD_SEC = 10.0
-    KNEE_LOW, KNEE_HIGH = 75.0, 105.0
-    THIGH_PARALLEL = 0.30
-    KNEE_OVER_ANKLE = 0.35
-    BACK_LEAN = 15.0
-    RATIO_WARN, RATIO_HIGH = 0.20, 0.50
-    FATIGUE_DRIFT = 12.0
+    _T = get_exercise_thresholds("wall_sit")
+    MIN_HOLD_SEC = float(_T.get("min_hold_sec", 10.0))
+    KNEE_LOW, KNEE_HIGH = float(_T.get("knee_low", 75.0)), float(_T.get("knee_high", 105.0))
+    THIGH_PARALLEL = float(_T.get("thigh_parallel", 0.30))
+    KNEE_OVER_ANKLE = float(_T.get("knee_over_ankle", 0.35))
+    BACK_LEAN = float(_T.get("back_lean", 15.0))
+    RATIO_WARN, RATIO_HIGH = float(_T.get("ratio_warn", 0.20)), float(_T.get("ratio_high", 0.50))
+    FATIGUE_DRIFT = float(_T.get("fatigue_drift", 12.0))
 
     FLAGS: Dict[str, Tuple[str, str, str]] = {
         "SITTING_TOO_HIGH": (
@@ -707,17 +755,23 @@ class WallSitRule(BasePoseRule):
                 if ratio > self.RATIO_HIGH:
                     sev = "high"
                 issues.append(self.create_issue(
-                    code, sev, f"{msg} ({int(ratio * 100)}% thời gian)", detail
+                    code,
+                    sev,
+                    f"{msg} ({int(ratio * 100)}% thời gian)",
+                    detail,
+                    evidence=self.build_evidence(code, ratio * 100.0, self.RATIO_WARN * 100.0, "%", ">"),
                 ))
 
         if len(knees) > 20:
             q = len(knees) // 4
-            if abs(float(np.mean(knees[:q])) - float(np.mean(knees[-q:]))) > self.FATIGUE_DRIFT:
+            drift = abs(float(np.mean(knees[:q])) - float(np.mean(knees[-q:])))
+            if drift > self.FATIGUE_DRIFT:
                 issues.append(self.create_issue(
                     "FATIGUE_FORM_BREAKDOWN",
                     "medium",
                     "Form suy giảm rõ rệt ở cuối bài. Cơ đùi đang mệt.",
                     "Góc gối trôi dần theo thời gian. Kết thúc TRƯỚC khi form bị phá vỡ.",
+                    evidence=self.build_evidence("FATIGUE_FORM_BREAKDOWN", drift, self.FATIGUE_DRIFT, "°", ">"),
                 ))
 
         hold_sec = round(in_position / fps, 1)

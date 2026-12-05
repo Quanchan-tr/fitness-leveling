@@ -34,6 +34,16 @@ class AiPlanAuditLog extends Model
         'hallucinated_exercises',
         'auto_substituted',
         'needs_review',
+        'stage_failed',
+        'error_code',
+        'llm_latency_ms',
+        'judge_latency_ms',
+        'prompt_tokens',
+        'completion_tokens',
+        'judge_model',
+        'judge_score_json',
+        'judge_rationale',
+        'raw_response_excerpt',
     ];
 
     protected $casts = [
@@ -46,6 +56,11 @@ class AiPlanAuditLog extends Model
         'hallucinated_exercises' => 'array',
         'auto_substituted' => 'array',
         'needs_review' => 'array',
+        'llm_latency_ms' => 'integer',
+        'judge_latency_ms' => 'integer',
+        'prompt_tokens' => 'integer',
+        'completion_tokens' => 'integer',
+        'judge_score_json' => 'array',
     ];
 
     public function user(): BelongsTo
@@ -89,6 +104,16 @@ class AiPlanAuditLog extends Model
             'hallucinated_exercises' => $result['hallucinated_exercises'] ?? [],
             'auto_substituted' => $result['auto_substituted'] ?? [],
             'needs_review' => $result['needs_review'] ?? [],
+            'stage_failed' => $result['stage_failed'] ?? null,
+            'error_code' => $result['error_code'] ?? null,
+            'llm_latency_ms' => $result['llm_latency_ms'] ?? null,
+            'judge_latency_ms' => $result['judge_latency_ms'] ?? null,
+            'prompt_tokens' => $result['prompt_tokens'] ?? null,
+            'completion_tokens' => $result['completion_tokens'] ?? null,
+            'judge_model' => $result['judge_model'] ?? null,
+            'judge_score_json' => $result['judge_score_json'] ?? null,
+            'judge_rationale' => $result['judge_rationale'] ?? null,
+            'raw_response_excerpt' => $result['raw_response_excerpt'] ?? null,
         ]);
     }
 }

@@ -1,0 +1,547 @@
+{
+  "version": "1.0.0",
+  "thresholds": {
+    "common": {
+      "ema_alpha": 0.4,
+      "visibility_threshold": 0.5,
+      "min_rep_duration_ms": 600,
+      "rep_cooldown_ms": 300
+    },
+    "squat": {
+      "knee_enter_descent": 148.0,
+      "knee_confirm_bottom": 95.0,
+      "knee_start_ascent": 105.0,
+      "knee_rep_complete": 148.0,
+      "torso_lean_warning": 45.0,
+      "torso_lean_danger": 55.0,
+      "knee_valgus_ratio": 0.75,
+      "knee_valgus_severe_ratio": 0.6,
+      "knee_half_squat": 120.0
+    },
+    "pushup": {
+      "elbow_enter_descent": 140.0,
+      "elbow_confirm_bottom": 100.0,
+      "elbow_start_ascent": 110.0,
+      "elbow_rep_complete": 140.0,
+      "body_sag_threshold": 160.0,
+      "body_sag_severe": 150.0,
+      "body_pike_threshold": 205.0,
+      "elbow_flare_danger": 80.0,
+      "elbow_flare_warning": 65.0,
+      "head_drop_threshold": 35.0,
+      "elbow_half_rep_min": 120.0
+    },
+    "plank": {
+      "body_sag_threshold": 165.0,
+      "body_sag_severe": 150.0,
+      "body_pike_threshold": 195.0,
+      "body_pike_severe": 210.0,
+      "head_drop_threshold": 40.0,
+      "head_drop_ratio_warning": 0.15,
+      "min_hold_sec": 5.0,
+      "sag_ratio_warning": 0.1,
+      "sag_ratio_severe": 0.3,
+      "pike_ratio_warning": 0.1,
+      "pike_ratio_severe": 0.3,
+      "fatigue_drift_deg": 10.0
+    },
+    "lunge": {
+      "back_knee_max": 120.0,
+      "lean_warn": 20.0,
+      "lean_high": 35.0,
+      "knee_over_toe": 0.35,
+      "valgus": 0.25,
+      "too_fast_sec": 1.0
+    },
+    "glute_bridge": {
+      "knee_min": 70.0,
+      "knee_max": 110.0,
+      "arch_warn": 0.1,
+      "arch_high": 0.18,
+      "hip_tilt": 0.15,
+      "top_hold_sec": 1.0,
+      "top_effort": 0.85,
+      "drop_sec": 0.6
+    },
+    "jumping_jack": {
+      "arms_overhead": 0.85,
+      "legs_wide": 0.85,
+      "sync_max": 0.35,
+      "arm_asym": 0.25,
+      "leg_asym": 0.35,
+      "close_max": 0.4
+    },
+    "mountain_climber": {
+      "pike_warn": 0.1,
+      "pike_high": 0.18,
+      "sag_warn": -0.1,
+      "shoulder_behind": 0.5,
+      "same_leg_run": 3
+    },
+    "wall_sit": {
+      "min_hold_sec": 10.0,
+      "knee_low": 75.0,
+      "knee_high": 105.0,
+      "thigh_parallel": 0.3,
+      "knee_over_ankle": 0.35,
+      "back_lean": 15.0,
+      "ratio_warn": 0.2,
+      "ratio_high": 0.5,
+      "fatigue_drift": 12.0
+    },
+    "bicep_curl": {
+      "drift_warn": 20.0,
+      "drift_high": 35.0,
+      "body_swing_deg": 12.0,
+      "too_fast_sec": 1.0
+    },
+    "shoulder_press": {
+      "overhead_min": 0.5,
+      "elbow_asym": 25.0,
+      "wrist_asym": 0.25,
+      "lean_warn": 15.0,
+      "lean_high": 25.0,
+      "too_fast_sec": 1.2
+    },
+    "deadlift": {
+      "neck_dev": 40.0,
+      "knee_squatting": 110.0,
+      "bar_offset": 0.35,
+      "lockout_lean": 12.0,
+      "too_fast_sec": 1.5
+    },
+    "situp": {
+      "knee_min": 70.0,
+      "knee_max": 110.0,
+      "neck_dev": 50.0,
+      "drop_sec": 0.6,
+      "too_fast_sec": 1.2
+    },
+    "lateral_raise": {
+      "too_high": 110.0,
+      "elbow_bent": 130.0,
+      "shrug_ratio": 0.85,
+      "asym": 20.0,
+      "body_swing_deg": 10.0,
+      "too_fast_sec": 1.2
+    }
+  },
+  "issues": {
+    "HALF_SQUAT": {
+      "name_vi": "Squat nửa biên độ (chưa đủ ROM)",
+      "description_vi": "Góc gối nhỏ nhất chưa đạt ngưỡng gập tối thiểu để tính 1 rep hợp lệ.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 120.0
+    },
+    "HALF_REP": {
+      "name_vi": "Rep nửa biên độ (chưa đạt ROM)",
+      "description_vi": "Biên độ chuyển động chưa đạt ngưỡng tối thiểu của bài tập.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 120.0
+    },
+    "INSUFFICIENT_DEPTH": {
+      "name_vi": "Độ sâu chưa tối ưu",
+      "description_vi": "Đã đạt ROM tối thiểu nhưng chưa xuống hết biên độ chuẩn.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 95.0
+    },
+    "EXCESSIVE_FORWARD_LEAN": {
+      "name_vi": "Gập thân về trước quá mức",
+      "description_vi": "Góc nghiêng thân trên vượt ngưỡng an toàn cho cột sống thắt lưng.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 55.0
+    },
+    "FORWARD_LEAN": {
+      "name_vi": "Thân trên hơi ngả về trước",
+      "description_vi": "Góc nghiêng thân trên hơi lớn so với trục thẳng đứng.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 45.0
+    },
+    "KNEE_VALGUS": {
+      "name_vi": "Đầu gối chụm vào trong (Knee Valgus)",
+      "description_vi": "Tỷ lệ khoảng cách hai gối so với cổ chân/hông giảm xuống dưới ngưỡng an toàn.",
+      "severity": "high",
+      "unit": "ratio",
+      "comparator": "<",
+      "threshold": 0.75
+    },
+    "HIPS_SAGGING": {
+      "name_vi": "Võng hông / lưng dưới",
+      "description_vi": "Góc thẳng hàng vai-hông-cổ chân giảm xuống dưới ngưỡng chuẩn.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": "<",
+      "threshold": 160.0
+    },
+    "HIPS_SAGGING_SEVERE": {
+      "name_vi": "Võng hông nghiêm trọng",
+      "description_vi": "Tỷ lệ thời gian hông võng sâu vượt ngưỡng cho phép.",
+      "severity": "high",
+      "unit": "%",
+      "comparator": ">",
+      "threshold": 30.0
+    },
+    "HIPS_PIKING": {
+      "name_vi": "Nhô hông lên cao",
+      "description_vi": "Góc thẳng hàng vai-hông-cổ chân vượt ngưỡng, làm hông nhô cao.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 205.0
+    },
+    "HIPS_PIKING_SEVERE": {
+      "name_vi": "Nhô hông cao nghiêm trọng",
+      "description_vi": "Tỷ lệ thời gian hông nhô quá cao vượt ngưỡng cho phép.",
+      "severity": "high",
+      "unit": "%",
+      "comparator": ">",
+      "threshold": 30.0
+    },
+    "ELBOW_FLARE_T_SHAPE": {
+      "name_vi": "Khuỷu tay xòe ngang chữ T",
+      "description_vi": "Góc mở khuỷu tay so với thân người quá lớn, gây áp lực lên khớp vai.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 80.0
+    },
+    "ELBOW_FLARE_WIDE": {
+      "name_vi": "Khuỷu tay hơi xòe rộng",
+      "description_vi": "Góc mở khuỷu tay hơi rộng hơn mức khuyến nghị (~45°).",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 65.0
+    },
+    "HEAD_DROPPING": {
+      "name_vi": "Cúi đầu mất trung tính cổ",
+      "description_vi": "Góc gập cổ lệch khỏi trục cột sống.",
+      "severity": "low",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 35.0
+    },
+    "FATIGUE_FORM_BREAKDOWN": {
+      "name_vi": "Form suy giảm cuối hiệp do mỏi cơ",
+      "description_vi": "Độ lệch trục cơ thể ở cuối bài tăng đáng kể so với đầu bài.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 10.0
+    },
+    "BACK_KNEE_HIGH": {
+      "name_vi": "Gối sau chưa hạ đủ thấp",
+      "description_vi": "Góc gối chân sau còn mở lớn, chưa hạ gần sàn.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 120.0
+    },
+    "KNEE_OVER_TOES": {
+      "name_vi": "Gối trước vượt quá mũi chân",
+      "description_vi": "Độ nhô của đầu gối vượt quá tỷ lệ cho phép so với chiều dài cẳng chân.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.35
+    },
+    "TOO_FAST": {
+      "name_vi": "Thực hiện quá nhanh",
+      "description_vi": "Thời gian hoàn thành 1 rep ngắn hơn thời gian kiểm soát tối thiểu.",
+      "severity": "low",
+      "unit": "s",
+      "comparator": "<",
+      "threshold": 1.0
+    },
+    "HIPS_OVER_EXTENDED": {
+      "name_vi": "Ưỡn thắt lưng ở đỉnh",
+      "description_vi": "Đẩy hông vượt quá đường thẳng vai-hông-gối.",
+      "severity": "high",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.1
+    },
+    "KNEE_ANGLE_OFF": {
+      "name_vi": "Góc gối đặt chân chưa phù hợp",
+      "description_vi": "Góc gối nằm ngoài khoảng tối ưu 70–110°.",
+      "severity": "low",
+      "unit": "°",
+      "comparator": "range",
+      "threshold": 90.0
+    },
+    "HIP_TILT": {
+      "name_vi": "Lệch hông hai bên",
+      "description_vi": "Chênh lệch độ cao hông trái/phải vượt ngưỡng cho phép.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.15
+    },
+    "NO_TOP_HOLD": {
+      "name_vi": "Chưa giữ ở đỉnh đủ lâu",
+      "description_vi": "Thời gian giữ siết ở đỉnh ngắn hơn mức khuyến nghị.",
+      "severity": "low",
+      "unit": "s",
+      "comparator": "<",
+      "threshold": 1.0
+    },
+    "DROPPED_TOO_FAST": {
+      "name_vi": "Hạ xuống quá nhanh",
+      "description_vi": "Pha hạ (eccentric) kết thúc quá nhanh, thiếu kiểm soát.",
+      "severity": "low",
+      "unit": "s",
+      "comparator": "<",
+      "threshold": 0.6
+    },
+    "ARMS_NOT_OVERHEAD": {
+      "name_vi": "Tay chưa đưa qua đầu",
+      "description_vi": "Biên độ nâng tay chưa đạt mức tối thiểu ở đỉnh.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": "<",
+      "threshold": 0.85
+    },
+    "LEGS_NOT_WIDE": {
+      "name_vi": "Chân mở chưa đủ rộng",
+      "description_vi": "Độ mở hai chân chưa đạt tỷ lệ chuẩn so với vai.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": "<",
+      "threshold": 0.85
+    },
+    "OUT_OF_SYNC": {
+      "name_vi": "Tay và chân chưa đồng bộ",
+      "description_vi": "Độ lệch pha giữa chuyển động tay và chân vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.35
+    },
+    "ASYMMETRY": {
+      "name_vi": "Chuyển động hai bên không đều",
+      "description_vi": "Chênh lệch đối xứng trái/phải vượt ngưỡng cho phép.",
+      "severity": "low",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.25
+    },
+    "INCOMPLETE_CLOSE": {
+      "name_vi": "Chưa khép hoàn toàn cuối rep",
+      "description_vi": "Tay/chân chưa trở về vị trí đóng ở cuối chu kỳ.",
+      "severity": "low",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.4
+    },
+    "HIPS_TOO_HIGH": {
+      "name_vi": "Hông nhô quá cao",
+      "description_vi": "Độ lệch hông lên trên trục vai-cổ chân vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.1
+    },
+    "SHOULDERS_NOT_OVER_HANDS": {
+      "name_vi": "Vai lệch khỏi trục cổ tay",
+      "description_vi": "Khoảng cách ngang giữa vai và cổ tay vượt ngưỡng ổn định.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.5
+    },
+    "NOT_ALTERNATING": {
+      "name_vi": "Không đổi chân luân phiên",
+      "description_vi": "Lặp lại cùng một chân liên tiếp vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "reps",
+      "comparator": ">=",
+      "threshold": 3.0
+    },
+    "SITTING_TOO_HIGH": {
+      "name_vi": "Ngồi chưa đủ thấp",
+      "description_vi": "Góc gối lớn hơn 105° khi giữ Wall Sit.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 105.0
+    },
+    "SITTING_TOO_DEEP": {
+      "name_vi": "Ngồi quá sâu",
+      "description_vi": "Góc gối nhỏ hơn 75° khi giữ Wall Sit.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": "<",
+      "threshold": 75.0
+    },
+    "THIGH_NOT_PARALLEL": {
+      "name_vi": "Đùi chưa song song sàn",
+      "description_vi": "Độ lệch chiều cao hông-gối vượt ngưỡng song song.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.3
+    },
+    "KNEE_OVER_ANKLE": {
+      "name_vi": "Gối vượt quá cổ chân",
+      "description_vi": "Độ nhô gối ra trước cổ chân vượt ngưỡng an toàn.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.35
+    },
+    "BACK_NOT_VERTICAL": {
+      "name_vi": "Lưng chưa thẳng sát tường",
+      "description_vi": "Góc nghiêng lưng vượt ngưỡng thẳng đứng.",
+      "severity": "low",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 15.0
+    },
+    "BODY_SWING": {
+      "name_vi": "Đung đưa thân lấy đà",
+      "description_vi": "Biên độ dao động góc nghiêng thân người trong 1 rep vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 12.0
+    },
+    "ELBOW_SWING": {
+      "name_vi": "Khuỷu tay vung ra trước quá nhiều",
+      "description_vi": "Độ trôi khuỷu tay vượt ngưỡng cao, chuyển tải sang vai trước.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 35.0
+    },
+    "ELBOW_DRIFT": {
+      "name_vi": "Khuỷu tay hơi trôi ra trước",
+      "description_vi": "Độ trôi khuỷu tay vượt ngưỡng cảnh báo.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 20.0
+    },
+    "NOT_OVERHEAD": {
+      "name_vi": "Chưa đẩy thẳng qua đầu",
+      "description_vi": "Độ cao cổ tay trên vai chưa đạt mức khóa đỉnh.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": "<",
+      "threshold": 0.5
+    },
+    "UNEVEN_PRESS": {
+      "name_vi": "Hai tay đẩy không đều",
+      "description_vi": "Chênh lệch góc khuỷu hoặc chiều cao cổ tay hai bên vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 25.0
+    },
+    "BACK_ARCHING": {
+      "name_vi": "Ưỡn lưng quá mức khi đẩy",
+      "description_vi": "Góc ngả thân ra sau vượt ngưỡng nguy hiểm.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 25.0
+    },
+    "LEAN_BACK": {
+      "name_vi": "Thân hơi ngả ra sau",
+      "description_vi": "Góc ngả thân ra sau vượt ngưỡng cảnh báo.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 15.0
+    },
+    "NECK_NOT_NEUTRAL": {
+      "name_vi": "Cổ không giữ trung tính",
+      "description_vi": "Độ lệch trục cổ so với cột sống vượt ngưỡng.",
+      "severity": "high",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 40.0
+    },
+    "SQUATTING_THE_LIFT": {
+      "name_vi": "Gập gối quá nhiều (Squat thay cho Hinge)",
+      "description_vi": "Góc gối gập sâu hơn ngưỡng cho phép của Deadlift.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": "<",
+      "threshold": 110.0
+    },
+    "BAR_TOO_FAR": {
+      "name_vi": "Tạ trôi xa khỏi chân",
+      "description_vi": "Khoảng cách ngang từ cổ tay tới cổ chân vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": ">",
+      "threshold": 0.35
+    },
+    "INCOMPLETE_LOCKOUT": {
+      "name_vi": "Chưa duỗi thẳng hoàn toàn ở đỉnh",
+      "description_vi": "Góc nghiêng thân cuối rep chưa trở về thẳng đứng.",
+      "severity": "low",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 12.0
+    },
+    "NECK_PULLING": {
+      "name_vi": "Kéo cổ khi gập bụng",
+      "description_vi": "Độ gập cổ về trước vượt ngưỡng an toàn.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 50.0
+    },
+    "RAISING_TOO_HIGH": {
+      "name_vi": "Nâng tay quá cao vượt vai",
+      "description_vi": "Góc dang vai vượt ngưỡng 110°.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 110.0
+    },
+    "ELBOWS_TOO_BENT": {
+      "name_vi": "Khuỷu tay gập quá nhiều",
+      "description_vi": "Góc khuỷu tay nhỏ hơn ngưỡng chuẩn khi dang vai.",
+      "severity": "low",
+      "unit": "°",
+      "comparator": "<",
+      "threshold": 130.0
+    },
+    "SHRUGGING": {
+      "name_vi": "Nhún cầu vai khi nâng",
+      "description_vi": "Khoảng cách tai-vai rút ngắn dưới ngưỡng cho phép.",
+      "severity": "medium",
+      "unit": "ratio",
+      "comparator": "<",
+      "threshold": 0.85
+    },
+    "UNEVEN_RAISE": {
+      "name_vi": "Hai tay nâng không đều",
+      "description_vi": "Chênh lệch góc dang vai hai bên vượt ngưỡng.",
+      "severity": "medium",
+      "unit": "°",
+      "comparator": ">",
+      "threshold": 20.0
+    },
+    "RHYTHM_SLOWING": {
+      "name_vi": "Nhịp tập chậm lại rõ rệt",
+      "description_vi": "Thời gian thực hiện rep tăng quá 1.6 lần trung vị đầu bài.",
+      "severity": "low",
+      "unit": "s",
+      "comparator": ">",
+      "threshold": 1.6
+    }
+  }
+}

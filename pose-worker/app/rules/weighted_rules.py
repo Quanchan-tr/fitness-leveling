@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from app.cv.angle_math import calculate_angle_2d, calculate_vertical_angle
-from app.rules.base_rule import BasePoseRule, RepBasedRule
+from app.rules.base_rule import BasePoseRule, RepBasedRule, get_exercise_thresholds
 from app.schemas.response import PoseIssue
 
 
@@ -59,13 +59,15 @@ def _neck_deviation(
 def _check_too_fast(
     rule: BasePoseRule, s: Dict[str, List[float]], fps: float, min_sec: float
 ) -> List[PoseIssue]:
-    if len(s["effort"]) / max(fps, 1.0) < min_sec:
+    dur = len(s["effort"]) / max(fps, 1.0)
+    if dur < min_sec:
         return [
             rule.create_issue(
                 "TOO_FAST",
                 "low",
                 "Động tác quá nhanh. Kiểm soát nhịp.",
                 "Dùng đà thay vì cơ làm việc. Thực hiện chậm (~2 giây mỗi pha) và có kiểm soát.",
+                evidence=rule.build_evidence("TOO_FAST", dur, min_sec, "s", "<"),
             )
         ]
     return []
@@ -74,16 +76,19 @@ def _check_too_fast(
 def _check_body_swing(
     rule: BasePoseRule, s: Dict[str, List[float]], max_swing_deg: float = 12.0
 ) -> List[PoseIssue]:
-    if "lean" in s and (max(s["lean"]) - min(s["lean"])) > max_swing_deg:
-        return [
-            rule.create_issue(
-                "BODY_SWING",
-                "medium",
-                "Thân người đang đung đưa lấy đà. Giữ thân cố định.",
-                "Đung đưa thân để lấy đà làm giảm tải lên cơ mục tiêu và dễ gây chấn thương lưng. "
-                "Siết cơ bụng và giữ thân ổn định; giảm mức tạ nếu cần.",
-            )
-        ]
+    if "lean" in s:
+        swing = max(s["lean"]) - min(s["lean"])
+        if swing > max_swing_deg:
+            return [
+                rule.create_issue(
+                    "BODY_SWING",
+                    "medium",
+                    "Thân người đang đung đưa lấy đà. Giữ thân cố định.",
+                    "Đung đưa thân để lấy đà làm giảm tải lên cơ mục tiêu và dễ gây chấn thương lưng. "
+                    "Siết cơ bụng và giữ thân ổn định; giảm mức tạ nếu cần.",
+                    evidence=rule.build_evidence("BODY_SWING", swing, max_swing_deg, "°", ">"),
+                )
+            ]
     return []
 
 
@@ -118,7 +123,10 @@ class BicepCurlRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.25, 0.05, 0.85
 
-    DRIFT_WARN, DRIFT_HIGH = 20.0, 35.0
+    _T = get_exercise_thresholds("bicep_curl")
+    DRIFT_WARN, DRIFT_HIGH = float(_T.get("drift_warn", 20.0)), float(_T.get("drift_high", 35.0))
+    BODY_SWING_DEG = float(_T.get("body_swing_deg", 12.0))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.0))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         arms = _extract_arms(self, lm)
@@ -154,6 +162,7 @@ class BicepCurlRule(RepBasedRule):
                 "Khuỷu tay đưa ra trước quá nhiều. Giữ khuỷu sát thân!",
                 "Khuỷu tay trôi về trước chuyển tải sang vai trước và giảm hiệu quả cho bắp tay. "
                 "Giữ khuỷu cố định sát hông suốt động tác.",
+                evidence=self.build_evidence("ELBOW_SWING", drift, self.DRIFT_HIGH, "°", ">"),
             ))
         elif drift > self.DRIFT_WARN:
             out.append(self.create_issue(
@@ -161,10 +170,11 @@ class BicepCurlRule(RepBasedRule):
                 "medium",
                 "Khuỷu tay hơi trôi ra trước. Giữ sát thân.",
                 "Giữ phần cánh tay trên cố định, chỉ cẳng tay chuyển động.",
+                evidence=self.build_evidence("ELBOW_DRIFT", drift, self.DRIFT_WARN, "°", ">"),
             ))
 
-        out.extend(_check_body_swing(self, s))
-        out.extend(_check_too_fast(self, s, fps, 1.0))
+        out.extend(_check_body_swing(self, s, max_swing_deg=self.BODY_SWING_DEG))
+        out.extend(_check_too_fast(self, s, fps, self.TOO_FAST_SEC))
         return out
 
 
@@ -199,10 +209,12 @@ class ShoulderPressRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.3, 0.12, 0.85
 
-    OVERHEAD_MIN = 0.5
-    ELBOW_ASYM = 25.0
-    WRIST_ASYM = 0.25
-    LEAN_WARN, LEAN_HIGH = 15.0, 25.0
+    _T = get_exercise_thresholds("shoulder_press")
+    OVERHEAD_MIN = float(_T.get("overhead_min", 0.5))
+    ELBOW_ASYM = float(_T.get("elbow_asym", 25.0))
+    WRIST_ASYM = float(_T.get("wrist_asym", 0.25))
+    LEAN_WARN, LEAN_HIGH = float(_T.get("lean_warn", 15.0)), float(_T.get("lean_high", 25.0))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.2))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         arms = _extract_arms(self, lm)
@@ -230,20 +242,30 @@ class ShoulderPressRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if max(s["wrist_h"]) < self.OVERHEAD_MIN:
+        max_wh = max(s["wrist_h"])
+        if max_wh < self.OVERHEAD_MIN:
             out.append(self.create_issue(
                 "NOT_OVERHEAD",
                 "medium",
                 "Đẩy tạ lên cao hẳn qua đầu.",
                 "Ở đỉnh, cổ tay nên nằm cao trên vai, ngay phía trên khớp vai.",
+                evidence=self.build_evidence("NOT_OVERHEAD", max_wh, self.OVERHEAD_MIN, "ratio", "<"),
             ))
 
-        if max(s["elbow_asym"]) > self.ELBOW_ASYM or max(s["wrist_asym"]) > self.WRIST_ASYM:
+        max_ea = max(s["elbow_asym"])
+        max_wa = max(s["wrist_asym"])
+        if max_ea > self.ELBOW_ASYM or max_wa > self.WRIST_ASYM:
+            ev = (
+                self.build_evidence("UNEVEN_PRESS", max_ea, self.ELBOW_ASYM, "°", ">")
+                if max_ea > self.ELBOW_ASYM
+                else self.build_evidence("UNEVEN_PRESS", max_wa, self.WRIST_ASYM, "ratio", ">")
+            )
             out.append(self.create_issue(
                 "UNEVEN_PRESS",
                 "medium",
                 "Hai tay đẩy không đều nhau.",
                 "Một tay lên nhanh hơn tay kia cho thấy mất cân bằng lực. Đẩy đồng thời, đều hai bên.",
+                evidence=ev,
             ))
 
         lean = max(s["lean"])
@@ -253,6 +275,7 @@ class ShoulderPressRule(RepBasedRule):
                 "high",
                 f"Thân ngả/ưỡn quá nhiều ({int(lean)}°). Siết bụng, giữ thẳng!",
                 "Ưỡn lưng để đẩy tạ tạo áp lực nguy hiểm lên thắt lưng. Siết cơ bụng và mông, giữ thân thẳng đứng.",
+                evidence=self.build_evidence("BACK_ARCHING", lean, self.LEAN_HIGH, "°", ">"),
             ))
         elif lean > self.LEAN_WARN:
             out.append(self.create_issue(
@@ -260,9 +283,10 @@ class ShoulderPressRule(RepBasedRule):
                 "medium",
                 f"Thân hơi ngả ({int(lean)}°). Giữ thân thẳng đứng.",
                 "Giữ thân thẳng đứng, siết bụng khi đẩy lên.",
+                evidence=self.build_evidence("LEAN_BACK", lean, self.LEAN_WARN, "°", ">"),
             ))
 
-        out.extend(_check_too_fast(self, s, fps, 1.2))
+        out.extend(_check_too_fast(self, s, fps, self.TOO_FAST_SEC))
         return out
 
 
@@ -300,10 +324,12 @@ class DeadliftRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.25, 0.1, 0.7
 
-    NECK_DEV = 40.0
-    KNEE_SQUATTING = 110.0
-    BAR_OFFSET = 0.35
-    LOCKOUT_LEAN = 12.0
+    _T = get_exercise_thresholds("deadlift")
+    NECK_DEV = float(_T.get("neck_dev", 40.0))
+    KNEE_SQUATTING = float(_T.get("knee_squatting", 110.0))
+    BAR_OFFSET = float(_T.get("bar_offset", 0.35))
+    LOCKOUT_LEAN = float(_T.get("lockout_lean", 12.0))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.5))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         pts = self.get_side_landmarks_2d(lm, 11, 23, 25, 27)
@@ -334,40 +360,50 @@ class DeadliftRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if "neck" in s and max(s["neck"]) > self.NECK_DEV:
-            out.append(self.create_issue(
-                "NECK_NOT_NEUTRAL",
-                "high",
-                "Đầu cúi/ngửa quá mức. Giữ cổ thẳng hàng với cột sống.",
-                "Cổ lệch khỏi đường cột sống thường đi cùng lưng cong, rất nguy hiểm cho đĩa đệm. "
-                "Nhìn xuống sàn trước mặt khoảng 1–2m và giữ lưng phẳng.",
-            ))
+        if "neck" in s:
+            max_neck = max(s["neck"])
+            if max_neck > self.NECK_DEV:
+                out.append(self.create_issue(
+                    "NECK_NOT_NEUTRAL",
+                    "high",
+                    "Đầu cúi/ngửa quá mức. Giữ cổ thẳng hàng với cột sống.",
+                    "Cổ lệch khỏi đường cột sống thường đi cùng lưng cong, rất nguy hiểm cho đĩa đệm. "
+                    "Nhìn xuống sàn trước mặt khoảng 1–2m và giữ lưng phẳng.",
+                    evidence=self.build_evidence("NECK_NOT_NEUTRAL", max_neck, self.NECK_DEV, "°", ">"),
+                ))
 
-        if min(s["knee"]) < self.KNEE_SQUATTING:
+        min_knee = min(s["knee"])
+        if min_knee < self.KNEE_SQUATTING:
             out.append(self.create_issue(
                 "SQUATTING_THE_LIFT",
                 "medium",
                 "Gập gối quá nhiều. Đẩy hông ra sau thay vì ngồi xuống.",
                 "Deadlift là động tác bản lề hông: gối chỉ gập nhẹ, hông đẩy ra sau.",
+                evidence=self.build_evidence("SQUATTING_THE_LIFT", min_knee, self.KNEE_SQUATTING, "°", "<"),
             ))
 
-        if "bar_off" in s and max(s["bar_off"]) > self.BAR_OFFSET:
-            out.append(self.create_issue(
-                "BAR_TOO_FAR",
-                "medium",
-                "Tạ trôi xa khỏi chân. Giữ tạ sát người.",
-                "Tạ xa trọng tâm làm tăng mô-men lên lưng dưới. Kéo tạ trượt sát đùi và cẳng chân.",
-            ))
+        if "bar_off" in s:
+            max_bar = max(s["bar_off"])
+            if max_bar > self.BAR_OFFSET:
+                out.append(self.create_issue(
+                    "BAR_TOO_FAR",
+                    "medium",
+                    "Tạ trôi xa khỏi chân. Giữ tạ sát người.",
+                    "Tạ xa trọng tâm làm tăng mô-men lên lưng dưới. Kéo tạ trượt sát đùi và cẳng chân.",
+                    evidence=self.build_evidence("BAR_TOO_FAR", max_bar, self.BAR_OFFSET, "ratio", ">"),
+                ))
 
-        if s["lean"][-1] > self.LOCKOUT_LEAN:
+        end_lean = s["lean"][-1]
+        if end_lean > self.LOCKOUT_LEAN:
             out.append(self.create_issue(
                 "INCOMPLETE_LOCKOUT",
                 "low",
                 "Đứng thẳng hẳn ở cuối, hông duỗi hoàn toàn.",
                 "Kết thúc rep bằng cách duỗi hết hông và đứng thẳng, không ngả ra sau.",
+                evidence=self.build_evidence("INCOMPLETE_LOCKOUT", end_lean, self.LOCKOUT_LEAN, "°", ">"),
             ))
 
-        out.extend(_check_too_fast(self, s, fps, 1.5))
+        out.extend(_check_too_fast(self, s, fps, self.TOO_FAST_SEC))
         return out
 
 
@@ -403,9 +439,11 @@ class SitUpRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.25, 0.1, 0.8
 
-    KNEE_MIN, KNEE_MAX = 70.0, 110.0
-    NECK_DEV = 50.0
-    DROP_SEC = 0.6
+    _T = get_exercise_thresholds("situp")
+    KNEE_MIN, KNEE_MAX = float(_T.get("knee_min", 70.0)), float(_T.get("knee_max", 110.0))
+    NECK_DEV = float(_T.get("neck_dev", 50.0))
+    DROP_SEC = float(_T.get("drop_sec", 0.6))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.2))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         pts = self.get_side_landmarks_2d(lm, 11, 23, 25, 27)
@@ -431,34 +469,42 @@ class SitUpRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if "neck" in s and max(s["neck"]) > self.NECK_DEV:
-            out.append(self.create_issue(
-                "NECK_PULLING",
-                "medium",
-                "Đừng kéo cổ bằng tay. Dùng cơ bụng để nâng thân.",
-                "Kéo đầu bằng tay gây căng cơ cổ. Đặt tay chéo trước ngực hoặc sau tai nhẹ nhàng, mắt nhìn lên trần.",
-            ))
+        if "neck" in s:
+            max_neck = max(s["neck"])
+            if max_neck > self.NECK_DEV:
+                out.append(self.create_issue(
+                    "NECK_PULLING",
+                    "medium",
+                    "Đừng kéo cổ bằng tay. Dùng cơ bụng để nâng thân.",
+                    "Kéo đầu bằng tay gây căng cơ cổ. Đặt tay chéo trước ngực hoặc sau tai nhẹ nhàng, mắt nhìn lên trần.",
+                    evidence=self.build_evidence("NECK_PULLING", max_neck, self.NECK_DEV, "°", ">"),
+                ))
 
         med_knee = float(np.median(s["knee"]))
         if not self.KNEE_MIN <= med_knee <= self.KNEE_MAX:
+            knee_target = self.KNEE_MIN if med_knee < self.KNEE_MIN else self.KNEE_MAX
+            knee_cmp = "<" if med_knee < self.KNEE_MIN else ">"
             out.append(self.create_issue(
                 "KNEE_ANGLE_OFF",
                 "low",
                 f"Góc gối {int(med_knee)}°. Giữ gối gập khoảng 90°.",
                 "Gối gập ~90° và bàn chân cố định giúp cơ bụng thay vì cơ gập hông làm việc chính.",
+                evidence=self.build_evidence("KNEE_ANGLE_OFF", med_knee, knee_target, "°", knee_cmp),
             ))
 
         eff = s["effort"]
         last_top = max((i for i, v in enumerate(eff) if v >= 0.8), default=0)
-        if (len(eff) - last_top) < fps * self.DROP_SEC:
+        drop_sec = (len(eff) - last_top) / max(fps, 1.0)
+        if drop_sec < self.DROP_SEC:
             out.append(self.create_issue(
                 "DROPPED_TOO_FAST",
                 "low",
                 "Nằm xuống quá nhanh. Hạ có kiểm soát.",
                 "Hạ thân chậm (~2 giây) để cơ bụng làm việc cả pha hạ xuống.",
+                evidence=self.build_evidence("DROPPED_TOO_FAST", drop_sec, self.DROP_SEC, "s", "<"),
             ))
 
-        out.extend(_check_too_fast(self, s, fps, 1.2))
+        out.extend(_check_too_fast(self, s, fps, self.TOO_FAST_SEC))
         return out
 
 
@@ -495,10 +541,13 @@ class LateralRaiseRule(RepBasedRule):
     RHYTHM = True
     START, END, PEAK_OK = 0.25, 0.1, 0.85
 
-    TOO_HIGH = 110.0
-    ELBOW_BENT = 130.0
-    SHRUG_RATIO = 0.85
-    ASYM = 20.0
+    _T = get_exercise_thresholds("lateral_raise")
+    TOO_HIGH = float(_T.get("too_high", 110.0))
+    ELBOW_BENT = float(_T.get("elbow_bent", 130.0))
+    SHRUG_RATIO = float(_T.get("shrug_ratio", 0.85))
+    ASYM = float(_T.get("asym", 20.0))
+    BODY_SWING_DEG = float(_T.get("body_swing_deg", 10.0))
+    TOO_FAST_SEC = float(_T.get("too_fast_sec", 1.2))
 
     def measure(self, lm: Dict[str, Any]) -> Optional[Dict[str, float]]:
         sh = self.get_midpoint_2d(lm, "11", "12")
@@ -544,42 +593,51 @@ class LateralRaiseRule(RepBasedRule):
     ) -> List[PoseIssue]:
         out: List[PoseIssue] = []
 
-        if max(s["angle"]) > self.TOO_HIGH:
+        max_abd = max(s["angle"])
+        if max_abd > self.TOO_HIGH:
             out.append(self.create_issue(
                 "RAISING_TOO_HIGH",
                 "medium",
                 "Nâng quá cao. Dừng khi tay ngang vai.",
                 "Nâng cao hơn vai chuyển tải sang cơ cầu vai (trap) và tăng nguy cơ chèn ép khớp vai. "
                 "Dừng khi tay ngang vai.",
+                evidence=self.build_evidence("RAISING_TOO_HIGH", max_abd, self.TOO_HIGH, "°", ">"),
             ))
 
         top = int(np.argmax(s["effort"]))
-        if s["elbow"][top] < self.ELBOW_BENT:
+        elb_top = s["elbow"][top]
+        if elb_top < self.ELBOW_BENT:
             out.append(self.create_issue(
                 "ELBOWS_TOO_BENT",
                 "low",
                 "Giữ khuỷu hơi gập nhẹ, đừng gập quá.",
                 "Gập khuỷu nhiều làm giảm đòn bẩy và biến động tác thành kéo. Giữ khuỷu gập nhẹ, cố định.",
+                evidence=self.build_evidence("ELBOWS_TOO_BENT", elb_top, self.ELBOW_BENT, "°", "<"),
             ))
 
-        if "neck" in s and min(s["neck"]) < self.SHRUG_RATIO * s["neck"][0]:
-            out.append(self.create_issue(
-                "SHRUGGING",
-                "medium",
-                "Đừng nhún vai. Hạ vai xuống, tránh cổ.",
-                "Nhún vai dùng cơ cầu vai thay cho cơ delta giữa. Giữ vai thấp và rời xa tai.",
-            ))
+        if "neck" in s and s["neck"][0] != 0:
+            shrug_ratio = min(s["neck"]) / s["neck"][0]
+            if shrug_ratio < self.SHRUG_RATIO:
+                out.append(self.create_issue(
+                    "SHRUGGING",
+                    "medium",
+                    "Đừng nhún vai. Hạ vai xuống, tránh cổ.",
+                    "Nhún vai dùng cơ cầu vai thay cho cơ delta giữa. Giữ vai thấp và rời xa tai.",
+                    evidence=self.build_evidence("SHRUGGING", shrug_ratio, self.SHRUG_RATIO, "ratio", "<"),
+                ))
 
-        if max(s["abd_asym"]) > self.ASYM:
+        max_asym = max(s["abd_asym"])
+        if max_asym > self.ASYM:
             out.append(self.create_issue(
                 "UNEVEN_RAISE",
                 "medium",
                 "Hai tay nâng không đều.",
                 "Nâng hai tay đều cùng độ cao để hai bên vai phát triển cân đối.",
+                evidence=self.build_evidence("UNEVEN_RAISE", max_asym, self.ASYM, "°", ">"),
             ))
 
-        out.extend(_check_body_swing(self, s, max_swing_deg=10.0))
-        out.extend(_check_too_fast(self, s, fps, 1.2))
+        out.extend(_check_body_swing(self, s, max_swing_deg=self.BODY_SWING_DEG))
+        out.extend(_check_too_fast(self, s, fps, self.TOO_FAST_SEC))
         return out
 
 

@@ -26,6 +26,7 @@ from app.rules.base_rule import (
     DEFAULT_REP_COOLDOWN_FRAMES,
     BasePoseRule,
     EmaState,
+    get_exercise_thresholds,
 )
 from app.schemas.response import (
     BreathingCue,
@@ -41,17 +42,19 @@ class SquatRule(BasePoseRule):
     3D Squat evaluator supporting Front View, Side View, and Diagonal View.
     """
 
+    _T = get_exercise_thresholds("squat")
     # --- 3D Angle Hysteresis Thresholds ---
-    KNEE_ENTER_DESCENT = 148.0   # Start of descent in 3D
-    KNEE_CONFIRM_BOTTOM = 95.0   # Deep squat bottom in 3D
-    KNEE_START_ASCENT = 105.0    # Rising from bottom
-    KNEE_REP_COMPLETE = 148.0    # Standing extension
+    KNEE_ENTER_DESCENT = float(_T.get("knee_enter_descent", 148.0))
+    KNEE_CONFIRM_BOTTOM = float(_T.get("knee_confirm_bottom", 95.0))
+    KNEE_START_ASCENT = float(_T.get("knee_start_ascent", 105.0))
+    KNEE_REP_COMPLETE = float(_T.get("knee_rep_complete", 148.0))
 
     # --- Form thresholds ---
-    TORSO_LEAN_WARNING = 45.0
-    TORSO_LEAN_DANGER = 55.0
-    KNEE_VALGUS_RATIO = 0.75     # Knee width < 75% ankle/hip width = valgus
-    KNEE_HALF_SQUAT = 120.0      # Min depth for valid rep (ROM threshold)
+    TORSO_LEAN_WARNING = float(_T.get("torso_lean_warning", 45.0))
+    TORSO_LEAN_DANGER = float(_T.get("torso_lean_danger", 55.0))
+    KNEE_VALGUS_RATIO = float(_T.get("knee_valgus_ratio", 0.75))
+    KNEE_VALGUS_SEVERE_RATIO = float(_T.get("knee_valgus_severe_ratio", 0.60))
+    KNEE_HALF_SQUAT = float(_T.get("knee_half_squat", 120.0))
 
     @staticmethod
     def _check_squat_visibility(
@@ -334,6 +337,7 @@ class SquatRule(BasePoseRule):
                         f"Đầu gối chỉ gập đến {int(min_knee_angle)}° — chưa đủ biên độ chuẩn. "
                         "Hạ người cho đến khi nếp gấp hông ngang hoặc dưới đầu gối (<= 95°)."
                     ),
+                    evidence=self.build_evidence("HALF_SQUAT", min_knee_angle, self.KNEE_HALF_SQUAT, "°", ">"),
                 )
             )
         elif min_knee_angle > self.KNEE_CONFIRM_BOTTOM:
@@ -346,6 +350,7 @@ class SquatRule(BasePoseRule):
                     detail=(
                         f"Đầu gối đạt {int(min_knee_angle)}°. Hạ thêm một chút để đạt độ sâu tối ưu."
                     ),
+                    evidence=self.build_evidence("INSUFFICIENT_DEPTH", min_knee_angle, self.KNEE_CONFIRM_BOTTOM, "°", ">"),
                 )
             )
 
@@ -364,6 +369,7 @@ class SquatRule(BasePoseRule):
                             "Thân trên ngả về trước quá nhiều tạo áp lực nguy hiểm lên cột sống thắt lưng. "
                             "Hãy mở ngực, siết cơ core và giữ thân trên thẳng hơn."
                         ),
+                        evidence=self.build_evidence("EXCESSIVE_FORWARD_LEAN", max_lean, self.TORSO_LEAN_DANGER, "°", ">"),
                     )
                 )
             elif max_lean > self.TORSO_LEAN_WARNING:
@@ -374,6 +380,7 @@ class SquatRule(BasePoseRule):
                         severity="medium",
                         message=f"Thân trên hơi ngả về trước ({int(max_lean)}°). Giữ ngực thẳng hơn.",
                         detail="Thân trên hơi đổ về trước. Siết cơ bụng để nâng ngực lên.",
+                        evidence=self.build_evidence("FORWARD_LEAN", max_lean, self.TORSO_LEAN_WARNING, "°", ">"),
                     )
                 )
 
@@ -384,7 +391,7 @@ class SquatRule(BasePoseRule):
                 bottom_half = knee_valgus_ratios[len(knee_valgus_ratios) // 2:]
                 min_ratio = float(np.min(bottom_half)) if bottom_half else 1.0
                 if min_ratio < self.KNEE_VALGUS_RATIO:
-                    severity = "high" if min_ratio < 0.60 else "medium"
+                    severity = "high" if min_ratio < self.KNEE_VALGUS_SEVERE_RATIO else "medium"
                     score -= 25.0 if severity == "high" else 15.0
                     issues.append(
                         PoseIssue(
@@ -395,6 +402,7 @@ class SquatRule(BasePoseRule):
                                 "Đầu gối bị khép vào trong khi squat, tạo lực xoắn nguy hiểm lên dây chằng ACL. "
                                 "Hãy chủ động đẩy đầu gối hướng ra theo hướng các ngón chân."
                             ),
+                            evidence=self.build_evidence("KNEE_VALGUS", min_ratio, self.KNEE_VALGUS_RATIO, "ratio", "<"),
                         )
                     )
 

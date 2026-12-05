@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Admin\AdminAiController;
 use App\Http\Controllers\Api\V1\Admin\AdminCommunityController;
 use App\Http\Controllers\Api\V1\Admin\AdminExerciseController;
 use App\Http\Controllers\Api\V1\Admin\AdminFoodController;
@@ -131,6 +132,11 @@ Route::prefix('v1')->group(function () {
         // Admin Console Endpoints
         Route::prefix('admin')->middleware([EnsureUserIsAdmin::class])->group(function () {
             Route::get('stats', [AdminStatsController::class, 'index']);
+            Route::get('ai/stats', [AdminAiController::class, 'stats']);
+            Route::get('ai/planner/logs', [AdminAiController::class, 'plannerLogs']);
+            Route::get('ai/planner/logs/{requestId}', [AdminAiController::class, 'plannerLogDetail']);
+            Route::get('ai/pose/logs', [AdminAiController::class, 'poseLogs']);
+            Route::get('ai/pose/logs/{id}', [AdminAiController::class, 'poseLogDetail']);
             Route::post('uploads', [AdminUploadController::class, 'store']);
 
             // Users management

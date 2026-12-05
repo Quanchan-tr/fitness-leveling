@@ -17,7 +17,7 @@ Robustness features:
 import numpy as np
 from typing import List, Dict, Any
 
-from app.rules.base_rule import BasePoseRule, EmaState
+from app.rules.base_rule import BasePoseRule, EmaState, get_exercise_thresholds
 from app.cv.angle_math import (
     calculate_neck_drop_angle,
     calculate_signed_body_alignment,
@@ -45,19 +45,22 @@ class PlankRule(BasePoseRule):
 
     REQUIRED_LANDMARKS = ["11", "12", "23", "24", "27", "28"]
 
-    BODY_SAG_THRESHOLD = 165.0
-    BODY_SAG_SEVERE = 150.0
-    BODY_PIKE_THRESHOLD = 195.0
-    BODY_PIKE_SEVERE = 210.0
-    HEAD_DROP_THRESHOLD = 40.0
+    _T = get_exercise_thresholds("plank")
+    BODY_SAG_THRESHOLD = float(_T.get("body_sag_threshold", 165.0))
+    BODY_SAG_SEVERE = float(_T.get("body_sag_severe", 150.0))
+    BODY_PIKE_THRESHOLD = float(_T.get("body_pike_threshold", 195.0))
+    BODY_PIKE_SEVERE = float(_T.get("body_pike_severe", 210.0))
+    HEAD_DROP_THRESHOLD = float(_T.get("head_drop_threshold", 40.0))
 
-    MIN_HOLD_SEC = 5.0
+    MIN_HOLD_SEC = float(_T.get("min_hold_sec", 5.0))
 
     # Frame ratio thresholds
-    SAG_RATIO_WARNING = 0.10
-    SAG_RATIO_SEVERE = 0.30
-    PIKE_RATIO_WARNING = 0.10
-    PIKE_RATIO_SEVERE = 0.30
+    SAG_RATIO_WARNING = float(_T.get("sag_ratio_warning", 0.10))
+    SAG_RATIO_SEVERE = float(_T.get("sag_ratio_severe", 0.30))
+    PIKE_RATIO_WARNING = float(_T.get("pike_ratio_warning", 0.10))
+    PIKE_RATIO_SEVERE = float(_T.get("pike_ratio_severe", 0.30))
+    HEAD_DROP_RATIO_WARNING = float(_T.get("head_drop_ratio_warning", 0.15))
+    FATIGUE_DRIFT_DEG = float(_T.get("fatigue_drift_deg", 10.0))
 
     def process_landmarks_sequence(
         self, frames_landmarks: List[Dict[str, Any]], fps: float
@@ -184,6 +187,7 @@ class PlankRule(BasePoseRule):
                     "Hay tuong tuong keo ron vao phia cot song, siet chat co mong, "
                     "va giu co the thang nhu mot tam van."
                 ),
+                evidence=self.build_evidence("HIPS_SAGGING_SEVERE", severe_sag_ratio * 100.0, self.SAG_RATIO_SEVERE * 100.0, "%", ">"),
             ))
         elif sag_ratio > self.SAG_RATIO_WARNING:
             score -= 20.0
@@ -195,6 +199,7 @@ class PlankRule(BasePoseRule):
                     "Hong bat dau xe xuong, dac biet khi met. "
                     "Siet co core va tuong tuong giu co the thang tu dau den got chan."
                 ),
+                evidence=self.build_evidence("HIPS_SAGGING", sag_ratio * 100.0, self.SAG_RATIO_WARNING * 100.0, "%", ">"),
             ))
 
         # Rule 2: Hip pike
@@ -211,6 +216,7 @@ class PlankRule(BasePoseRule):
                     "Mong nho len cao tao thanh hinh chu V thay vi duong thang. "
                     "Ha hong xuong ngang than, giu co the thang."
                 ),
+                evidence=self.build_evidence("HIPS_PIKING_SEVERE", severe_pike_ratio * 100.0, self.PIKE_RATIO_SEVERE * 100.0, "%", ">"),
             ))
         elif pike_ratio > self.PIKE_RATIO_WARNING:
             score -= 15.0
@@ -222,12 +228,13 @@ class PlankRule(BasePoseRule):
                     "Hong nho len nhe, giam hieu qua tap luyen cho co bung. "
                     "Ha hong xuong de co the tao thanh duong thang."
                 ),
+                evidence=self.build_evidence("HIPS_PIKING", pike_ratio * 100.0, self.PIKE_RATIO_WARNING * 100.0, "%", ">"),
             ))
 
         # Rule 3: Head/neck alignment
         if total_valid_frames > 0:
             head_drop_ratio = head_drop_frames / total_valid_frames
-            if head_drop_ratio > 0.15:
+            if head_drop_ratio > self.HEAD_DROP_RATIO_WARNING:
                 score -= 10.0
                 issues.append(PoseIssue(
                     issue_code="HEAD_DROPPING",
@@ -237,6 +244,7 @@ class PlankRule(BasePoseRule):
                         "Dau cui xuong qua muc gay cang co co va pha vo duong thang cua co the. "
                         "Hay nhin xuong san ngay phia truoc tay, giu co o vi tri trung tinh."
                     ),
+                    evidence=self.build_evidence("HEAD_DROPPING", head_drop_ratio * 100.0, self.HEAD_DROP_RATIO_WARNING * 100.0, "%", ">"),
                 ))
 
         # Rule 4: Fatigue detection — form deteriorating over time
@@ -244,7 +252,8 @@ class PlankRule(BasePoseRule):
             quarter = len(alignment_over_time) // 4
             first_dev = float(np.mean([abs(180.0 - a) for a in alignment_over_time[:quarter]]))
             last_dev = float(np.mean([abs(180.0 - a) for a in alignment_over_time[-quarter:]]))
-            if last_dev - first_dev > 10.0:
+            drift_deg = last_dev - first_dev
+            if drift_deg > self.FATIGUE_DRIFT_DEG:
                 score -= 10.0
                 issues.append(PoseIssue(
                     issue_code="FATIGUE_FORM_BREAKDOWN",
@@ -255,6 +264,7 @@ class PlankRule(BasePoseRule):
                         "Hay ket thuc plank TRUOC khi form bi pha vo thay vi co gang giu bang moi gia. "
                         "Giu 30 giay voi form tot tot hon giu 60 giay voi form xau."
                     ),
+                    evidence=self.build_evidence("FATIGUE_FORM_BREAKDOWN", drift_deg, self.FATIGUE_DRIFT_DEG, "°", ">"),
                 ))
 
         # Breathing cue

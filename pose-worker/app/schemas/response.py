@@ -10,12 +10,21 @@ class RepStatus(str, Enum):
     NO_REP = "NO_REP"          # Chưa đủ biên độ vận động tối thiểu (hạ chưa đủ sâu)
 
 
+class PoseIssueEvidence(BaseModel):
+    """Measured biomechanical evidence vs rule threshold."""
+    measured: float
+    threshold: float
+    unit: str
+    comparator: str
+
+
 class PoseIssue(BaseModel):
     """A single form issue detected during a rep or hold."""
     issue_code: str
     severity: str = Field(..., pattern="^(low|medium|high)$")
     message: str  # Realtime short message (shown during exercise)
     detail: Optional[str] = None  # Post-session detailed explanation (injury risk, correction tip)
+    evidence: Optional[PoseIssueEvidence] = None
 
 
 class BreathingCue(BaseModel):

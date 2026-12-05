@@ -235,6 +235,30 @@ class WorkoutPlanValidator
             $sessionTimes[$sIdx] = $this->calculator->calculateSessionTime((array) ($session['exercises'] ?? []), $resolvedCatalogMap);
         }
 
+        if (!empty($options['skip_quality_scoring'])) {
+            return $this->buildAuditResponse(
+                requestId: $requestId,
+                userLevel: $userLevel,
+                confidence: $confidence,
+                goalMode: $goalMode,
+                promptVersion: $promptVersion,
+                attemptNumber: $attemptNumber,
+                safetyStatus: 'PASS',
+                dataIntegrityStatus: 'PASS',
+                qualityScore: null,
+                scoreBreakdown: null,
+                actionTaken: 'HARD_GATES_PASS',
+                hallucinated: $hallucinated,
+                autoSubstituted: $autoSubstituted,
+                needsReview: $needsReview,
+                metrics: [
+                    'resolved_ids' => array_values(array_unique($resolvedIds)),
+                    'volume' => $volumeMetrics,
+                    'session_times' => $sessionTimes,
+                ]
+            );
+        }
+
         $quality = $this->scoreProgramQuality(
             $userProfile,
             $sessions,

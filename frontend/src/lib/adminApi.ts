@@ -380,4 +380,195 @@ export const adminApi = {
       timeoutMs: 30000,
     });
   },
+
+  // AI Planner & Pose Check Observability
+  getAiStats(params: { range?: AdminStatsRange; user_id?: string; exercise_id?: string } = {}) {
+    return apiRequest<{ data: AdminAiStatsData }>(`/admin/ai/stats${buildQuery(params)}`, {
+      timeoutMs: 10000,
+    });
+  },
+  getAiPlannerLogs(params: { range?: AdminStatsRange; user_id?: string; result?: string; page?: number } = {}) {
+    return apiRequest<PaginatedAdminResponse<AdminAiPlannerLogRow>>(`/admin/ai/planner/logs${buildQuery(params)}`, {
+      timeoutMs: 10000,
+    });
+  },
+  getAiPlannerLogDetail(requestId: string) {
+    return apiRequest<{ data: AdminAiPlannerLogDetail }>(`/admin/ai/planner/logs/${requestId}`, {
+      timeoutMs: 10000,
+    });
+  },
+  getAiPoseLogs(params: { range?: AdminStatsRange; user_id?: string; status?: string; mode?: string; page?: number } = {}) {
+    return apiRequest<PaginatedAdminResponse<AdminAiPoseLogRow>>(`/admin/ai/pose/logs${buildQuery(params)}`, {
+      timeoutMs: 10000,
+    });
+  },
+  getAiPoseLogDetail(id: string) {
+    return apiRequest<{ data: AdminAiPoseLogDetail }>(`/admin/ai/pose/logs/${id}`, {
+      timeoutMs: 10000,
+    });
+  },
 };
+
+export interface AdminAiStatsData {
+  range: AdminStatsRange;
+  user_id: string | null;
+  ai_exercise_plan: AdminStatsData['ai_exercise_plan'] & {
+    p50_latency_ms: number;
+    p95_latency_ms: number;
+    avg_tokens_per_request: number;
+    judge_calls_count: number;
+    avg_judge_latency_ms: number;
+  };
+  ai_pose: AdminStatsData['ai_pose'];
+  planner_failure_reasons: Array<{
+    stage_failed: string;
+    error_code: string;
+    count: number;
+  }>;
+  planner_judge_scores: {
+    sample_count: number;
+    threshold: number;
+    avg_total_score: number;
+    criteria: {
+      volume_and_track_alignment: number;
+      structure_and_sub_muscle_coverage: number;
+      recovery_and_time: number;
+    };
+  };
+  pose_top_issues: Array<{ issue_code: string; count: number }>;
+  pose_exercises: Array<{ id: string; name: string }>;
+  pose_rep_breakdown_by_exercise: Array<{
+    exercise_id: string;
+    exercise_name: string;
+    good_reps: number;
+    bad_form_reps: number;
+    no_reps: number;
+    total_reps: number;
+  }>;
+  pose_processing_latency_by_duration: Array<{
+    bucket: string;
+    count: number;
+    p95_sec: number;
+  }>;
+}
+
+export interface AdminAiPlannerLogRow {
+  request_id: string;
+  logged_at: string | null;
+  user: { id: string; name: string; email: string } | null;
+  user_level: string;
+  goal_mode: string;
+  result: 'LLM_OK' | 'FALLBACK' | 'REJECT';
+  attempts_count: number;
+  final_score: number | null;
+  latency_ms: number | null;
+  total_tokens: number;
+  last_error_code: string | null;
+}
+
+export interface AdminAiPlannerAttempt {
+  id: string;
+  attempt_number: number;
+  logged_at: string | null;
+  action_taken: string;
+  stage_failed: string | null;
+  error_code: string | null;
+  safety_status: string;
+  data_integrity_status: string;
+  program_quality_score: number | null;
+  score_breakdown: Record<string, number | null> | null;
+  llm_latency_ms: number | null;
+  judge_latency_ms: number | null;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  judge_model: string | null;
+  judge_score_json: Record<string, { score: number; rationale: string }> | null;
+  judge_rationale: string | null;
+  failed_reasons: string[];
+  recovery_warnings: string[];
+  hallucinated_exercises: string[];
+  auto_substituted: Array<Record<string, unknown>>;
+  needs_review: Array<Record<string, unknown>>;
+  raw_response_excerpt: string | null;
+}
+
+export interface AdminAiPlannerLogDetail {
+  request_id: string;
+  logged_at: string | null;
+  user: { id: string; name: string; email: string } | null;
+  user_level: string;
+  assessment_confidence: string;
+  goal_mode: string;
+  prompt_version: string;
+  baseline_version: string;
+  result: 'LLM_OK' | 'FALLBACK' | 'REJECT';
+  recommendation: {
+    id: string;
+    status: string;
+    model_used: string;
+    fallback_reason: string | null;
+    latency_ms: number;
+    prompt_tokens: number | null;
+    completion_tokens: number | null;
+    input_context_json: Record<string, unknown>;
+    output_json: Record<string, unknown>;
+    created_at: string | null;
+  } | null;
+  attempts: AdminAiPlannerAttempt[];
+}
+
+export interface AdminAiPoseLogRow {
+  id: string;
+  created_at: string | null;
+  user: { id: string; name: string; email: string } | null;
+  exercise: { id: string; name: string } | null;
+  mode: 'upload' | 'realtime';
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  rep_count: number | null;
+  score: number | null;
+  issues_count: number;
+  error_code: string | null;
+}
+
+export interface AdminAiPoseLogDetail {
+  id: string;
+  created_at: string | null;
+  user: { id: string; name: string; email: string } | null;
+  exercise: { id: string; name: string; muscle_group: string | null } | null;
+  mode: 'upload' | 'realtime';
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  video_duration_sec: number | null;
+  worker_version: string | null;
+  processing_duration_sec: number | null;
+  rep_count: number | null;
+  score: number | null;
+  feedback_json: {
+    rep_feedback?: Array<{
+      rep_number: number;
+      score: number;
+      status: string;
+      is_rep_valid?: boolean;
+      timestamp_sec?: number | null;
+      issues?: Array<{
+        issue_code: string;
+        severity: string;
+        message: string;
+        detail?: string;
+        evidence?: {
+          measured: number;
+          threshold: number;
+          unit: string;
+          comparator: string;
+        } | null;
+      }>;
+    }>;
+    visibility_warnings?: Array<{
+      warning_code: string;
+      message: string;
+      timestamp_sec?: number | null;
+      affected_landmarks?: string[];
+    }>;
+  } | null;
+  error_code: string | null;
+  error_message: string | null;
+}

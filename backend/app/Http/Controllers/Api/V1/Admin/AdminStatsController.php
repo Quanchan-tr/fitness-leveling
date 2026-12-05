@@ -61,49 +61,8 @@ class AdminStatsController extends Controller
             'prev_community_posts_in_range' => CommunityPost::where('created_at', '>=', $prevSince)->where('created_at', '<', $since)->count(),
         ];
 
-        // AI Exercise Plan (LLM_API_KEY) usage, token consumption, and latency
-        $aiRangeQuery = AiRecommendation::where('type', 'exercise_plan')
-            ->where('created_at', '>=', $since);
-
-        $promptTokens = (int) (clone $aiRangeQuery)->sum(DB::raw('COALESCE(prompt_tokens, 0)'));
-        $completionTokens = (int) (clone $aiRangeQuery)->sum(DB::raw('COALESCE(completion_tokens, 0)'));
-        $allTimeTokens = (int) AiRecommendation::where('type', 'exercise_plan')
-            ->sum(DB::raw('COALESCE(prompt_tokens, 0) + COALESCE(completion_tokens, 0)'));
-
-        $avgLatency = (clone $aiRangeQuery)->avg('latency_ms');
-        $avgLlmLatency = (clone $aiRangeQuery)->where('status', 'success')->avg('latency_ms');
-
-        $aiExercisePlan = [
-            'total_uses' => (clone $aiRangeQuery)->count(),
-            'all_time_uses' => AiRecommendation::where('type', 'exercise_plan')->count(),
-            'llm_calls' => (clone $aiRangeQuery)
-                ->where(fn ($q) => $q->where('status', 'success')->orWhereNotNull('prompt_tokens'))
-                ->count(),
-            'fallback_calls' => (clone $aiRangeQuery)->where('status', 'fallback_used')->count(),
-            'prompt_tokens' => $promptTokens,
-            'completion_tokens' => $completionTokens,
-            'total_tokens' => $promptTokens + $completionTokens,
-            'all_time_tokens' => $allTimeTokens,
-            'avg_latency_ms' => $avgLatency !== null ? (int) round((float) $avgLatency) : 0,
-            'avg_llm_latency_ms' => $avgLlmLatency !== null ? (int) round((float) $avgLlmLatency) : 0,
-        ];
-
-        // AI Pose Check (pose-worker MediaPipe) usage
-        $poseRangeQuery = PoseCheckSession::where('created_at', '>=', $since);
-        $avgPoseScore = (clone $poseRangeQuery)
-            ->where('status', 'completed')
-            ->whereNotNull('score')
-            ->avg('score');
-
-        $aiPose = [
-            'total_uses' => (clone $poseRangeQuery)->count(),
-            'all_time_uses' => PoseCheckSession::count(),
-            'video_upload_uses' => (clone $poseRangeQuery)->where('mode', 'upload')->count(),
-            'realtime_uses' => (clone $poseRangeQuery)->where('mode', 'realtime')->count(),
-            'completed_uses' => (clone $poseRangeQuery)->where('status', 'completed')->count(),
-            'failed_uses' => (clone $poseRangeQuery)->where('status', 'failed')->count(),
-            'avg_score' => $avgPoseScore !== null ? round((float) $avgPoseScore, 1) : 0.0,
-        ];
+        $aiExercisePlan = self::buildAiExercisePlanSummary($since);
+        $aiPose = self::buildAiPoseSummary($since);
 
         $series = $this->buildSeries($since, $days);
 
@@ -141,6 +100,59 @@ class AdminStatsController extends Controller
                 'recent_errors' => $this->buildRecentErrors($since, 4),
             ],
         ]);
+    }
+
+    public static function buildAiExercisePlanSummary(Carbon $since, ?string $userId = null): array
+    {
+        $baseQuery = AiRecommendation::where('type', 'exercise_plan')
+            ->when($userId, fn ($q) => $q->where('user_id', $userId));
+
+        $aiRangeQuery = (clone $baseQuery)->where('created_at', '>=', $since);
+
+        $promptTokens = (int) (clone $aiRangeQuery)->sum(DB::raw('COALESCE(prompt_tokens, 0)'));
+        $completionTokens = (int) (clone $aiRangeQuery)->sum(DB::raw('COALESCE(completion_tokens, 0)'));
+        $allTimeTokens = (int) (clone $baseQuery)
+            ->sum(DB::raw('COALESCE(prompt_tokens, 0) + COALESCE(completion_tokens, 0)'));
+
+        $avgLatency = (clone $aiRangeQuery)->avg('latency_ms');
+        $avgLlmLatency = (clone $aiRangeQuery)->where('status', 'success')->avg('latency_ms');
+
+        return [
+            'total_uses' => (clone $aiRangeQuery)->count(),
+            'all_time_uses' => (clone $baseQuery)->count(),
+            'llm_calls' => (clone $aiRangeQuery)
+                ->where(fn ($q) => $q->where('status', 'success')->orWhereNotNull('prompt_tokens'))
+                ->count(),
+            'fallback_calls' => (clone $aiRangeQuery)->where('status', 'fallback_used')->count(),
+            'prompt_tokens' => $promptTokens,
+            'completion_tokens' => $completionTokens,
+            'total_tokens' => $promptTokens + $completionTokens,
+            'all_time_tokens' => $allTimeTokens,
+            'avg_latency_ms' => $avgLatency !== null ? (int) round((float) $avgLatency) : 0,
+            'avg_llm_latency_ms' => $avgLlmLatency !== null ? (int) round((float) $avgLlmLatency) : 0,
+        ];
+    }
+
+    public static function buildAiPoseSummary(Carbon $since, ?string $userId = null): array
+    {
+        $baseQuery = PoseCheckSession::query()
+            ->when($userId, fn ($q) => $q->where('user_id', $userId));
+
+        $poseRangeQuery = (clone $baseQuery)->where('created_at', '>=', $since);
+        $avgPoseScore = (clone $poseRangeQuery)
+            ->where('status', 'completed')
+            ->whereNotNull('score')
+            ->avg('score');
+
+        return [
+            'total_uses' => (clone $poseRangeQuery)->count(),
+            'all_time_uses' => (clone $baseQuery)->count(),
+            'video_upload_uses' => (clone $poseRangeQuery)->where('mode', 'upload')->count(),
+            'realtime_uses' => (clone $poseRangeQuery)->where('mode', 'realtime')->count(),
+            'completed_uses' => (clone $poseRangeQuery)->where('status', 'completed')->count(),
+            'failed_uses' => (clone $poseRangeQuery)->where('status', 'failed')->count(),
+            'avg_score' => $avgPoseScore !== null ? round((float) $avgPoseScore, 1) : 0.0,
+        ];
     }
 
     private function buildRecentErrors(Carbon $since, int $limit = 4): array

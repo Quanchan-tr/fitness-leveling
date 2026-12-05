@@ -41,6 +41,7 @@ interface RepLog {
   isRepValid: boolean;
   issues: PoseFeedbackIssue[];
   timestamp: number;
+  timestampSec?: number;
 }
 
 // ─── Score colour helper ──────────────────────────────────────────────────────
@@ -106,10 +107,11 @@ export default function AiCoachPage() {
       issues: PoseFeedbackIssue[],
       status: RepStatus = 'GOOD_REP',
       isRepValid: boolean = true,
+      timestampSec?: number,
     ) => {
       setRepLogs((prev) => [
         ...prev,
-        { repNumber: repNum, score, issues, status, isRepValid, timestamp: Date.now() },
+        { repNumber: repNum, score, issues, status, isRepValid, timestamp: Date.now(), timestampSec },
       ]);
     },
     []
@@ -158,10 +160,13 @@ export default function AiCoachPage() {
           score: r.score,
           status: r.status,
           is_rep_valid: r.isRepValid,
+          timestamp_sec: r.timestampSec ?? null,
           issues: r.issues.map((i) => ({
             issue_code: i.issueCode,
             severity: i.severity,
             message: i.message,
+            detail: i.detail ?? i.message,
+            evidence: i.evidence ?? null,
           })),
         })),
       };

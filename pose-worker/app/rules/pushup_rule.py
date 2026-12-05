@@ -31,6 +31,7 @@ from app.rules.base_rule import (
     DEFAULT_REP_COOLDOWN_FRAMES,
     BasePoseRule,
     EmaState,
+    get_exercise_thresholds,
 )
 from app.schemas.response import (
     BreathingCue,
@@ -54,19 +55,21 @@ class PushupRule(BasePoseRule):
       27 = LEFT_ANKLE        28 = RIGHT_ANKLE
     """
 
+    _T = get_exercise_thresholds("pushup")
     # --- State machine thresholds with hysteresis ---
-    ELBOW_ENTER_DESCENT = 140.0   # arms start bending (enter DESCENDING)
-    ELBOW_CONFIRM_BOTTOM = 100.0  # depth confirmed (enter BOTTOM)
-    ELBOW_START_ASCENT = 110.0    # rising from bottom (enter ASCENDING)
-    ELBOW_REP_COMPLETE = 140.0    # arms extended again (rep done)
+    ELBOW_ENTER_DESCENT = float(_T.get("elbow_enter_descent", 140.0))
+    ELBOW_CONFIRM_BOTTOM = float(_T.get("elbow_confirm_bottom", 100.0))
+    ELBOW_START_ASCENT = float(_T.get("elbow_start_ascent", 110.0))
+    ELBOW_REP_COMPLETE = float(_T.get("elbow_rep_complete", 140.0))
 
     # --- Form thresholds ---
-    BODY_SAG_THRESHOLD = 160.0
-    BODY_PIKE_THRESHOLD = 205.0
-    ELBOW_FLARE_DANGER = 80.0
-    ELBOW_FLARE_WARNING = 65.0
-    HEAD_DROP_THRESHOLD = 35.0
-    ELBOW_HALF_REP_MIN = 120.0    # above this at bottom = half rep
+    BODY_SAG_THRESHOLD = float(_T.get("body_sag_threshold", 160.0))
+    BODY_SAG_SEVERE = float(_T.get("body_sag_severe", 150.0))
+    BODY_PIKE_THRESHOLD = float(_T.get("body_pike_threshold", 205.0))
+    ELBOW_FLARE_DANGER = float(_T.get("elbow_flare_danger", 80.0))
+    ELBOW_FLARE_WARNING = float(_T.get("elbow_flare_warning", 65.0))
+    HEAD_DROP_THRESHOLD = float(_T.get("head_drop_threshold", 35.0))
+    ELBOW_HALF_REP_MIN = float(_T.get("elbow_half_rep_min", 120.0))
 
     @staticmethod
     def _check_pushup_visibility(
@@ -271,6 +274,7 @@ class PushupRule(BasePoseRule):
                     "Bạn chưa hạ đủ biên độ tối thiểu để tính là 1 rep hợp lệ. "
                     "Hãy hạ người cho đến khi khuỷu tay tạo góc ~90° hoặc ngực gần chạm sàn."
                 ),
+                evidence=self.build_evidence("HALF_REP", min_elbow_angle, self.ELBOW_HALF_REP_MIN, "°", ">"),
             ))
         elif min_elbow_angle > self.ELBOW_CONFIRM_BOTTOM:
             score -= 15.0
@@ -282,6 +286,7 @@ class PushupRule(BasePoseRule):
                     f"Khuỷu tay chỉ đạt {int(min_elbow_angle)}° thay vì 90° trở xuống. "
                     "Hạ người sâu hơn để kích hoạt tối đa cơ ngực và cơ tay sau (triceps)."
                 ),
+                evidence=self.build_evidence("INSUFFICIENT_DEPTH", min_elbow_angle, self.ELBOW_CONFIRM_BOTTOM, "°", ">"),
             ))
 
         # --- Rule 2: Body alignment (Cơ thể thẳng hàng) ---
@@ -289,7 +294,7 @@ class PushupRule(BasePoseRule):
         max_alignment = float(np.max(body_alignments)) if body_alignments else 180.0
 
         if min_alignment < self.BODY_SAG_THRESHOLD:
-            sag_severity = "high" if min_alignment < 150.0 else "medium"
+            sag_severity = "high" if min_alignment < self.BODY_SAG_SEVERE else "medium"
             score -= 25.0 if sag_severity == "high" else 15.0
             issues.append(PoseIssue(
                 issue_code="HIPS_SAGGING",
@@ -300,6 +305,7 @@ class PushupRule(BasePoseRule):
                     "Điều này tạo áp lực lớn lên đĩa đệm cột sống, có thể dẫn đến đau lưng dưới mãn tính. "
                     "Siết chặt cơ core (bụng + mông) để giữ cơ thể thẳng như một tấm ván."
                 ),
+                evidence=self.build_evidence("HIPS_SAGGING", min_alignment, self.BODY_SAG_THRESHOLD, "°", "<"),
             ))
         elif max_alignment > self.BODY_PIKE_THRESHOLD:
             score -= 15.0
@@ -311,6 +317,7 @@ class PushupRule(BasePoseRule):
                     "Hông nhô lên cao khiến tải trọng dồn về vai thay vì phân bổ đều. "
                     "Hạ hông xuống sao cho cơ thể tạo thành đường thẳng từ đầu đến gót chân."
                 ),
+                evidence=self.build_evidence("HIPS_PIKING", max_alignment, self.BODY_PIKE_THRESHOLD, "°", ">"),
             ))
 
         # --- Rule 3: Elbow flare (Góc mở khuỷu tay) ---
@@ -328,6 +335,7 @@ class PushupRule(BasePoseRule):
                     "dễ dẫn đến viêm gân, rách chóp xoay hoặc chấn thương vai. "
                     "Hãy khép khuỷu tay vào khoảng 45° so với thân — tạo hình mũi tên thay vì chữ T."
                 ),
+                evidence=self.build_evidence("ELBOW_FLARE_T_SHAPE", max_flare, self.ELBOW_FLARE_DANGER, "°", ">"),
             ))
         elif max_flare > self.ELBOW_FLARE_WARNING:
             score -= 10.0
@@ -339,6 +347,7 @@ class PushupRule(BasePoseRule):
                     f"Khuỷu tay đang ở góc {int(max_flare)}° so với thân, hơi rộng. "
                     "Mục tiêu lý tưởng: khoảng 45° — tạo hình mũi tên."
                 ),
+                evidence=self.build_evidence("ELBOW_FLARE_WIDE", max_flare, self.ELBOW_FLARE_WARNING, "°", ">"),
             ))
 
         # --- Rule 4: Head drop (Cúi đầu) ---
@@ -353,6 +362,7 @@ class PushupRule(BasePoseRule):
                     "Khi hít đất, đầu nên giữ thẳng hàng với cột sống — nhìn xuống sàn "
                     "cách tay khoảng 15-20cm phía trước. Cúi đầu quá mức gây căng cơ cổ."
                 ),
+                evidence=self.build_evidence("HEAD_DROPPING", avg_head_drop, self.HEAD_DROP_THRESHOLD, "°", ">"),
             ))
 
         # Breathing cue

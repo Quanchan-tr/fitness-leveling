@@ -1,6 +1,9 @@
 from abc import ABC, abstractmethod
 from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
+import json
+import os
 from typing import List, Dict, Any, Optional, Set, Tuple
 
 import numpy as np
@@ -9,12 +12,25 @@ from app.cv.angle_math import detect_camera_view
 from app.schemas.response import (
     PoseFeedbackResponse,
     PoseIssue,
+    PoseIssueEvidence,
     RepFeedback,
     RepStatus,
     VisibilityWarning,
     SessionSummary,
     BreathingCue,
 )
+
+_RULES_PATH = os.path.join(os.path.dirname(__file__), "pose_rules.json")
+
+
+@lru_cache(maxsize=1)
+def load_pose_rules() -> Dict[str, Any]:
+    with open(_RULES_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def get_exercise_thresholds(exercise_key: str) -> Dict[str, float]:
+    return load_pose_rules().get("thresholds", {}).get(exercise_key, {})
 
 SEVERITY_PENALTIES: Dict[str, float] = {
     "high": 25.0,
@@ -113,11 +129,28 @@ class BasePoseRule(ABC):
         return None
 
     @staticmethod
+    def build_evidence(
+        issue_code: str,
+        measured: float,
+        threshold: Optional[float] = None,
+        unit: Optional[str] = None,
+        comparator: Optional[str] = None,
+    ) -> PoseIssueEvidence:
+        meta = load_pose_rules().get("issues", {}).get(issue_code, {})
+        return PoseIssueEvidence(
+            measured=round(float(measured), 2),
+            threshold=round(float(threshold if threshold is not None else meta.get("threshold", 0.0)), 2),
+            unit=unit or str(meta.get("unit", "")),
+            comparator=comparator or str(meta.get("comparator", ">")),
+        )
+
+    @staticmethod
     def create_issue(
         issue_code: str,
         severity: str,
         message: str,
         detail: Optional[str] = None,
+        evidence: Optional[PoseIssueEvidence] = None,
     ) -> PoseIssue:
         """Helper to construct PoseIssue with default detail matching message."""
         return PoseIssue(
@@ -125,6 +158,7 @@ class BasePoseRule(ABC):
             severity=severity,
             message=message,
             detail=detail or message,
+            evidence=evidence,
         )
 
     # ---------------------------------------------------------------
@@ -337,7 +371,12 @@ class RepBasedRule(BasePoseRule):
         """Grade a single rep for both video and WebSocket realtime stream."""
         rom_ok = peak >= self.PEAK_OK
         issues: List[PoseIssue] = [] if rom_ok else [
-            self.create_issue("HALF_REP", "high", self.HALF_MSG)
+            self.create_issue(
+                "HALF_REP",
+                "high",
+                self.HALF_MSG,
+                evidence=self.build_evidence("HALF_REP", peak, self.PEAK_OK, "ratio", "<"),
+            )
         ]
         if rom_ok:
             issues.extend(self.judge(peak, s, fps, ctx))
@@ -345,11 +384,13 @@ class RepBasedRule(BasePoseRule):
         durs = ctx.setdefault("durs", [])
         dur = len(s["effort"]) / max(fps, 1.0)
         if self.RHYTHM and rom_ok and len(durs) >= 3 and dur > 1.6 * float(np.median(durs)):
+            thresh = 1.6 * float(np.median(durs))
             issues.append(self.create_issue(
                 "RHYTHM_SLOWING",
                 "low",
                 "Nhịp tập đang chậm lại rõ rệt.",
                 "Nhịp rep chậm dần so với đầu bài — dấu hiệu mệt. Nghỉ ngắn rồi tiếp tục để giữ form.",
+                evidence=self.build_evidence("RHYTHM_SLOWING", dur, thresh, "s", ">"),
             ))
         durs.append(dur)
 

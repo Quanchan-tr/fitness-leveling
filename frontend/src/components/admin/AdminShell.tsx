@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   BarChart3,
+  Bot,
   Dumbbell,
   LogOut,
   LucideIcon,
@@ -26,6 +27,7 @@ interface AdminNavItem {
 
 const adminNavItems: AdminNavItem[] = [
   { name: 'Thống kê', href: '/admin', icon: BarChart3 },
+  { name: 'AI Planner & Pose', href: '/admin/ai', icon: Bot },
   { name: 'Người dùng', href: '/admin/users', icon: Users },
   { name: 'Bài tập & Báo cáo', href: '/admin/exercises', icon: Dumbbell },
   { name: 'Kho Món ăn', href: '/admin/foods', icon: Utensils },

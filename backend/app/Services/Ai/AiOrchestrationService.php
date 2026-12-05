@@ -15,6 +15,7 @@ use App\Services\Ai\Baseline\TrainingLevelAssessor;
 use App\Services\Ai\Baseline\VerifiedFallbackTemplateProvider;
 use App\Services\Ai\Baseline\VolumeAndTimeCalculator;
 use App\Services\Ai\Baseline\WorkoutPlanValidator;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -164,12 +165,20 @@ class AiOrchestrationService
         $lastFailedReasons = [];
         $lastRecoveryWarnings = [];
         $lastErrorReason = 'RETRY_EXHAUSTED';
+        $lastErrorCode = 'RETRY_EXHAUSTED';
         $totalPromptTokens = 0;
         $totalCompletionTokens = 0;
         $lastAttempt = 0;
 
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $lastAttempt = $attempt;
+            $attemptPromptTokens = 0;
+            $attemptCompletionTokens = 0;
+            $llmLatencyMs = null;
+            $judgeLatencyMs = null;
+            $rawContentString = null;
+            $llmStart = microtime(true);
+
             $retryFeedback = ($attempt > 1 && $injectFeedback)
                 ? ['failed_reasons' => $lastFailedReasons, 'recovery_warnings' => $lastRecoveryWarnings]
                 : [];
@@ -195,40 +204,83 @@ class AiOrchestrationService
                     timeoutSec: $timeoutSec,
                     startTime: $startTime
                 );
+                $llmLatencyMs = (int) round((microtime(true) - $llmStart) * 1000);
 
                 if (!$response->successful()) {
                     $apiErr = $response->json('error.message') ?? $response->json('0.error.message');
                     $detail = is_string($apiErr) && $apiErr !== ''
                         ? Str::limit(trim($apiErr), 180)
                         : Str::limit(trim((string) $response->body()), 180);
-                    $lastErrorReason = 'LLM_HTTP_' . $response->status() . ($detail !== '' ? ': ' . $detail : '');
+                    $lastErrorCode = 'LLM_HTTP_' . $response->status();
+                    $lastErrorReason = $lastErrorCode . ($detail !== '' ? ': ' . $detail : '');
                     Log::warning('LLM API HTTP failure', ['attempt' => $attempt, 'status' => $response->status()]);
                     $lastFailedReasons = [$lastErrorReason];
-                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, [$lastErrorReason]);
+                    $this->persistErrorAttemptLog(
+                        requestId: $requestId,
+                        userId: $user->id,
+                        v2UserProfile: $v2UserProfile,
+                        attempt: $attempt,
+                        reasons: [$lastErrorReason],
+                        stageFailed: 'LLM_CALL',
+                        errorCode: $lastErrorCode,
+                        llmLatencyMs: $llmLatencyMs,
+                        rawExcerpt: $this->truncateExcerpt((string) $response->body())
+                    );
                     continue;
                 }
 
                 $pTok = $response->json('usage.prompt_tokens');
                 $cTok = $response->json('usage.completion_tokens');
-                $totalPromptTokens += is_numeric($pTok) ? (int) $pTok : 0;
-                $totalCompletionTokens += is_numeric($cTok) ? (int) $cTok : 0;
+                $pTokInt = is_numeric($pTok) ? (int) $pTok : 0;
+                $cTokInt = is_numeric($cTok) ? (int) $cTok : 0;
+                $attemptPromptTokens += $pTokInt;
+                $attemptCompletionTokens += $cTokInt;
+                $totalPromptTokens += $pTokInt;
+                $totalCompletionTokens += $cTokInt;
 
                 $rawContent = $response->json('choices.0.message.content');
+                $rawContentString = is_string($rawContent) ? $rawContent : (string) $response->body();
                 $repairedJson = $this->repairJson(is_string($rawContent) ? $rawContent : null);
                 $schemaErrors = $this->validateAgainstOpisSchema($repairedJson);
 
                 if ($schemaErrors !== []) {
+                    $lastErrorCode = 'LLM_JSON_SCHEMA_FAILED';
                     $lastErrorReason = 'LLM_JSON_SCHEMA_FAILED: ' . implode('; ', array_slice($schemaErrors, 0, 3));
                     $lastFailedReasons = $schemaErrors;
-                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, $schemaErrors);
+                    $this->persistErrorAttemptLog(
+                        requestId: $requestId,
+                        userId: $user->id,
+                        v2UserProfile: $v2UserProfile,
+                        attempt: $attempt,
+                        reasons: $schemaErrors,
+                        stageFailed: 'JSON_PARSE',
+                        errorCode: $lastErrorCode,
+                        llmLatencyMs: $llmLatencyMs,
+                        promptTokens: $attemptPromptTokens > 0 ? $attemptPromptTokens : null,
+                        completionTokens: $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null,
+                        rawExcerpt: $this->truncateExcerpt($rawContentString)
+                    );
                     continue;
                 }
 
                 $parsed = json_decode($repairedJson, true);
                 if (!is_array($parsed)) {
-                    $lastErrorReason = 'LLM_JSON_DECODE_FAILED';
+                    $lastErrorCode = 'LLM_JSON_DECODE_FAILED';
+                    $lastErrorReason = $lastErrorCode;
                     $lastFailedReasons = [$lastErrorReason];
-                    $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, $lastFailedReasons);
+                    $this->persistErrorAttemptLog(
+                        requestId: $requestId,
+                        userId: $user->id,
+                        v2UserProfile: $v2UserProfile,
+                        attempt: $attempt,
+                        reasons: $lastFailedReasons,
+                        stageFailed: 'JSON_PARSE',
+                        errorCode: $lastErrorCode,
+                        llmLatencyMs: $llmLatencyMs,
+                        promptTokens: $attemptPromptTokens > 0 ? $attemptPromptTokens : null,
+                        completionTokens: $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null,
+                        rawExcerpt: $this->truncateExcerpt($rawContentString)
+                    );
                     continue;
                 }
 
@@ -242,12 +294,104 @@ class AiOrchestrationService
                         'attempt_number' => $attempt,
                         'retry_exhausted' => $attempt > $maxRetries,
                         'prompt_version' => self::PROMPT_VERSION,
+                        'skip_quality_scoring' => true,
                     ]
                 );
 
-                AiPlanAuditLog::fromValidationResult($validation, $user->id);
+                if ($validation['action_taken'] !== 'HARD_GATES_PASS') {
+                    $errCode = $validation['data_integrity_status'] === 'FAIL'
+                        ? 'DATA_INTEGRITY_FAIL'
+                        : 'SAFETY_FAIL';
+                    $validation['stage_failed'] = 'SAFETY';
+                    $validation['error_code'] = $errCode;
+                    $validation['llm_latency_ms'] = $llmLatencyMs;
+                    $validation['prompt_tokens'] = $attemptPromptTokens > 0 ? $attemptPromptTokens : null;
+                    $validation['completion_tokens'] = $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null;
+                    $validation['raw_response_excerpt'] = $this->truncateExcerpt($rawContentString);
 
-                if ($validation['action_taken'] === 'ACCEPT') {
+                    AiPlanAuditLog::fromValidationResult($validation, $user->id);
+
+                    $lastFailedReasons = (array) ($validation['failed_reasons'] ?? []);
+                    $lastRecoveryWarnings = (array) ($validation['recovery_warnings'] ?? []);
+                    $lastErrorCode = $errCode;
+                    $lastErrorReason = $validation['action_taken'] . ': ' . implode('; ', array_slice($lastFailedReasons, 0, 3));
+                    continue;
+                }
+
+                // Layer 1 + Data Integrity passed -> invoke LLM-as-Judge
+                $judgeModel = (string) config('ai.judge_model', $model);
+                $judgeResult = $this->callLlmJudgeWithRetry(
+                    endpoint: $endpoint,
+                    apiKey: $apiKey,
+                    judgeModel: $judgeModel,
+                    timeoutSec: $timeoutSec,
+                    reasoningEffort: $reasoningEffort,
+                    userProfile: $v2UserProfile,
+                    validatorPayload: $validatorPayload,
+                    metrics: (array) ($validation['metrics'] ?? [])
+                );
+
+                $attemptPromptTokens += $judgeResult['prompt_tokens'];
+                $attemptCompletionTokens += $judgeResult['completion_tokens'];
+                $totalPromptTokens += $judgeResult['prompt_tokens'];
+                $totalCompletionTokens += $judgeResult['completion_tokens'];
+                $judgeLatencyMs = $judgeResult['latency_ms'];
+
+                if (!$judgeResult['ok']) {
+                    $lastErrorCode = $judgeResult['error_code'];
+                    $lastErrorReason = $lastErrorCode . ': ' . $judgeResult['error_message'];
+                    $lastFailedReasons = [$lastErrorReason];
+                    $lastRecoveryWarnings = [];
+
+                    $validation['action_taken'] = $attempt <= $maxRetries ? 'RETRY' : 'FALLBACK';
+                    $validation['stage_failed'] = 'JUDGE';
+                    $validation['error_code'] = $lastErrorCode;
+                    $validation['failed_reasons'] = [$lastErrorReason];
+                    $validation['llm_latency_ms'] = $llmLatencyMs;
+                    $validation['judge_latency_ms'] = $judgeLatencyMs;
+                    $validation['prompt_tokens'] = $attemptPromptTokens > 0 ? $attemptPromptTokens : null;
+                    $validation['completion_tokens'] = $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null;
+                    $validation['judge_model'] = $judgeModel;
+                    $validation['raw_response_excerpt'] = $this->truncateExcerpt($judgeResult['raw_excerpt'] ?? $rawContentString);
+
+                    AiPlanAuditLog::fromValidationResult($validation, $user->id);
+                    continue;
+                }
+
+                $weights = $this->config->qualityWeights();
+                $w1 = (float) ($weights['volume_and_track_alignment'] ?? 0.4);
+                $w2 = (float) ($weights['structure_and_sub_muscle_coverage'] ?? 0.3);
+                $w3 = (float) ($weights['recovery_and_time'] ?? 0.3);
+                $scores = $judgeResult['scores'];
+                $s1 = (float) $scores['volume_and_track_alignment']['score'];
+                $s2 = (float) $scores['structure_and_sub_muscle_coverage']['score'];
+                $s3 = (float) $scores['recovery_and_time']['score'];
+                $totalScore = round(($w1 * $s1) + ($w2 * $s2) + ($w3 * $s3), 2);
+                $scoreBreakdown = [
+                    'volume_and_track_alignment' => round($s1, 2),
+                    'structure_and_sub_muscle_coverage' => round($s2, 2),
+                    'recovery_and_time' => round($s3, 2),
+                ];
+
+                $threshold = $this->config->calibratedAcceptThreshold() ?? 90.0;
+                $validation['program_quality_score'] = $totalScore;
+                $validation['score_breakdown'] = $scoreBreakdown;
+                $validation['llm_latency_ms'] = $llmLatencyMs;
+                $validation['judge_latency_ms'] = $judgeLatencyMs;
+                $validation['prompt_tokens'] = $attemptPromptTokens > 0 ? $attemptPromptTokens : null;
+                $validation['completion_tokens'] = $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null;
+                $validation['judge_model'] = $judgeModel;
+                $validation['judge_score_json'] = $scores;
+                $validation['judge_rationale'] = $judgeResult['overall_rationale'];
+
+                if ($totalScore >= $threshold) {
+                    $validation['action_taken'] = 'ACCEPT';
+                    $validation['stage_failed'] = null;
+                    $validation['error_code'] = null;
+                    $validation['raw_response_excerpt'] = null;
+
+                    AiPlanAuditLog::fromValidationResult($validation, $user->id);
+
                     $adaptedPlan = $this->adaptValidatedPlanToApiResponse(
                         parsed: $parsed,
                         safePool: $safePool,
@@ -278,15 +422,43 @@ class AiOrchestrationService
                     return $autoSave ? $this->attachSavedRoutine($user, $adaptedPlan) : $adaptedPlan;
                 }
 
-                $lastFailedReasons = (array) ($validation['failed_reasons'] ?? []);
-                $lastRecoveryWarnings = (array) ($validation['recovery_warnings'] ?? []);
-                $lastErrorReason = $validation['action_taken'] . ': ' . implode('; ', array_slice($lastFailedReasons, 0, 3));
+                $penalties = [
+                    "volume_and_track_alignment ({$s1}): {$scores['volume_and_track_alignment']['rationale']}",
+                    "structure_and_sub_muscle_coverage ({$s2}): {$scores['structure_and_sub_muscle_coverage']['rationale']}",
+                    "recovery_and_time ({$s3}): {$scores['recovery_and_time']['rationale']}",
+                ];
+                $validation['action_taken'] = $attempt <= $maxRetries ? 'RETRY' : 'FALLBACK';
+                $validation['stage_failed'] = 'THRESHOLD';
+                $validation['error_code'] = 'QUALITY_BELOW_THRESHOLD';
+                $validation['failed_reasons'] = $penalties;
+                $validation['raw_response_excerpt'] = $this->truncateExcerpt($rawContentString);
+
+                AiPlanAuditLog::fromValidationResult($validation, $user->id);
+
+                $lastFailedReasons = $penalties;
+                $lastRecoveryWarnings = [];
+                $lastErrorCode = 'QUALITY_BELOW_THRESHOLD';
+                $lastErrorReason = "QUALITY_BELOW_THRESHOLD ({$totalScore} < {$threshold})";
             } catch (\Throwable $e) {
+                $llmLatencyMs = $llmLatencyMs ?? (int) round((microtime(true) - $llmStart) * 1000);
                 Log::warning('AI Generation Error: ' . $e->getMessage(), ['attempt' => $attempt]);
                 $detail = Str::limit(trim($e->getMessage()), 180);
-                $lastErrorReason = 'LLM_EXCEPTION: ' . ($detail !== '' ? $detail : class_basename($e));
+                $lastErrorCode = $this->isTimeoutException($e) ? 'LLM_TIMEOUT' : 'LLM_EXCEPTION';
+                $lastErrorReason = $lastErrorCode . ': ' . ($detail !== '' ? $detail : class_basename($e));
                 $lastFailedReasons = [$lastErrorReason];
-                $this->persistErrorAttemptLog($requestId, $user->id, $v2UserProfile, $attempt, [$lastErrorReason]);
+                $this->persistErrorAttemptLog(
+                    requestId: $requestId,
+                    userId: $user->id,
+                    v2UserProfile: $v2UserProfile,
+                    attempt: $attempt,
+                    reasons: [$lastErrorReason],
+                    stageFailed: 'LLM_CALL',
+                    errorCode: $lastErrorCode,
+                    llmLatencyMs: $llmLatencyMs,
+                    promptTokens: $attemptPromptTokens > 0 ? $attemptPromptTokens : null,
+                    completionTokens: $attemptCompletionTokens > 0 ? $attemptCompletionTokens : null,
+                    rawExcerpt: $this->truncateExcerpt($rawContentString)
+                );
             }
         }
 
@@ -304,7 +476,8 @@ class AiOrchestrationService
             medicalDisclaimer: $medicalDisclaimer,
             autoSave: $autoSave,
             promptTokens: $totalPromptTokens > 0 ? $totalPromptTokens : null,
-            completionTokens: $totalCompletionTokens > 0 ? $totalCompletionTokens : null
+            completionTokens: $totalCompletionTokens > 0 ? $totalCompletionTokens : null,
+            errorCode: $lastErrorCode
         );
     }
 
@@ -814,7 +987,8 @@ PROGRAMMING RULES:
         ?string $medicalDisclaimer,
         bool $autoSave,
         ?int $promptTokens = null,
-        ?int $completionTokens = null
+        ?int $completionTokens = null,
+        ?string $errorCode = null
     ): array {
         $fallback = $this->fallbackProvider->generate($user, $context, $safePool);
         $hasEmptyActive = (bool) ($fallback['has_empty_active_session'] ?? false);
@@ -861,6 +1035,7 @@ PROGRAMMING RULES:
                         'reason' => 'Không đủ bài tập an toàn phù hợp đồng thời với thiết bị và giới hạn chấn thương đã khai báo.',
                     ],
                 ],
+                'error_code' => $errorCode ?? $reason,
             ];
             AiPlanAuditLog::fromValidationResult($validation, $user->id);
             $actionSummary = 'NEEDS_REVIEW';
@@ -878,6 +1053,7 @@ PROGRAMMING RULES:
             );
             $auditPayload = $validation;
             $auditPayload['action_taken'] = $validation['safety_status'] === 'FAIL' ? 'REJECT' : 'FALLBACK';
+            $auditPayload['error_code'] = $errorCode ?? $reason;
             AiPlanAuditLog::fromValidationResult($auditPayload, $user->id);
             $actionSummary = $auditPayload['action_taken'];
         }
@@ -929,7 +1105,14 @@ PROGRAMMING RULES:
         string $userId,
         array $v2UserProfile,
         int $attempt,
-        array $reasons
+        array $reasons,
+        ?string $stageFailed = null,
+        ?string $errorCode = null,
+        ?int $llmLatencyMs = null,
+        ?int $judgeLatencyMs = null,
+        ?int $promptTokens = null,
+        ?int $completionTokens = null,
+        ?string $rawExcerpt = null
     ): void {
         AiPlanAuditLog::fromValidationResult([
             'timestamp' => gmdate('c'),
@@ -954,7 +1137,253 @@ PROGRAMMING RULES:
             'hallucinated_exercises' => [],
             'auto_substituted' => [],
             'needs_review' => [],
+            'stage_failed' => $stageFailed,
+            'error_code' => $errorCode,
+            'llm_latency_ms' => $llmLatencyMs,
+            'judge_latency_ms' => $judgeLatencyMs,
+            'prompt_tokens' => $promptTokens,
+            'completion_tokens' => $completionTokens,
+            'raw_response_excerpt' => $rawExcerpt,
         ], $userId);
+    }
+
+    /**
+     * Call LLM-as-Judge to score a Layer-1-passing plan across 3 rubric criteria,
+     * retrying once on the same plan if the judge call itself fails.
+     *
+     * @param array<string, mixed> $userProfile
+     * @param array<string, mixed> $validatorPayload
+     * @param array<string, mixed> $metrics
+     * @return array<string, mixed>
+     */
+    private function callLlmJudgeWithRetry(
+        string $endpoint,
+        string $apiKey,
+        string $judgeModel,
+        int $timeoutSec,
+        string $reasoningEffort,
+        array $userProfile,
+        array $validatorPayload,
+        array $metrics
+    ): array {
+        $totalLatencyMs = 0;
+        $promptTokens = 0;
+        $completionTokens = 0;
+        $lastResult = null;
+
+        for ($try = 1; $try <= 2; $try++) {
+            $lastResult = $this->callLlmJudgeOnce(
+                endpoint: $endpoint,
+                apiKey: $apiKey,
+                judgeModel: $judgeModel,
+                timeoutSec: $timeoutSec,
+                reasoningEffort: $reasoningEffort,
+                userProfile: $userProfile,
+                validatorPayload: $validatorPayload,
+                metrics: $metrics
+            );
+            $totalLatencyMs += $lastResult['latency_ms'];
+            $promptTokens += $lastResult['prompt_tokens'];
+            $completionTokens += $lastResult['completion_tokens'];
+
+            if ($lastResult['ok']) {
+                $lastResult['latency_ms'] = $totalLatencyMs;
+                $lastResult['prompt_tokens'] = $promptTokens;
+                $lastResult['completion_tokens'] = $completionTokens;
+                return $lastResult;
+            }
+        }
+
+        return [
+            'ok' => false,
+            'error_code' => $lastResult['error_code'] ?? 'JUDGE_JSON_INVALID',
+            'error_message' => $lastResult['error_message'] ?? 'Judge failed after retry',
+            'latency_ms' => $totalLatencyMs,
+            'prompt_tokens' => $promptTokens,
+            'completion_tokens' => $completionTokens,
+            'raw_excerpt' => $lastResult['raw_excerpt'] ?? null,
+        ];
+    }
+
+    private function callLlmJudgeOnce(
+        string $endpoint,
+        string $apiKey,
+        string $judgeModel,
+        int $timeoutSec,
+        string $reasoningEffort,
+        array $userProfile,
+        array $validatorPayload,
+        array $metrics
+    ): array {
+        $judgeStart = microtime(true);
+        $payload = [
+            'model' => $judgeModel,
+            'temperature' => 0.1,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                [
+                    'role' => 'system',
+                    'content' => 'You are an expert Strength & Conditioning Coach acting as an objective plan quality judge. Score the workout plan 0-100 on 3 criteria: volume_and_track_alignment, structure_and_sub_muscle_coverage, recovery_and_time. Respond ONLY with JSON: {"volume_and_track_alignment":{"score":number,"rationale":string},"structure_and_sub_muscle_coverage":{"score":number,"rationale":string},"recovery_and_time":{"score":number,"rationale":string},"overall_rationale":string}.',
+                ],
+                [
+                    'role' => 'user',
+                    'content' => json_encode([
+                        'user_profile' => $userProfile,
+                        'plan' => $validatorPayload,
+                        'computed_metrics' => $metrics,
+                    ], JSON_UNESCAPED_UNICODE),
+                ],
+            ],
+        ];
+        if ($reasoningEffort !== '') {
+            $payload['reasoning_effort'] = $reasoningEffort;
+        }
+
+        try {
+            $response = Http::timeout($timeoutSec)
+                ->withToken($apiKey)
+                ->post($endpoint, $payload);
+            $latencyMs = (int) round((microtime(true) - $judgeStart) * 1000);
+
+            if (!$response->successful()) {
+                $detail = Str::limit(trim((string) ($response->json('error.message') ?? $response->body())), 180);
+                return [
+                    'ok' => false,
+                    'error_code' => 'JUDGE_HTTP_' . $response->status(),
+                    'error_message' => $detail,
+                    'latency_ms' => $latencyMs,
+                    'prompt_tokens' => 0,
+                    'completion_tokens' => 0,
+                    'raw_excerpt' => $this->truncateExcerpt((string) $response->body()),
+                ];
+            }
+
+            $pTok = $response->json('usage.prompt_tokens');
+            $cTok = $response->json('usage.completion_tokens');
+            $promptTokens = is_numeric($pTok) ? (int) $pTok : 0;
+            $completionTokens = is_numeric($cTok) ? (int) $cTok : 0;
+
+            $raw = $response->json('choices.0.message.content');
+            $rawStr = is_string($raw) ? $raw : (string) $response->body();
+            $repaired = $this->repairJson(is_string($raw) ? $raw : null);
+            $schemaErrors = $this->validateJudgeSchema($repaired);
+            $decoded = json_decode($repaired, true);
+
+            if ($schemaErrors !== [] || !is_array($decoded)) {
+                return [
+                    'ok' => false,
+                    'error_code' => 'JUDGE_JSON_INVALID',
+                    'error_message' => $schemaErrors !== [] ? implode('; ', array_slice($schemaErrors, 0, 3)) : 'Invalid judge JSON',
+                    'latency_ms' => $latencyMs,
+                    'prompt_tokens' => $promptTokens,
+                    'completion_tokens' => $completionTokens,
+                    'raw_excerpt' => $this->truncateExcerpt($rawStr),
+                ];
+            }
+
+            return [
+                'ok' => true,
+                'latency_ms' => $latencyMs,
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'scores' => [
+                    'volume_and_track_alignment' => [
+                        'score' => (float) $decoded['volume_and_track_alignment']['score'],
+                        'rationale' => (string) $decoded['volume_and_track_alignment']['rationale'],
+                    ],
+                    'structure_and_sub_muscle_coverage' => [
+                        'score' => (float) $decoded['structure_and_sub_muscle_coverage']['score'],
+                        'rationale' => (string) $decoded['structure_and_sub_muscle_coverage']['rationale'],
+                    ],
+                    'recovery_and_time' => [
+                        'score' => (float) $decoded['recovery_and_time']['score'],
+                        'rationale' => (string) $decoded['recovery_and_time']['rationale'],
+                    ],
+                ],
+                'overall_rationale' => (string) $decoded['overall_rationale'],
+            ];
+        } catch (\Throwable $e) {
+            $latencyMs = (int) round((microtime(true) - $judgeStart) * 1000);
+            return [
+                'ok' => false,
+                'error_code' => $this->isTimeoutException($e) ? 'JUDGE_TIMEOUT' : 'JUDGE_JSON_INVALID',
+                'error_message' => Str::limit(trim($e->getMessage()), 180),
+                'latency_ms' => $latencyMs,
+                'prompt_tokens' => 0,
+                'completion_tokens' => 0,
+                'raw_excerpt' => null,
+            ];
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function validateJudgeSchema(string $repairedJson): array
+    {
+        $decodedObj = json_decode($repairedJson, false);
+        if (!is_object($decodedObj)) {
+            return ['judge_schema_error: root payload must be a JSON object'];
+        }
+
+        $criterion = [
+            'type' => 'object',
+            'required' => ['score', 'rationale'],
+            'properties' => [
+                'score' => ['type' => 'number', 'minimum' => 0, 'maximum' => 100],
+                'rationale' => ['type' => 'string', 'minLength' => 1],
+            ],
+        ];
+        $schema = json_decode((string) json_encode([
+            'type' => 'object',
+            'required' => [
+                'volume_and_track_alignment',
+                'structure_and_sub_muscle_coverage',
+                'recovery_and_time',
+                'overall_rationale',
+            ],
+            'properties' => [
+                'volume_and_track_alignment' => $criterion,
+                'structure_and_sub_muscle_coverage' => $criterion,
+                'recovery_and_time' => $criterion,
+                'overall_rationale' => ['type' => 'string', 'minLength' => 1],
+            ],
+        ]), false);
+
+        $validator = new JsonSchemaValidator();
+        $result = $validator->validate($decodedObj, $schema);
+        if ($result->isValid()) {
+            return [];
+        }
+
+        $formatted = (new ErrorFormatter())->format($result->error());
+        $errors = [];
+        foreach ($formatted as $path => $messages) {
+            foreach ((array) $messages as $msg) {
+                $errors[] = "judge_schema_error ({$path}): {$msg}";
+            }
+        }
+
+        return $errors !== [] ? $errors : ['judge_schema_error: invalid judge JSON structure'];
+    }
+
+    private function truncateExcerpt(?string $raw): ?string
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        return mb_strcut($raw, 0, 8192, 'UTF-8');
+    }
+
+    private function isTimeoutException(\Throwable $e): bool
+    {
+        if ($e instanceof ConnectionException) {
+            return true;
+        }
+        $msg = strtolower($e->getMessage());
+
+        return str_contains($msg, 'timed out') || str_contains($msg, 'timeout');
     }
 
     private function resolveGoalMode(array $mergedOptions): string
