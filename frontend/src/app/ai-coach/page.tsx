@@ -8,6 +8,7 @@ import {
   type PoseFeedbackIssue,
   type RepStatus,
 } from '@/hooks/usePoseDetection';
+import { isLocalPoseExercise, POSE_EXERCISES } from '@/lib/poseRuleEngine';
 import {
   Video,
   Bot,
@@ -58,7 +59,23 @@ function scoreBgColour(score: number): string {
   return 'bg-rose-500';
 }
 
-// ─── Page Component ───────────────────────────────────────────────────────────
+const POSE_NAME_FALLBACK_PATTERNS: Array<{ key: ExerciseType; keywords: string[] }> = [
+  { key: 'wall_sit', keywords: ['wall sit', 'wall-sit'] },
+  { key: 'glute_bridge', keywords: ['glute bridge', 'hip thrust'] },
+  { key: 'jumping_jack', keywords: ['jumping jack'] },
+  { key: 'mountain_climber', keywords: ['mountain climber'] },
+  { key: 'lunge', keywords: ['lunge'] },
+  { key: 'bicep_curl', keywords: ['bicep curl', 'hammer curl', 'barbell curl', 'dumbbell curl'] },
+  { key: 'shoulder_press', keywords: ['shoulder press', 'overhead press', 'military press'] },
+  { key: 'lateral_raise', keywords: ['lateral raise', 'side raise'] },
+  { key: 'deadlift', keywords: ['deadlift'] },
+  { key: 'situp', keywords: ['sit up', 'sit-up', 'situp', 'crunch'] },
+  { key: 'pushup', keywords: ['push up', 'push-up', 'pushup'] },
+  { key: 'plank', keywords: ['plank'] },
+  { key: 'squat', keywords: ['squat'] },
+];
+
+const SUPPORTED_POSE_KEYS = new Set<string>(POSE_EXERCISES.map((ex) => ex.id));
 
 export default function AiCoachPage() {
   const [activeTab, setActiveTab] = useState<TabType>('pose');
@@ -81,15 +98,21 @@ export default function AiCoachPage() {
         const map: Partial<Record<ExerciseType, string>> = {};
         for (const ex of res.data) {
           const key = (ex.pose_rules_key || '').toLowerCase().replace(/_v1$/, '');
-          if ((key === 'squat' || key === 'pushup' || key === 'plank') && !map[key]) {
-            map[key] = ex.id;
+          if (SUPPORTED_POSE_KEYS.has(key)) {
+            const typedKey = key as ExerciseType;
+            if (!map[typedKey]) {
+              map[typedKey] = ex.id;
+            }
           }
         }
         for (const ex of res.data) {
           const name = (ex.name || '').toLowerCase();
-          if (!map.squat && name.includes('squat')) map.squat = ex.id;
-          else if (!map.pushup && (name.includes('push-up') || name.includes('push up') || name.includes('pushup'))) map.pushup = ex.id;
-          else if (!map.plank && name.includes('plank')) map.plank = ex.id;
+          for (const pat of POSE_NAME_FALLBACK_PATTERNS) {
+            if (!map[pat.key] && pat.keywords.some((kw) => name.includes(kw))) {
+              map[pat.key] = ex.id;
+              break;
+            }
+          }
         }
         setPoseExerciseIds(map);
       })
@@ -126,6 +149,7 @@ export default function AiCoachPage() {
     canvasRef,
     isModelLoading,
     isRunning,
+    wsStatus,
     error: poseError,
     metrics,
     start,
@@ -194,13 +218,17 @@ export default function AiCoachPage() {
 
   saveSessionRef.current = saveSession;
 
+  const selectedExerciseMeta =
+    POSE_EXERCISES.find((ex) => ex.id === poseExercise) ?? POSE_EXERCISES[0];
+
   // Start / Stop handler
   const handleToggleSession = async () => {
     if (isRunning) {
       // Stop and save session (skip if this playback was an already-uploaded server session)
       const finalState = stop();
+      const shouldSaveHold = Boolean(selectedExerciseMeta.isHold && metrics.landmarks !== null);
 
-      if (metrics.repCount > 0 && activeSessionSourceRef.current !== 'upload_synced') {
+      if ((metrics.repCount > 0 || shouldSaveHold) && activeSessionSourceRef.current !== 'upload_synced') {
         await saveSession(finalState);
       }
     } else {
@@ -284,12 +312,6 @@ export default function AiCoachPage() {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  const exerciseLabel: Record<ExerciseType, string> = {
-    squat: 'Squat',
-    pushup: 'Push-up',
-    plank: 'Plank',
-  };
-
   return (
     <main className="flex-1 flex flex-col min-w-0 bg-slate-50 min-h-screen">
       <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto w-full">
@@ -372,6 +394,18 @@ export default function AiCoachPage() {
                       {poseExercise}_v2
                     </span>
                   </div>
+                  {isRunning && !isLocalPoseExercise(poseExercise) && wsStatus !== 'connected' && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded ${
+                        wsStatus === 'error'
+                          ? 'bg-rose-900/70 text-rose-300 border border-rose-700'
+                          : 'bg-amber-900/70 text-amber-300 border border-amber-700'
+                      }`}
+                    >
+                      {wsStatus === 'error' ? <WifiOff className="w-3 h-3" /> : <Wifi className="w-3 h-3" />}
+                      {wsStatus === 'error' ? 'Mất kết nối Pose Server' : 'Đang kết nối AI...'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -634,16 +668,14 @@ export default function AiCoachPage() {
                   disabled={isRunning}
                   className="w-full bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#FF5722] disabled:opacity-50"
                 >
-                  <option value="squat">Squat cơ bản</option>
-                  <option value="pushup">Hít đất</option>
-                  <option value="plank">Plank tĩnh</option>
+                  {POSE_EXERCISES.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.label}
+                    </option>
+                  ))}
                 </select>
                 <p className="text-[11px] text-slate-400 mt-1.5">
-                  {poseExercise === 'squat' &&
-                    'Đứng thẳng trước camera • Toàn thân trong khung hình'}
-                  {poseExercise === 'pushup' &&
-                    'Nghiêng người • Camera nhìn từ bên cạnh để tốt nhất'}
-                  {poseExercise === 'plank' && 'Nằm nghiêng • Camera nhìn từ bên hông'}
+                  {selectedExerciseMeta.cameraHint}
                 </p>
               </div>
 

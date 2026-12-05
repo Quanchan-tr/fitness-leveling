@@ -85,25 +85,8 @@ class ExerciseDatasetSeeder extends Seeder
                 foreach ($chunk as $item) {
                     $externalId = (string) ($item['id'] ?? Str::random(8));
                     $name = trim((string) ($item['canonical_name'] ?? $item['name'] ?? 'Unknown Exercise'));
-                    $nameLower = strtolower($name);
-
-                    $hasAi = false;
-                    $poseRulesKey = null;
-
-                    if (str_contains($nameLower, 'squat')) {
-                        $hasAi = true;
-                        $poseRulesKey = 'squat';
-                    } elseif (
-                        str_contains($nameLower, 'push up') ||
-                        str_contains($nameLower, 'push-up') ||
-                        str_contains($nameLower, 'pushup')
-                    ) {
-                        $hasAi = true;
-                        $poseRulesKey = 'pushup';
-                    } elseif (str_contains($nameLower, 'plank')) {
-                        $hasAi = true;
-                        $poseRulesKey = 'plank';
-                    }
+                    $poseRulesKey = self::resolvePoseRulesKey($name);
+                    $hasAi = $poseRulesKey !== null;
 
                     $gifUrl = $this->normalizeMediaUrl($item['gif_url'] ?? null, $cdnBase);
 
@@ -191,5 +174,43 @@ class ExerciseDatasetSeeder extends Seeder
         });
 
         $this->command?->info("Upsert complete: {$insertedCount} inserted, {$updatedCount} updated (UUIDs preserved).");
+    }
+
+    /**
+     * Map an exercise name to one of the 13 supported pose-worker rule keys.
+     * Specific multi-word patterns come before generic ones (e.g. wall sit before situp).
+     */
+    public static function resolvePoseRulesKey(string $exerciseName): ?string
+    {
+        $nameLower = strtolower(trim($exerciseName));
+        if ($nameLower === '') {
+            return null;
+        }
+
+        $patterns = [
+            'wall_sit' => ['wall sit', 'wall-sit'],
+            'glute_bridge' => ['glute bridge', 'hip thrust'],
+            'jumping_jack' => ['jumping jack'],
+            'mountain_climber' => ['mountain climber'],
+            'lunge' => ['lunge'],
+            'bicep_curl' => ['bicep curl', 'hammer curl', 'barbell curl', 'dumbbell curl', 'preacher curl', 'concentration curl'],
+            'shoulder_press' => ['shoulder press', 'overhead press', 'military press', 'arnold press'],
+            'lateral_raise' => ['lateral raise', 'side raise'],
+            'deadlift' => ['deadlift'],
+            'situp' => ['sit up', 'sit-up', 'situp', 'crunch'],
+            'pushup' => ['push up', 'push-up', 'pushup'],
+            'plank' => ['plank'],
+            'squat' => ['squat'],
+        ];
+
+        foreach ($patterns as $ruleKey => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (str_contains($nameLower, $keyword)) {
+                    return $ruleKey;
+                }
+            }
+        }
+
+        return null;
     }
 }

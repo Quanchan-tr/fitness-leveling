@@ -21,6 +21,7 @@ import {
   createInitialMetrics,
   createRepState,
   detectCameraView,
+  isLocalPoseExercise,
   processPlankFrame,
   processPushupFrame,
   processSquatFrame,
@@ -62,9 +63,13 @@ interface UsePoseDetectionOptions {
   onVideoEnded?: (finalState: RepEngineState) => void;
 }
 
-const WASM_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm';
+const WASM_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm';
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const DEFAULT_POSE_WS_URL = (process.env.NEXT_PUBLIC_POSE_WS_URL || 'wss://myfittrack.io.vn').replace(/\/$/, '');
+const WS_LANDMARK_SEND_INTERVAL_MS = 100;
+
+export type WsStreamStatus = 'idle' | 'connecting' | 'connected' | 'error';
 
 // ---------------------------------------------------------------------------
 // Skeleton Drawing
@@ -147,13 +152,124 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
   const repStateRef = useRef<RepEngineState>(createRepState());
   const emaRef = useRef<EmaAngles>(createEmaAngles());
   const lastFrameTimeRef = useRef<number>(0);
+  const lastVideoTimestampRef = useRef<number>(0);
   const sessionStartTimeRef = useRef<number>(0);
   const fpsRef = useRef<number>(0);
+  const wsRef = useRef<WebSocket | null>(null);
+  const lastWsSendRef = useRef<number>(0);
 
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [wsStatus, setWsStatus] = useState<WsStreamStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<PoseMetrics>(createInitialMetrics());
+
+  const closeWebSocket = useCallback(() => {
+    const ws = wsRef.current;
+    wsRef.current = null;
+    if (ws) {
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      try {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
+      } catch {
+        // Ignore close errors during teardown
+      }
+    }
+    setWsStatus('idle');
+  }, []);
+
+  const openWebSocket = useCallback(
+    (targetExercise: ExerciseType) => {
+      closeWebSocket();
+      setWsStatus('connecting');
+      const ws = new WebSocket(`${DEFAULT_POSE_WS_URL}/ws/pose-stream/${targetExercise}`);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (wsRef.current === ws) setWsStatus('connected');
+      };
+
+      ws.onerror = () => {
+        if (wsRef.current === ws) setWsStatus('error');
+      };
+
+      ws.onclose = () => {
+        if (wsRef.current === ws) {
+          setWsStatus((prev) => (prev === 'idle' ? 'idle' : 'error'));
+        }
+      };
+
+      ws.onmessage = (event) => {
+        if (wsRef.current !== ws) return;
+        try {
+          const data = JSON.parse(event.data);
+          const s = repStateRef.current;
+          s.repCount = typeof data.rep_count === 'number' ? data.rep_count : s.repCount;
+          s.goodRepCount = typeof data.good_rep_count === 'number' ? data.good_rep_count : s.goodRepCount;
+          if (typeof data.score === 'number') {
+            s.score = Math.round(data.score);
+          }
+          s.isInRep = data.state === 'ACTIVE' || data.state === 'DESCENDING' || data.state === 'ASCENDING' || data.state === 'BOTTOM' || data.state === 'HOLD';
+
+          const repEvent = data.rep_event;
+          if (repEvent && typeof repEvent.rep_number === 'number') {
+            const mappedIssues: PoseFeedbackIssue[] = Array.isArray(repEvent.issues)
+              ? repEvent.issues.map((iss: any) => ({
+                  issueCode: String(iss.issue_code ?? iss.issueCode ?? 'FORM_ISSUE'),
+                  severity: (iss.severity === 'high' || iss.severity === 'medium' || iss.severity === 'low' ? iss.severity : 'medium') as IssueSeverity,
+                  message: String(iss.message ?? ''),
+                  detail: iss.detail ?? undefined,
+                  evidence: iss.evidence ?? undefined,
+                }))
+              : [];
+            const status = (repEvent.status ?? 'GOOD_REP') as RepStatus;
+            const isRepValid = repEvent.is_rep_valid !== false;
+            const repScore = typeof repEvent.score === 'number' ? Math.round(repEvent.score) : s.score;
+            const tsSec = typeof repEvent.timestamp_sec === 'number' ? repEvent.timestamp_sec : undefined;
+
+            s.lastRepStatus = status;
+            s.currentRepScore = repScore;
+            if (isRepValid) s.validRepCount += 1;
+            s.issues = mappedIssues;
+
+            onRepCompleted?.(repEvent.rep_number, repScore, mappedIssues, status, isRepValid, tsSec);
+          } else if (data.status === 'BAD_FORM' && typeof data.feedback === 'string' && data.feedback) {
+            s.lastRepStatus = 'BAD_FORM';
+            s.issues = [
+              {
+                issueCode: 'POSE_FORM_WARNING',
+                severity: 'medium',
+                message: data.feedback,
+              },
+            ];
+          } else if (data.status === 'GOOD_REP') {
+            s.lastRepStatus = 'GOOD_REP';
+            s.issues = [];
+          }
+
+          setMetrics((prev) => ({
+            ...prev,
+            repCount: s.repCount,
+            validRepCount: s.validRepCount,
+            goodRepCount: s.goodRepCount,
+            lastRepStatus: s.lastRepStatus,
+            score: s.score,
+            isInRep: s.isInRep,
+            currentRepScore: s.currentRepScore,
+            issues: s.issues,
+          }));
+        } catch {
+          // Ignore malformed WS message
+        }
+      };
+    },
+    [closeWebSocket, onRepCompleted],
+  );
 
   const loadModel = useCallback(async () => {
     if (landmarkerRef.current) return;
@@ -218,7 +334,18 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
       if (dt > 0) fpsRef.current = Math.round(1000 / dt);
       lastFrameTimeRef.current = timestamp;
 
-      const result: PoseLandmarkerResult = landmarker.detectForVideo(video, timestamp);
+      // MediaPipe VIDEO mode requires strictly monotonically increasing timestamps across landmarker calls
+      const safeTimestamp = Math.max(Math.round(timestamp), lastVideoTimestampRef.current + 1);
+      lastVideoTimestampRef.current = safeTimestamp;
+
+      let result: PoseLandmarkerResult;
+      try {
+        result = landmarker.detectForVideo(video, safeTimestamp);
+      } catch (detectErr) {
+        console.warn('[usePoseDetection] detectForVideo skipped frame:', detectErr);
+        animFrameRef.current = requestAnimationFrame(processFrame);
+        return;
+      }
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         animFrameRef.current = requestAnimationFrame(processFrame);
@@ -281,18 +408,45 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
 
       let engineResult: { state: RepEngineState; ema: EmaAngles };
 
-      switch (exercise) {
-        case 'squat':
-          engineResult = processSquatFrame(lms, worldLms, cameraView, repStateRef.current, emaRef.current, nowMs, onRep);
-          break;
-        case 'pushup':
-          engineResult = processPushupFrame(lms, worldLms, repStateRef.current, emaRef.current, nowMs, onRep);
-          break;
-        case 'plank':
-          engineResult = processPlankFrame(lms, repStateRef.current, emaRef.current, nowMs, onRep);
-          break;
-        default:
-          engineResult = { state: repStateRef.current, ema: emaRef.current };
+      if (isLocalPoseExercise(exercise)) {
+        switch (exercise) {
+          case 'squat':
+            engineResult = processSquatFrame(lms, worldLms, cameraView, repStateRef.current, emaRef.current, nowMs, onRep);
+            break;
+          case 'pushup':
+            engineResult = processPushupFrame(lms, worldLms, repStateRef.current, emaRef.current, nowMs, onRep);
+            break;
+          case 'plank':
+            engineResult = processPlankFrame(lms, repStateRef.current, emaRef.current, nowMs, onRep);
+            break;
+          default:
+            engineResult = { state: repStateRef.current, ema: emaRef.current };
+        }
+      } else {
+        engineResult = { state: repStateRef.current, ema: emaRef.current };
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN && nowMs - lastWsSendRef.current >= WS_LANDMARK_SEND_INTERVAL_MS) {
+          lastWsSendRef.current = nowMs;
+          const lmPayload: Record<string, Record<string, number>> = {};
+          for (let i = 0; i < lms.length; i++) {
+            const p = lms[i];
+            if (!p) continue;
+            const entry: Record<string, number> = {
+              x: p.x,
+              y: p.y,
+              z: p.z,
+              visibility: p.visibility ?? 1,
+            };
+            const wp = worldLms?.[i];
+            if (wp) {
+              entry.world_x = wp.x;
+              entry.world_y = wp.y;
+              entry.world_z = wp.z;
+            }
+            lmPayload[String(i)] = entry;
+          }
+          ws.send(JSON.stringify({ landmarks: lmPayload, timestamp_sec: timestampSec }));
+        }
       }
 
       repStateRef.current = engineResult.state;
@@ -322,6 +476,7 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
 
   const stop = useCallback(() => {
     cancelAnimationFrame(animFrameRef.current);
+    closeWebSocket();
     setIsRunning(false);
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -337,7 +492,7 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
       }
     }
     return repStateRef.current;
-  }, []);
+  }, [closeWebSocket]);
 
   const start = useCallback(async (videoFile?: File) => {
     setError(null);
@@ -393,11 +548,18 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
     repStateRef.current = createRepState();
     emaRef.current = createEmaAngles();
     sessionStartTimeRef.current = performance.now();
+    lastWsSendRef.current = 0;
     setMetrics(createInitialMetrics());
+
+    if (!isLocalPoseExercise(exercise)) {
+      openWebSocket(exercise);
+    } else {
+      closeWebSocket();
+    }
 
     setIsRunning(true);
     animFrameRef.current = requestAnimationFrame(processFrame);
-  }, [loadModel, onVideoEnded, processFrame, stop]);
+  }, [closeWebSocket, exercise, loadModel, onVideoEnded, openWebSocket, processFrame, stop]);
 
   const reset = useCallback(() => {
     repStateRef.current = createRepState();
@@ -409,12 +571,13 @@ export function usePoseDetection({ exercise, onRepCompleted, onVideoEnded }: Use
   useEffect(() => {
     return () => {
       cancelAnimationFrame(animFrameRef.current);
+      closeWebSocket();
       streamRef.current?.getTracks().forEach((t) => t.stop());
       if (videoUrlRef.current) {
         URL.revokeObjectURL(videoUrlRef.current);
       }
     };
-  }, []);
+  }, [closeWebSocket]);
 
-  return { videoRef, canvasRef, isModelLoading, isRunning, error, metrics, start, stop, reset };
+  return { videoRef, canvasRef, isModelLoading, isRunning, wsStatus, error, metrics, start, stop, reset };
 }

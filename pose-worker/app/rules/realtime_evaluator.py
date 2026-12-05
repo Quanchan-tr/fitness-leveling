@@ -12,7 +12,9 @@ from app.cv.angle_math import calculate_angle_3d, calculate_signed_body_alignmen
 from app.rules import EXERCISE_RULES
 from app.rules.base_rule import RepBasedRule
 from app.rules.bodyweight_rules import WALL_SIT
-from app.schemas.response import RepStatus
+from app.schemas.response import PoseIssue, PoseIssueEvidence, RepStatus
+
+ALL_BODY_KEYPOINTS = ["11", "12", "13", "14", "15", "16", "23", "24", "25", "26", "27", "28"]
 
 
 def _pt3d(lm: Dict[str, Any], idx: str) -> np.ndarray:
@@ -39,43 +41,92 @@ class RealtimePoseEvaluator:
         self.last_rep_status: Optional[str] = None
         self.alpha = 0.4  # EMA smoothing factor
         # Generic rep rules (lunge, glute_bridge, ...) state
+        self._session_start = time.monotonic()
+        self._rep_scores: List[float] = []
         self._effort = 0.0
         self._peak = 0.0
         self._series: Dict[str, List[float]] = {}
         self._t0 = 0.0
         self._ctx: Dict[str, Any] = {}
 
+    def _session_score(self, default: float = 100.0) -> float:
+        if not self._rep_scores:
+            return default
+        return round(sum(self._rep_scores) / len(self._rep_scores), 1)
+
+    @staticmethod
+    def _serialize_issue(issue: PoseIssue) -> Dict[str, Any]:
+        return {
+            "issue_code": issue.issue_code,
+            "severity": issue.severity,
+            "message": issue.message,
+            "detail": issue.detail,
+            "evidence": issue.evidence.model_dump() if issue.evidence is not None else None,
+        }
+
+    def _build_rep_event(
+        self,
+        rep_number: int,
+        score: float,
+        status: str,
+        is_rep_valid: bool,
+        timestamp_sec: float,
+        issues: List[PoseIssue],
+    ) -> Dict[str, Any]:
+        return {
+            "rep_number": rep_number,
+            "score": round(float(score), 1),
+            "status": status,
+            "is_rep_valid": is_rep_valid,
+            "timestamp_sec": round(float(timestamp_sec), 2),
+            "issues": [self._serialize_issue(i) for i in issues],
+        }
+
     def _update_ema(self, raw_angle: float) -> float:
         self.smoothed_angle = self.alpha * raw_angle + (1.0 - self.alpha) * self.smoothed_angle
         return self.smoothed_angle
 
-    def evaluate_frame(self, lm: Dict[str, Any]) -> Dict[str, Any]:
+    def evaluate_frame(
+        self, lm: Dict[str, Any], timestamp_sec: Optional[float] = None
+    ) -> Dict[str, Any]:
         """Process one frame's landmarks and advance the state machine."""
+        now = float(timestamp_sec) if timestamp_sec is not None else time.monotonic()
+        event_ts = (
+            round(float(timestamp_sec), 2)
+            if timestamp_sec is not None
+            else round(time.monotonic() - self._session_start, 2)
+        )
+
         if not lm:
             return {
                 "pose_detected": False,
                 "rep_count": self.rep_count,
+                "good_rep_count": self.good_rep_count,
+                "score": self._session_score(),
                 "angle": 0.0,
                 "state": "NO_POSE",
                 "status": None,
                 "feedback": "Không thấy người trong camera",
                 "keypoints": {},
+                "rep_event": None,
             }
 
         if self.exercise_type == "pushup":
-            return self._evaluate_pushup(lm)
+            return self._evaluate_pushup(lm, event_ts)
         if self.exercise_type == "plank":
             return self._evaluate_plank(lm)
         if self.exercise_type == "wall_sit":
             return self._evaluate_wall_sit(lm)
         if self.exercise_type == "squat":
-            return self._evaluate_squat(lm)
+            return self._evaluate_squat(lm, event_ts)
         rule = EXERCISE_RULES[self.exercise_type]
         if isinstance(rule, RepBasedRule):
-            return self._evaluate_rep_rule(lm, rule)
+            return self._evaluate_rep_rule(lm, rule, now, event_ts)
         raise ValueError(f"Unsupported exercise_type: {self.exercise_type}")
 
-    def _evaluate_rep_rule(self, lm: Dict[str, Any], rule: RepBasedRule) -> Dict[str, Any]:
+    def _evaluate_rep_rule(
+        self, lm: Dict[str, Any], rule: RepBasedRule, now: float, event_ts: float
+    ) -> Dict[str, Any]:
         keypoint_ids = getattr(rule, "REQUIRED_LANDMARKS", getattr(rule, "KEYPOINTS", []))
         m = rule.measure(lm)
         if m is None:
@@ -83,17 +134,19 @@ class RealtimePoseEvaluator:
                 "pose_detected": True,
                 "rep_count": self.rep_count,
                 "good_rep_count": self.good_rep_count,
+                "score": self._session_score(),
                 "angle": 0.0,
                 "state": self.state,
                 "status": None,
                 "feedback": rule.VIS_MSG,
                 "keypoints": self._extract_keypoints(lm, list(keypoint_ids)),
+                "rep_event": None,
             }
 
-        now = time.monotonic()
         self._effort = rule.ALPHA * m["effort"] + (1.0 - rule.ALPHA) * self._effort
         m["effort"] = self._effort
         status_event = None
+        rep_event: Optional[Dict[str, Any]] = None
 
         if self.state != "ACTIVE":
             self.feedback = "Bắt đầu động tác"
@@ -108,24 +161,30 @@ class RealtimePoseEvaluator:
                 dur = now - self._t0
                 if dur >= rule.MIN_REP_SEC:
                     fps = len(self._series["effort"]) / max(dur, 1e-3)
-                    issues, _, st, _ = rule.grade_rep(self._peak, self._series, fps, self._ctx)
+                    issues, rep_score, st, is_valid = rule.grade_rep(self._peak, self._series, fps, self._ctx)
                     self.rep_count += 1
+                    self._rep_scores.append(rep_score)
                     if st == RepStatus.GOOD_REP:
                         self.good_rep_count += 1
                         status_event, self.feedback = "GOOD_REP", "Rep chuẩn! Tiếp tục"
                     else:
-                        status_event = "BAD_FORM"
+                        status_event = st.value
                         self.feedback = issues[0].message if issues else "Chưa đạt form"
+                    rep_event = self._build_rep_event(
+                        self.rep_count, rep_score, st.value, is_valid, event_ts, issues
+                    )
 
         return {
             "pose_detected": True,
             "rep_count": self.rep_count,
             "good_rep_count": self.good_rep_count,
+            "score": self._session_score(),
             "angle": round(m["angle"], 1),
             "state": self.state,
             "status": status_event,
             "feedback": self.feedback,
             "keypoints": self._extract_keypoints(lm, list(keypoint_ids)),
+            "rep_event": rep_event,
         }
 
     def _evaluate_wall_sit(self, lm: Dict[str, Any]) -> Dict[str, Any]:
@@ -134,24 +193,29 @@ class RealtimePoseEvaluator:
         keypoints = self._extract_keypoints(lm, list(keypoint_ids))
         if m is None:
             return {
-                "pose_detected": True, "rep_count": self.rep_count, "angle": 0.0, "state": "HOLD",
+                "pose_detected": True, "rep_count": self.rep_count, "good_rep_count": self.good_rep_count,
+                "score": 100.0, "angle": 0.0, "state": "HOLD",
                 "status": None, "feedback": "Cần thấy rõ hông, gối và cổ chân", "keypoints": keypoints,
+                "rep_event": None,
             }
         knee = self._update_ema(m["knee"])
         flags = WALL_SIT.flags(m)
+        hold_score = 65.0 if flags else 100.0
         self.feedback = WALL_SIT.FLAGS[flags[0]][1] if flags else "Tư thế wall sit chuẩn! Giữ vững"
         return {
             "pose_detected": True,
             "rep_count": self.rep_count,
             "good_rep_count": self.good_rep_count,
+            "score": hold_score,
             "angle": round(knee, 1),
             "state": "HOLD",
             "status": "BAD_FORM" if flags else "GOOD_REP",
             "feedback": self.feedback,
             "keypoints": keypoints,
+            "rep_event": None,
         }
 
-    def _evaluate_squat(self, lm: Dict[str, Any]) -> Dict[str, Any]:
+    def _evaluate_squat(self, lm: Dict[str, Any], event_ts: float) -> Dict[str, Any]:
         # Knee angle from left or right side
         has_left = "23" in lm and "25" in lm and "27" in lm
         has_right = "24" in lm and "26" in lm and "28" in lm
@@ -160,11 +224,14 @@ class RealtimePoseEvaluator:
             return {
                 "pose_detected": True,
                 "rep_count": self.rep_count,
+                "good_rep_count": self.good_rep_count,
+                "score": self._session_score(),
                 "angle": round(self.smoothed_angle, 1),
                 "state": self.state,
                 "status": None,
                 "feedback": "Cần thấy rõ chân để phân tích squat",
                 "keypoints": self._extract_keypoints(lm, ["11", "12", "23", "24"]),
+                "rep_event": None,
             }
 
         if has_left and not has_right:
@@ -178,6 +245,7 @@ class RealtimePoseEvaluator:
 
         ka = self._update_ema(raw_knee)
         status_event = None
+        rep_event: Optional[Dict[str, Any]] = None
 
         # Squat State Machine
         if self.state in ("READY", "TOP"):
@@ -208,13 +276,34 @@ class RealtimePoseEvaluator:
                 # Rep completed!
                 self.rep_count += 1
                 is_good = self.min_angle_in_rep <= 100.0
+                issues: List[PoseIssue] = []
                 if is_good:
+                    rep_score = 100.0
                     self.good_rep_count += 1
                     status_event = "GOOD_REP"
                     self.feedback = "Rep chuẩn! Tiếp tục"
                 else:
+                    rep_score = 70.0
                     status_event = "BAD_FORM"
                     self.feedback = "Chưa đủ độ sâu (Squat nông)"
+                    issues.append(
+                        PoseIssue(
+                            issue_code="INSUFFICIENT_DEPTH",
+                            severity="medium",
+                            message="Chưa đủ độ sâu (Squat nông)",
+                            detail="Gối chưa gập đủ sâu ở điểm thấp nhất. Hạ hông thấp hơn đến khi đùi song song sàn.",
+                            evidence=PoseIssueEvidence(
+                                measured=round(self.min_angle_in_rep, 1),
+                                threshold=100.0,
+                                unit="°",
+                                comparator=">",
+                            ),
+                        )
+                    )
+                self._rep_scores.append(rep_score)
+                rep_event = self._build_rep_event(
+                    self.rep_count, rep_score, status_event, is_good, event_ts, issues
+                )
 
                 self.state = "READY"
                 self.min_angle_in_rep = 180.0
@@ -223,14 +312,16 @@ class RealtimePoseEvaluator:
             "pose_detected": True,
             "rep_count": self.rep_count,
             "good_rep_count": self.good_rep_count,
+            "score": self._session_score(),
             "angle": round(ka, 1),
             "state": self.state,
             "status": status_event,
             "feedback": self.feedback,
             "keypoints": self._extract_keypoints(lm, ["11", "12", "23", "24", "25", "26", "27", "28"]),
+            "rep_event": rep_event,
         }
 
-    def _evaluate_pushup(self, lm: Dict[str, Any]) -> Dict[str, Any]:
+    def _evaluate_pushup(self, lm: Dict[str, Any], event_ts: float) -> Dict[str, Any]:
         has_left = "11" in lm and "13" in lm and "15" in lm
         has_right = "12" in lm and "14" in lm and "16" in lm
 
@@ -238,11 +329,14 @@ class RealtimePoseEvaluator:
             return {
                 "pose_detected": True,
                 "rep_count": self.rep_count,
+                "good_rep_count": self.good_rep_count,
+                "score": self._session_score(),
                 "angle": round(self.smoothed_angle, 1),
                 "state": self.state,
                 "status": None,
                 "feedback": "Cần thấy rõ cánh tay",
-                "keypoints": {},
+                "keypoints": self._extract_keypoints(lm, []),
+                "rep_event": None,
             }
 
         if has_left and not has_right:
@@ -256,6 +350,7 @@ class RealtimePoseEvaluator:
 
         ea = self._update_ema(raw_elbow)
         status_event = None
+        rep_event: Optional[Dict[str, Any]] = None
 
         if self.state in ("READY", "TOP"):
             self.feedback = "Hạ thấp ngực xuống"
@@ -279,13 +374,34 @@ class RealtimePoseEvaluator:
             if ea >= 148.0:
                 self.rep_count += 1
                 is_good = self.min_angle_in_rep <= 95.0
+                issues: List[PoseIssue] = []
                 if is_good:
+                    rep_score = 100.0
                     self.good_rep_count += 1
                     status_event = "GOOD_REP"
                     self.feedback = "Chống đẩy chuẩn!"
                 else:
+                    rep_score = 70.0
                     status_event = "BAD_FORM"
                     self.feedback = "Chưa hạ đủ sâu"
+                    issues.append(
+                        PoseIssue(
+                            issue_code="HALF_REP",
+                            severity="high",
+                            message="Chưa hạ ngực đủ sâu",
+                            detail="Góc khuỷu tay chưa gập đến 95°. Hạ ngực xuống gần sàn hơn trước khi đẩy lên.",
+                            evidence=PoseIssueEvidence(
+                                measured=round(self.min_angle_in_rep, 1),
+                                threshold=95.0,
+                                unit="°",
+                                comparator=">",
+                            ),
+                        )
+                    )
+                self._rep_scores.append(rep_score)
+                rep_event = self._build_rep_event(
+                    self.rep_count, rep_score, status_event, is_good, event_ts, issues
+                )
                 self.state = "READY"
                 self.min_angle_in_rep = 180.0
 
@@ -293,11 +409,13 @@ class RealtimePoseEvaluator:
             "pose_detected": True,
             "rep_count": self.rep_count,
             "good_rep_count": self.good_rep_count,
+            "score": self._session_score(),
             "angle": round(ea, 1),
             "state": self.state,
             "status": status_event,
             "feedback": self.feedback,
             "keypoints": self._extract_keypoints(lm, ["11", "12", "13", "14", "15", "16", "23", "24"]),
+            "rep_event": rep_event,
         }
 
     def _evaluate_plank(self, lm: Dict[str, Any]) -> Dict[str, Any]:
@@ -309,11 +427,14 @@ class RealtimePoseEvaluator:
             return {
                 "pose_detected": True,
                 "rep_count": self.rep_count,
+                "good_rep_count": self.good_rep_count,
+                "score": 100.0,
                 "angle": 180.0,
                 "state": "HOLD",
                 "status": None,
                 "feedback": "Cần thấy rõ toàn thân",
-                "keypoints": {},
+                "keypoints": self._extract_keypoints(lm, []),
+                "rep_event": None,
             }
 
         idx_s = "11" if has_left else "12"
@@ -336,17 +457,21 @@ class RealtimePoseEvaluator:
             "pose_detected": True,
             "rep_count": self.rep_count,
             "good_rep_count": self.good_rep_count,
+            "score": 100.0 if is_aligned else 65.0,
             "angle": round(align, 1),
             "state": "HOLD",
             "status": "GOOD_REP" if is_aligned else "BAD_FORM",
             "feedback": self.feedback,
             "keypoints": self._extract_keypoints(lm, ["11", "12", "23", "24", "25", "26", "27", "28"]),
+            "rep_event": None,
         }
 
     def _extract_keypoints(self, lm: Dict[str, Any], indices: List[str]) -> Dict[str, Any]:
         """Extract simplified 2D screen normalized points for skeleton visualization."""
         out = {}
-        for idx in indices:
+        seen = set(indices)
+        merged = list(indices) + [idx for idx in ALL_BODY_KEYPOINTS if idx not in seen]
+        for idx in merged:
             if idx in lm:
                 out[idx] = {"x": lm[idx]["x"], "y": lm[idx]["y"]}
         return out

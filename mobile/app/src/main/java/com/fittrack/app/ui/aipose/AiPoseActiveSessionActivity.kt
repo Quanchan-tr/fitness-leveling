@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -32,6 +34,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString.Companion.toByteString
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ExecutorService
@@ -47,12 +50,16 @@ class AiPoseActiveSessionActivity : BaseActivity() {
 
     private var repCount = 0
     private var goodRepCount = 0
+    private var validRepCount = 0
     private var currentScore = 0
     private var exerciseId: String? = null
     private var exerciseType: String = "squat"
 
     private var webSocket: WebSocket? = null
+    @Volatile
+    private var wsConnected = false
     private var lastFrameSentMs = 0L
+    private val repFeedbackList = mutableListOf<Map<String, Any>>()
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -97,9 +104,9 @@ class AiPoseActiveSessionActivity : BaseActivity() {
 
         setupListeners()
         initTextToSpeech()
+        initLivePoseSessionUi()
         connectPoseWebSocket()
         checkAndStartCamera()
-        initLivePoseSessionUi()
     }
 
     private fun initTextToSpeech() {
@@ -116,16 +123,29 @@ class AiPoseActiveSessionActivity : BaseActivity() {
     }
 
     private fun connectPoseWebSocket() {
+        wsConnected = false
+        webSocket?.cancel()
+        webSocket = null
+
         val wsBase = BuildConfig.POSE_WS_URL.trimEnd('/')
         val request = Request.Builder()
             .url("$wsBase/ws/pose-stream/$exerciseType")
             .build()
 
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                binding.tvFormStatus.text = "ĐANG KẾT NỐI AI..."
+                binding.btnRetryWs.visibility = View.GONE
+            }
+        }
+
         webSocket = wsClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                wsConnected = true
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
-                        binding.tvFormStatus.text = "ĐANG KẾT NỐI AI"
+                        binding.tvFormStatus.text = "ĐANG THEO DÕI"
+                        binding.btnRetryWs.visibility = View.GONE
                     }
                 }
             }
@@ -140,17 +160,35 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                     val state = json.optString("state", "READY")
                     val status = json.optString("status", "")
                     val feedback = json.optString("feedback", "")
+                    val serverScore = if (json.has("score")) json.optDouble("score", 0.0).toInt() else -1
 
                     repCount = reps
                     goodRepCount = goodReps
-                    currentScore = if (repCount > 0) {
-                        ((goodRepCount * 100.0) / repCount).toInt().coerceIn(0, 100)
-                    } else {
-                        0
+                    currentScore = when {
+                        serverScore >= 0 -> serverScore.coerceIn(0, 100)
+                        repCount > 0 -> ((goodRepCount * 100.0) / repCount).toInt().coerceIn(0, 100)
+                        else -> 0
+                    }
+
+                    val points = parseKeypoints(json.optJSONObject("keypoints"))
+                    val repEvent = json.optJSONObject("rep_event")
+                    if (repEvent != null) {
+                        val mappedEvent = parseRepEvent(repEvent)
+                        if (mappedEvent != null) {
+                            repFeedbackList.add(mappedEvent)
+                            if (repEvent.optBoolean("is_rep_valid", true)) {
+                                validRepCount += 1
+                            }
+                        }
                     }
 
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (detected && points.isNotEmpty()) {
+                            binding.poseOverlayView.updateKeypoints(points, status != "BAD_FORM")
+                        } else {
+                            binding.poseOverlayView.clear()
+                        }
                         binding.tvRepCount.text = repCount.toString()
                         binding.tvAngleIndicator.text = "${angle.toInt()}°"
                         binding.tvHipIndicator.text = state
@@ -169,19 +207,93 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                             }
                         }
                     }
-                } catch (_: Exception) {
-                    // Ignore malformed frame payload
+                } catch (e: Exception) {
+                    Log.w("AiPoseActive", "Malformed WS payload", e)
+                }
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                wsConnected = false
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        binding.poseOverlayView.clear()
+                        binding.tvFormStatus.text = "ĐÃ NGẮT KẾT NỐI AI"
+                        binding.btnRetryWs.visibility = View.VISIBLE
+                    }
                 }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                wsConnected = false
+                Log.w("AiPoseActive", "WS failure: ${t.message}", t)
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
-                        binding.tvFormStatus.text = "NGOẠI TUYẾN"
+                        binding.poseOverlayView.clear()
+                        binding.tvFormStatus.text = "MẤT KẾT NỐI AI"
+                        binding.tvAngleGuidance.text = "Không kết nối được Pose Server. Kiểm tra mạng và thử lại."
+                        binding.btnRetryWs.visibility = View.VISIBLE
                     }
                 }
             }
         })
+    }
+
+    private fun parseKeypoints(kpObj: JSONObject?): Map<String, Pair<Float, Float>> {
+        if (kpObj == null) return emptyMap()
+        val result = mutableMapOf<String, Pair<Float, Float>>()
+        val keys = kpObj.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val pt = kpObj.optJSONObject(key) ?: continue
+            val x = pt.optDouble("x", Double.NaN).toFloat()
+            val y = pt.optDouble("y", Double.NaN).toFloat()
+            if (!x.isNaN() && !y.isNaN()) {
+                result[key] = x to y
+            }
+        }
+        return result
+    }
+
+    private fun parseRepEvent(ev: JSONObject): Map<String, Any>? {
+        val repNum = ev.optInt("rep_number", -1)
+        if (repNum <= 0) return null
+
+        val issuesList = mutableListOf<Map<String, Any?>>()
+        val issuesArr: JSONArray? = ev.optJSONArray("issues")
+        if (issuesArr != null) {
+            for (i in 0 until issuesArr.length()) {
+                val item = issuesArr.optJSONObject(i) ?: continue
+                val evObj = item.optJSONObject("evidence")
+                val evMap = if (evObj != null) {
+                    mapOf<String, Any?>(
+                        "measured" to evObj.optDouble("measured", 0.0),
+                        "threshold" to evObj.optDouble("threshold", 0.0),
+                        "unit" to evObj.optString("unit", ""),
+                        "comparator" to evObj.optString("comparator", ">")
+                    )
+                } else {
+                    null
+                }
+                issuesList.add(
+                    mapOf(
+                        "issue_code" to item.optString("issue_code", "FORM_ISSUE"),
+                        "severity" to item.optString("severity", "medium"),
+                        "message" to item.optString("message", ""),
+                        "detail" to item.optString("detail", item.optString("message", "")),
+                        "evidence" to evMap
+                    )
+                )
+            }
+        }
+
+        return mapOf(
+            "rep_number" to repNum,
+            "score" to ev.optDouble("score", 0.0),
+            "status" to ev.optString("status", "GOOD_REP"),
+            "is_rep_valid" to ev.optBoolean("is_rep_valid", true),
+            "timestamp_sec" to ev.optDouble("timestamp_sec", 0.0),
+            "issues" to issuesList
+        )
     }
 
     private fun checkAndStartCamera() {
@@ -202,6 +314,7 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                 }
 
                 val imageAnalysis = ImageAnalysis.Builder()
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                     .also { analysis ->
@@ -226,10 +339,10 @@ class AiPoseActiveSessionActivity : BaseActivity() {
         try {
             val now = System.currentTimeMillis()
             val ws = webSocket
-            if (ws == null || now - lastFrameSentMs < 200L) {
+            if (!wsConnected || ws == null || now - lastFrameSentMs < 120L) {
                 return
             }
-            val jpegBytes = yuvImageToJpeg(imageProxy) ?: return
+            val jpegBytes = imageToJpeg(imageProxy) ?: return
             lastFrameSentMs = now
             ws.send(jpegBytes.toByteString())
         } finally {
@@ -237,38 +350,46 @@ class AiPoseActiveSessionActivity : BaseActivity() {
         }
     }
 
-    private fun yuvImageToJpeg(image: ImageProxy): ByteArray? {
+    private fun imageToJpeg(image: ImageProxy): ByteArray? {
         var rawBitmap: Bitmap? = null
-        var rotatedBitmap: Bitmap? = null
+        var transformedBitmap: Bitmap? = null
         var scaledBitmap: Bitmap? = null
         return try {
             rawBitmap = image.toBitmap()
             val rotation = image.imageInfo.rotationDegrees
-            rotatedBitmap = if (rotation != 0) {
-                val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+            val isFront = lensFacing == CameraSelector.LENS_FACING_FRONT
+            transformedBitmap = if (rotation != 0 || isFront) {
+                val matrix = Matrix().apply {
+                    if (rotation != 0) postRotate(rotation.toFloat())
+                    // Match PreviewView front-camera horizontal mirror so overlay keypoints align 1:1.
+                    if (isFront) postScale(-1f, 1f)
+                }
                 Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
             } else {
                 rawBitmap
             }
-            val targetBitmap = if (rotatedBitmap.width > 480) {
-                val scale = 480f / rotatedBitmap.width
-                val h = (rotatedBitmap.height * scale).toInt().coerceAtLeast(1)
-                scaledBitmap = Bitmap.createScaledBitmap(rotatedBitmap, 480, h, true)
+            val maxDim = maxOf(transformedBitmap.width, transformedBitmap.height)
+            val targetBitmap = if (maxDim > 640) {
+                val scale = 640f / maxDim
+                val w = (transformedBitmap.width * scale).toInt().coerceAtLeast(1)
+                val h = (transformedBitmap.height * scale).toInt().coerceAtLeast(1)
+                scaledBitmap = Bitmap.createScaledBitmap(transformedBitmap, w, h, true)
                 scaledBitmap
             } else {
-                rotatedBitmap
+                transformedBitmap
             }
             val out = ByteArrayOutputStream()
-            targetBitmap.compress(Bitmap.CompressFormat.JPEG, 55, out)
+            targetBitmap.compress(Bitmap.CompressFormat.JPEG, 70, out)
             out.toByteArray()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("AiPoseActive", "Frame to JPEG conversion failed", e)
             null
         } finally {
-            if (scaledBitmap != null && scaledBitmap !== rotatedBitmap && !scaledBitmap.isRecycled) {
+            if (scaledBitmap != null && scaledBitmap !== transformedBitmap && !scaledBitmap.isRecycled) {
                 scaledBitmap.recycle()
             }
-            if (rotatedBitmap != null && rotatedBitmap !== rawBitmap && !rotatedBitmap.isRecycled) {
-                rotatedBitmap.recycle()
+            if (transformedBitmap != null && transformedBitmap !== rawBitmap && !transformedBitmap.isRecycled) {
+                transformedBitmap.recycle()
             }
             if (rawBitmap != null && !rawBitmap.isRecycled) {
                 rawBitmap.recycle()
@@ -279,6 +400,10 @@ class AiPoseActiveSessionActivity : BaseActivity() {
     private fun setupListeners() {
         binding.btnClose.setOnClickListener {
             finish()
+        }
+
+        binding.btnRetryWs.setOnClickListener {
+            connectPoseWebSocket()
         }
 
         binding.btnFinishAiPose.setOnClickListener {
@@ -306,11 +431,13 @@ class AiPoseActiveSessionActivity : BaseActivity() {
     }
 
     private fun initLivePoseSessionUi() {
+        val option = PoseExerciseCatalog.findOption(exerciseType)
+        binding.tvLiveTag.text = "LIVE • ${exerciseType.uppercase()}"
         binding.tvRepCount.text = "0"
         binding.tvAngleIndicator.text = "Camera trực tiếp"
         binding.tvHipIndicator.text = "Sẵn sàng ghi nhận"
-        binding.tvFormStatus.text = "ĐANG THEO DÕI"
-        binding.tvAngleGuidance.text = "Giữ toàn thân trong khung hình. Bấm Hoàn tất để lưu kết quả."
+        binding.tvFormStatus.text = "ĐANG KẾT NỐI AI..."
+        binding.tvAngleGuidance.text = option.hint
 
         val session = SessionManager.getInstance(this)
         if (exerciseId.isNullOrBlank() && session.isLoggedIn) {
@@ -324,18 +451,8 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                     }
                     if (res.isSuccessful) {
                         val list = res.body()?.data.orEmpty()
-                        val matched = list.firstOrNull { ex ->
-                            val key = ex.poseRulesKey?.lowercase()?.removeSuffix("_v1")
-                            key == exerciseType
-                        } ?: list.firstOrNull { ex ->
-                            val n = ex.name.lowercase()
-                            when (exerciseType) {
-                                "pushup" -> n.contains("push-up") || n.contains("push up") || n.contains("pushup")
-                                "plank" -> n.contains("plank")
-                                else -> n.contains(exerciseType)
-                            }
-                        }
-                        exerciseId = matched?.id
+                        val mapped = PoseExerciseCatalog.mapExerciseIds(list)
+                        exerciseId = mapped[exerciseType]
                     }
                 } catch (_: Exception) { }
             }
@@ -363,7 +480,11 @@ class AiPoseActiveSessionActivity : BaseActivity() {
                             feedbackJson = mapOf(
                                 "source" to "android_camera_ws",
                                 "exercise_type" to exerciseType,
-                                "good_rep_count" to goodRepCount
+                                "rep_count" to repCount,
+                                "valid_rep_count" to validRepCount,
+                                "good_rep_count" to goodRepCount,
+                                "score" to currentScore,
+                                "rep_feedback" to repFeedbackList.toList()
                             )
                         )
                     )

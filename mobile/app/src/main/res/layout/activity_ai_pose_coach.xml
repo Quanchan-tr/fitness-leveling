@@ -133,44 +133,17 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chọn bài tập kiểm tra form (AI Pose)"
+                    android:text="Chọn bài tập kiểm tra form (AI Pose — 13 bài tập)"
                     android:textColor="@color/text_dark"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/chip_pose_squat"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_subtab_pill_active"
-                    android:padding="12dp"
-                    android:text="🏋️ Squat — Kiểm tra độ sâu &amp; lưng"
-                    android:textColor="@color/on_primary"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/chip_pose_pushup"
+                <LinearLayout
+                    android:id="@+id/ll_pose_exercise_chips"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:padding="12dp"
-                    android:text="💪 Push-up (Hít đất) — Kiểm tra khuỷu tay &amp; hông"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/chip_pose_plank"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_tag_chip"
-                    android:padding="12dp"
-                    android:text="🧘 Plank — Kiểm tra đường thẳng vai-hông-gót"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <!-- Start Session Button -->

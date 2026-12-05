@@ -2,7 +2,9 @@ package com.fittrack.app.ui.aipose
 
 import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -61,22 +63,7 @@ class AiPoseCoachActivity : BaseActivity() {
                 }
                 if (res.isSuccessful) {
                     val items = res.body()?.data.orEmpty()
-                    items.forEach { ex ->
-                        val key = ex.poseRulesKey?.lowercase()?.removeSuffix("_v1")
-                        if (key in listOf("squat", "pushup", "plank") && !poseExerciseIds.containsKey(key)) {
-                            poseExerciseIds[key!!] = ex.id
-                        }
-                    }
-                    items.forEach { ex ->
-                        val n = ex.name.lowercase()
-                        if (!poseExerciseIds.containsKey("squat") && n.contains("squat")) {
-                            poseExerciseIds["squat"] = ex.id
-                        } else if (!poseExerciseIds.containsKey("pushup") && (n.contains("push-up") || n.contains("push up") || n.contains("pushup"))) {
-                            poseExerciseIds["pushup"] = ex.id
-                        } else if (!poseExerciseIds.containsKey("plank") && n.contains("plank")) {
-                            poseExerciseIds["plank"] = ex.id
-                        }
-                    }
+                    poseExerciseIds.putAll(PoseExerciseCatalog.mapExerciseIds(items))
                 }
             } catch (_: Exception) {
             }
@@ -140,21 +127,37 @@ class AiPoseCoachActivity : BaseActivity() {
             finish()
         }
 
-        val chips = listOf(
-            binding.chipPoseSquat to "squat",
-            binding.chipPosePushup to "pushup",
-            binding.chipPosePlank to "plank"
-        )
+        val dp = resources.displayMetrics.density
+        val padPx = (12 * dp).toInt()
+        val topMarginPx = (8 * dp).toInt()
+
+        val chips = PoseExerciseCatalog.ALL.mapIndexed { idx, option ->
+            val tv = TextView(this).apply {
+                text = option.label
+                textSize = 13f
+                setPadding(padPx, padPx, padPx, padPx)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (idx > 0) topMargin = topMarginPx
+                }
+            }
+            binding.llPoseExerciseChips.addView(tv)
+            tv to option.key
+        }
 
         fun updateChipSelection(selectedKey: String) {
             selectedExerciseType = selectedKey
             chips.forEach { (view, key) ->
                 if (key == selectedKey) {
                     view.background = ContextCompat.getDrawable(this, R.drawable.bg_subtab_pill_active)
-                    view.setTextColor(ContextCompat.getColor(this, R.color.white))
+                    view.setTextColor(ContextCompat.getColor(this, R.color.on_primary))
+                    view.setTypeface(null, Typeface.BOLD)
                 } else {
                     view.background = ContextCompat.getDrawable(this, R.drawable.bg_tag_chip)
                     view.setTextColor(ContextCompat.getColor(this, R.color.text_dark))
+                    view.setTypeface(null, Typeface.NORMAL)
                 }
             }
         }

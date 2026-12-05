@@ -172,20 +172,26 @@ class MediaPipeExtractor:
         return frames_landmarks, meta
 
     def extract_frame(
-        self, bgr_frame: np.ndarray, pose: Any = None
+        self,
+        bgr_frame: np.ndarray,
+        pose: Any = None,
+        min_visibility: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Run pose detection on a single BGR frame and return landmarks dict."""
         if pose is not None:
-            return self._process_frame(bgr_frame, pose)
+            return self._process_frame(bgr_frame, pose, min_visibility=min_visibility)
         with self.pose_session() as single_pose:
-            return self._process_frame(bgr_frame, single_pose)
+            return self._process_frame(bgr_frame, single_pose, min_visibility=min_visibility)
 
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
 
     def _process_frame(
-        self, bgr_frame: np.ndarray, pose: Any
+        self,
+        bgr_frame: np.ndarray,
+        pose: Any,
+        min_visibility: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
         Run MediaPipe Pose on a single BGR frame.
@@ -199,11 +205,14 @@ class MediaPipeExtractor:
         if not results.pose_landmarks:
             return {}
 
+        visibility_cutoff = (
+            self.VISIBILITY_THRESHOLD if min_visibility is None else min_visibility
+        )
         lm_dict: Dict[str, Any] = {}
         for idx, lm in enumerate(results.pose_landmarks.landmark):
             if idx not in self.LANDMARK_INDICES:
                 continue
-            if lm.visibility < self.VISIBILITY_THRESHOLD:
+            if lm.visibility < visibility_cutoff:
                 continue
             item: Dict[str, Any] = {
                 "x": round(lm.x, 6),

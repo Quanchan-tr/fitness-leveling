@@ -1,5 +1,6 @@
 import asyncio
 import base64
+from contextlib import ExitStack
 import hmac
 import json
 import logging
@@ -63,7 +64,7 @@ def _process_ws_frame(
     bgr_frame = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
     if bgr_frame is None:
         return None
-    lm_dict = extractor.extract_frame(bgr_frame, pose=pose)
+    lm_dict = extractor.extract_frame(bgr_frame, pose=pose, min_visibility=0.35)
     return evaluator.evaluate_frame(lm_dict)
 
 
@@ -224,9 +225,9 @@ from app.rules.realtime_evaluator import RealtimePoseEvaluator
 @app.websocket("/ws/pose-stream/{exercise_type}")
 async def pose_stream_endpoint(websocket: WebSocket, exercise_type: str):
     """
-    Real-time bidirectional WebSocket stream for mobile camera frames.
-    Accepts raw binary JPEG/PNG or JSON with base64 frame,
-    returns real-time rep count, current angle, state, and visual skeleton keypoints.
+    Real-time bidirectional WebSocket stream for mobile/web camera clients.
+    Accepts raw binary JPEG/PNG frames, JSON with base64 frame, or pre-extracted
+    JSON landmarks (`{"landmarks": {...}, "timestamp_sec": ...}`).
     """
     try:
         evaluator = RealtimePoseEvaluator(exercise_type=exercise_type)
@@ -235,37 +236,49 @@ async def pose_stream_endpoint(websocket: WebSocket, exercise_type: str):
         return
 
     await websocket.accept()
-    extractor = get_extractor(model_complexity=0, frame_skip=1)
+    extractor = get_extractor(model_complexity=1, frame_skip=1)
     logger.info(f"WebSocket client connected for live stream: {exercise_type}")
 
+    pose_stack = ExitStack()
+    pose = None
     try:
-        with extractor.pose_session() as pose:
-            while True:
-                message = await websocket.receive()
-                frame_bytes = None
+        while True:
+            message = await websocket.receive()
+            frame_bytes = None
 
-                if "bytes" in message and message["bytes"]:
-                    frame_bytes = message["bytes"]
-                elif "text" in message and message["text"]:
-                    try:
-                        payload = json.loads(message["text"])
-                        b64_str = payload.get("frame", "")
-                        if b64_str:
-                            frame_bytes = base64.b64decode(b64_str)
-                    except Exception:
-                        pass
+            if "bytes" in message and message["bytes"]:
+                frame_bytes = message["bytes"]
+            elif "text" in message and message["text"]:
+                try:
+                    payload = json.loads(message["text"])
+                    if isinstance(payload, dict) and "landmarks" in payload:
+                        lm_payload = payload.get("landmarks") or {}
+                        ts_sec = payload.get("timestamp_sec")
+                        result = evaluator.evaluate_frame(lm_payload, timestamp_sec=ts_sec)
+                        await websocket.send_json(result)
+                        continue
+                    b64_str = payload.get("frame", "") if isinstance(payload, dict) else ""
+                    if b64_str:
+                        frame_bytes = base64.b64decode(b64_str)
+                except Exception:
+                    pass
 
-                if not frame_bytes:
-                    continue
+            if not frame_bytes:
+                continue
 
-                result = await asyncio.to_thread(
-                    _process_ws_frame, frame_bytes, extractor, pose, evaluator
-                )
-                if result is not None:
-                    await websocket.send_json(result)
+            if pose is None:
+                pose = pose_stack.enter_context(extractor.pose_session())
+
+            result = await asyncio.to_thread(
+                _process_ws_frame, frame_bytes, extractor, pose, evaluator
+            )
+            if result is not None:
+                await websocket.send_json(result)
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected | reps={evaluator.rep_count}")
     except Exception as exc:
         logger.warning(f"WebSocket session closed unexpectedly: {exc}")
+    finally:
+        pose_stack.close()
 

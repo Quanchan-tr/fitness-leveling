@@ -17,6 +17,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Realtime Pose Skeleton Overlay -->
+    <com.fittrack.app.ui.aipose.PoseOverlayView
+        android:id="@+id/pose_overlay_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="@id/preview_view_camera"
+        app:layout_constraintEnd_toEndOf="@id/preview_view_camera"
+        app:layout_constraintStart_toStartOf="@id/preview_view_camera"
+        app:layout_constraintTop_toTopOf="@id/preview_view_camera" />
+
     <!-- Top Overlay Controls -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_top_overlay"
@@ -188,6 +198,16 @@
             android:text="@string/live_angle_guidance"
             android:textColor="@color/pose_hud_muted"
             android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_retry_ws"
+            style="@style/Widget.FitTrack.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Kết nối lại AI"
+            android:textSize="12sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Bottom Controls -->

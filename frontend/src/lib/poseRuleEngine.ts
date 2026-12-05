@@ -1,6 +1,114 @@
 import poseRulesJson from '../data/pose_rules.json' with { type: 'json' };
 
-export type ExerciseType = 'squat' | 'pushup' | 'plank';
+export type ExerciseType =
+  | 'squat'
+  | 'pushup'
+  | 'plank'
+  | 'lunge'
+  | 'glute_bridge'
+  | 'jumping_jack'
+  | 'mountain_climber'
+  | 'wall_sit'
+  | 'bicep_curl'
+  | 'shoulder_press'
+  | 'deadlift'
+  | 'situp'
+  | 'lateral_raise';
+
+export interface PoseExerciseMeta {
+  id: ExerciseType;
+  label: string;
+  engine: 'local' | 'ws';
+  isHold?: boolean;
+  cameraHint: string;
+}
+
+export const POSE_EXERCISES: PoseExerciseMeta[] = [
+  {
+    id: 'squat',
+    label: 'Squat cơ bản',
+    engine: 'local',
+    cameraHint: 'Đứng thẳng trước camera • Toàn thân trong khung hình',
+  },
+  {
+    id: 'pushup',
+    label: 'Hít đất (Push-up)',
+    engine: 'local',
+    cameraHint: 'Nghiêng người • Camera nhìn từ bên cạnh để tốt nhất',
+  },
+  {
+    id: 'plank',
+    label: 'Plank tĩnh',
+    engine: 'local',
+    isHold: true,
+    cameraHint: 'Nằm nghiêng • Camera nhìn từ bên hông',
+  },
+  {
+    id: 'lunge',
+    label: 'Chùng chân (Lunge)',
+    engine: 'ws',
+    cameraHint: 'Quay nghiêng 45°–90° • Thấy rõ thân trên và hai chân',
+  },
+  {
+    id: 'glute_bridge',
+    label: 'Nâng hông (Glute Bridge)',
+    engine: 'ws',
+    cameraHint: 'Nằm ngửa ngang camera • Thấy rõ vai, hông và gối',
+  },
+  {
+    id: 'jumping_jack',
+    label: 'Bật nhảy (Jumping Jack)',
+    engine: 'ws',
+    cameraHint: 'Đứng đối diện camera • Lùi xa thấy cả tay giơ cao và chân',
+  },
+  {
+    id: 'mountain_climber',
+    label: 'Leo núi (Mountain Climber)',
+    engine: 'ws',
+    cameraHint: 'Quay ngang camera ở tư thế plank cao • Thấy toàn thân',
+  },
+  {
+    id: 'wall_sit',
+    label: 'Ngồi tường (Wall Sit)',
+    engine: 'ws',
+    isHold: true,
+    cameraHint: 'Quay ngang khi dựa lưng vào tường • Thấy rõ hông, gối và cổ chân',
+  },
+  {
+    id: 'bicep_curl',
+    label: 'Cuốn tạ tay (Bicep Curl)',
+    engine: 'ws',
+    cameraHint: 'Đứng hơi nghiêng hoặc chính diện • Thấy rõ vai, khuỷu và cổ tay',
+  },
+  {
+    id: 'shoulder_press',
+    label: 'Đẩy vai (Shoulder Press)',
+    engine: 'ws',
+    cameraHint: 'Đứng đối diện camera • Chừa khoảng trống phía trên đầu',
+  },
+  {
+    id: 'deadlift',
+    label: 'Deadlift',
+    engine: 'ws',
+    cameraHint: 'Đứng ngang 90° • Thấy rõ lưng, hông và gối',
+  },
+  {
+    id: 'situp',
+    label: 'Gập bụng (Sit-up)',
+    engine: 'ws',
+    cameraHint: 'Nằm nghiêng so với camera • Thấy đầu, vai, hông và gối',
+  },
+  {
+    id: 'lateral_raise',
+    label: 'Dang vai (Lateral Raise)',
+    engine: 'ws',
+    cameraHint: 'Đứng đối diện camera • Thấy đủ sải tay sang hai bên',
+  },
+];
+
+export function isLocalPoseExercise(exercise: ExerciseType): boolean {
+  return exercise === 'squat' || exercise === 'pushup' || exercise === 'plank';
+}
 export type IssueSeverity = 'low' | 'medium' | 'high';
 export type RepStatus = 'GOOD_REP' | 'BAD_FORM' | 'NO_REP';
 export type CameraView = 'FRONT_VIEW' | 'SIDE_VIEW' | 'DIAGONAL_VIEW' | 'UNKNOWN';
