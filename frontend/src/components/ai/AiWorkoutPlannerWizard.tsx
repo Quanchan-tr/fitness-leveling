@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Bot,
@@ -36,6 +36,16 @@ import {
 import { WeekDayVi } from '@/types/fittrack.types';
 import { Skeleton } from '@/components/ui/Skeleton';
 
+const DISMISSED_AI_JOB_STORAGE_KEY = 'fittrack_dismissed_ai_job_id';
+
+interface AiPlanJobResponse {
+  job_id: string;
+  status: 'processing' | 'success' | 'fallback_used' | 'failed';
+  plan: WeeklyWorkoutPlan | null;
+  fallback_reason?: string | null;
+  created_at?: string | null;
+}
+
 export const AiWorkoutPlannerWizard: React.FC = () => {
   const { profile, schedule, applyWeeklySchedule } = useFitness();
 
@@ -59,6 +69,93 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [activeSessionTab, setActiveSessionTab] = useState<number>(0);
+
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  const handleJobSnapshot = useCallback(
+    (job: AiPlanJobResponse | null, fromPolling: boolean): boolean => {
+      if (!job) {
+        stopPolling();
+        return false;
+      }
+
+      activeJobIdRef.current = job.job_id;
+
+      if (job.status === 'processing') {
+        setIsGenerating(true);
+        setErrorMessage(null);
+        return true; // keep polling
+      }
+
+      stopPolling();
+      setIsGenerating(false);
+
+      if ((job.status === 'success' || job.status === 'fallback_used') && job.plan?.sessions && Array.isArray(job.plan.sessions) && job.plan.sessions.length >= 7) {
+        const dismissedId = typeof window !== 'undefined' ? window.sessionStorage.getItem(DISMISSED_AI_JOB_STORAGE_KEY) : null;
+        if (!fromPolling && dismissedId === job.job_id) {
+          return false;
+        }
+        setGeneratedPlan(job.plan);
+        setActiveSessionTab(0);
+        return false;
+      }
+
+      if (job.status === 'failed' && fromPolling) {
+        setGeneratedPlan(null);
+        setErrorMessage(
+          job.fallback_reason || 'Không thể hoàn tất tạo lịch tập AI. Vui lòng thử lại.'
+        );
+      }
+
+      return false;
+    },
+    [stopPolling]
+  );
+
+  const startPolling = useCallback(() => {
+    stopPolling();
+    pollTimerRef.current = setInterval(async () => {
+      try {
+        const res = await apiRequest<{ data: AiPlanJobResponse | null }>('/ai/exercise-plan/latest', {
+          timeoutMs: 10000,
+        });
+        handleJobSnapshot(res?.data ?? null, true);
+      } catch {
+        // Keep polling across transient network hiccups
+      }
+    }, 2500);
+  }, [handleJobSnapshot, stopPolling]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await apiRequest<{ data: AiPlanJobResponse | null }>('/ai/exercise-plan/latest', {
+          timeoutMs: 10000,
+        });
+        if (!mounted) return;
+        const shouldPoll = handleJobSnapshot(res?.data ?? null, false);
+        if (shouldPoll) {
+          startPolling();
+        }
+      } catch {
+        // Ignore on initial mount
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      stopPolling();
+    };
+  }, [handleJobSnapshot, startPolling, stopPolling]);
 
   // Active split calculation
   const effectiveSplit: SplitType =
@@ -89,11 +186,15 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
     });
   };
 
-  // ─── Generate Workout Plan ────────────────────────────────────────────────
+  // ─── Generate Workout Plan (Background Job + Polling) ──────────────────────
   const handleGeneratePlan = async () => {
+    stopPolling();
     setIsGenerating(true);
     setAppliedSuccess(false);
     setErrorMessage(null);
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(DISMISSED_AI_JOB_STORAGE_KEY);
+    }
 
     const injuryMap: Record<string, string> = {
       knee: 'knee_pain',
@@ -103,8 +204,7 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
     const canonicalInjuries = selectedInjuries.map((k) => injuryMap[k] || k);
 
     try {
-      // Backend AI Scaler + 3-Layer Safety/Quality Validator (60s budget for max 2 retries)
-      const result = await apiRequest<{ data: WeeklyWorkoutPlan }>('/ai/exercise-plan', {
+      const result = await apiRequest<{ data: AiPlanJobResponse }>('/ai/exercise-plan/async', {
         method: 'POST',
         body: JSON.stringify({
           goal: profile.goal,
@@ -120,23 +220,26 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
           target_days: isCustomDaysActive ? customDays : null,
         }),
         useIdempotency: true,
-        timeoutMs: 90000,
+        timeoutMs: 20000,
       });
 
-      if (result?.data?.sessions && Array.isArray(result.data.sessions) && result.data.sessions.length >= 7) {
-        setGeneratedPlan(result.data);
-        setActiveSessionTab(0);
-        return;
+      const job = result?.data;
+      if (!job) {
+        throw new Error('Không nhận được phản hồi khởi tạo lịch tập từ máy chủ.');
       }
-      throw new Error('Dữ liệu kế hoạch trả về từ máy chủ chưa đầy đủ.');
+
+      const shouldPoll = handleJobSnapshot(job, true);
+      if (shouldPoll) {
+        startPolling();
+      }
     } catch (err: any) {
+      stopPolling();
+      setIsGenerating(false);
       setGeneratedPlan(null);
       setErrorMessage(
         err?.message ||
           'Không thể kết nối máy chủ AI để kiểm định an toàn lịch tập. Vui lòng kiểm tra mạng và thử lại.'
       );
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -163,6 +266,9 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
 
     if (res.ok) {
       setAppliedSuccess(true);
+      if (typeof window !== 'undefined' && activeJobIdRef.current) {
+        window.sessionStorage.setItem(DISMISSED_AI_JOB_STORAGE_KEY, activeJobIdRef.current);
+      }
     } else {
       setAppliedSuccess(false);
       setErrorMessage(res.error || 'Không thể lưu lịch tập vào cơ sở dữ liệu.');
@@ -483,9 +589,12 @@ export const AiWorkoutPlannerWizard: React.FC = () => {
       {/* ── Loading Skeleton State ── */}
       {isGenerating && (
         <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <Skeleton className="w-56 h-6 rounded-md" />
-            <Skeleton className="w-28 h-6 rounded-md" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#FF5722]">
+              <Sparkles className="w-4 h-4 animate-spin shrink-0" />
+              <span>AI đang thiết kế &amp; kiểm định an toàn lịch tập dưới nền... Bạn có thể chuyển sang tab khác và quay lại bất cứ lúc nào.</span>
+            </div>
+            <Skeleton className="w-28 h-5 rounded-md shrink-0" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 7 }).map((_, i) => (

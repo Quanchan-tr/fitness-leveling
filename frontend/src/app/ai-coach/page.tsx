@@ -118,6 +118,7 @@ export default function AiCoachPage() {
   );
 
   const saveSessionRef = useRef<(finalState: any) => Promise<void>>();
+  const activeSessionSourceRef = useRef<'camera' | 'upload_synced' | 'upload_local'>('camera');
 
   // MediaPipe hook
   const {
@@ -134,7 +135,8 @@ export default function AiCoachPage() {
     exercise: poseExercise,
     onRepCompleted: handleRepCompleted,
     onVideoEnded: (finalState) => {
-      if (finalState?.repCount > 0) {
+      // Uploaded videos that already created a server UPLOAD session must NOT duplicate as REALTIME.
+      if (finalState?.repCount > 0 && activeSessionSourceRef.current !== 'upload_synced') {
         saveSessionRef.current?.(finalState);
       }
     },
@@ -195,14 +197,15 @@ export default function AiCoachPage() {
   // Start / Stop handler
   const handleToggleSession = async () => {
     if (isRunning) {
-      // Stop and save session
+      // Stop and save session (skip if this playback was an already-uploaded server session)
       const finalState = stop();
 
-      if (metrics.repCount > 0) {
+      if (metrics.repCount > 0 && activeSessionSourceRef.current !== 'upload_synced') {
         await saveSession(finalState);
       }
     } else {
-      // Start new session
+      // Start new live camera session
+      activeSessionSourceRef.current = 'camera';
       setRepLogs([]);
       setSaveSuccess(false);
       reset();
@@ -256,6 +259,7 @@ export default function AiCoachPage() {
 
     // 2. Run local MediaPipe AI analysis on uploaded video directly in the viewport
     try {
+      activeSessionSourceRef.current = isServerUploaded ? 'upload_synced' : 'upload_local';
       setRepLogs([]);
       setSaveSuccess(false);
       reset();

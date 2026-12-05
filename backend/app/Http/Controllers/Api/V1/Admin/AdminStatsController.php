@@ -105,6 +105,7 @@ class AdminStatsController extends Controller
     public static function buildAiExercisePlanSummary(Carbon $since, ?string $userId = null): array
     {
         $baseQuery = AiRecommendation::where('type', 'exercise_plan')
+            ->whereNotIn('status', ['processing', 'failed'])
             ->when($userId, fn ($q) => $q->where('user_id', $userId));
 
         $aiRangeQuery = (clone $baseQuery)->where('created_at', '>=', $since);

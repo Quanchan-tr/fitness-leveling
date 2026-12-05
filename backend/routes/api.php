@@ -119,7 +119,9 @@ Route::prefix('v1')->group(function () {
         // AI Hub (Throttled 30 requests / minute)
         Route::prefix('ai')->middleware(['throttle:30,1', IdempotencyMiddleware::class])->group(function () {
             Route::post('exercise-plan', [AiController::class, 'exercisePlan']);
+            Route::post('exercise-plan/async', [AiController::class, 'startExercisePlanAsync']);
         });
+        Route::get('ai/exercise-plan/latest', [AiController::class, 'latestExercisePlan']);
 
         // Pose Check Subsystem
         Route::prefix('pose-check')->group(function () {

@@ -237,10 +237,10 @@ export default function AdminAiPage() {
   const judgeData = stats?.planner_judge_scores;
   const judgeBars = judgeData
     ? [
-        { label: 'Tổng có trọng số (40/30/30)', score: judgeData.avg_total_score, isTotal: true },
-        { label: 'Volume & Track (40%)', score: judgeData.criteria.volume_and_track_alignment, isTotal: false },
-        { label: 'Cấu trúc & Nhóm cơ (30%)', score: judgeData.criteria.structure_and_sub_muscle_coverage, isTotal: false },
-        { label: 'Phục hồi & Thời gian (30%)', score: judgeData.criteria.recovery_and_time, isTotal: false },
+        { label: 'Tổng điểm có trọng số', score: judgeData.avg_total_score, isTotal: true },
+        { label: 'Volume & Track', score: judgeData.criteria.volume_and_track_alignment, isTotal: false },
+        { label: 'Cấu trúc & Nhóm cơ', score: judgeData.criteria.structure_and_sub_muscle_coverage, isTotal: false },
+        { label: 'Phục hồi & Thời gian', score: judgeData.criteria.recovery_and_time, isTotal: false },
       ]
     : [];
 
@@ -367,10 +367,10 @@ export default function AdminAiPage() {
         <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
           <div>
             <h3 className="text-sm font-bold text-[#111111]">
-              P2. Nguyên nhân attempt thất bại theo Stage
+              Nguyên nhân attempt thất bại theo Stage
             </h3>
             <p className="text-[11px] text-[#6B7280]">
-              Đếm các attempt bị lỗi hoặc không đạt ngưỡng (bao gồm cả attempt trước khi retry thành công)
+              Đếm các attempt bị lỗi hoặc không đạt ngưỡng, bao gồm cả lượt trước khi retry thành công
             </p>
           </div>
           {statsLoading && !stats ? (
@@ -412,10 +412,10 @@ export default function AdminAiPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-[#111111]">
-                P4. Điểm LLM Judge TB theo 3 tiêu chí
+                Điểm LLM Judge TB theo 3 tiêu chí
               </h3>
               <p className="text-[11px] text-[#6B7280]">
-                Ngưỡng {judgeData?.threshold ?? 90} áp dụng cho Tổng điểm có trọng số (mẫu: {judgeData?.sample_count ?? 0})
+                Ngưỡng {judgeData?.threshold ?? 90} áp dụng cho Tổng điểm có trọng số — {judgeData?.sample_count ?? 0} mẫu
               </p>
             </div>
           </div>
@@ -489,7 +489,7 @@ export default function AdminAiPage() {
         <div className="bg-[#FFFFFF] border border-[#E5E7EB] rounded-2xl p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#111111]">S1. Top lỗi kỹ thuật Pose (Pareto)</h3>
+              <h3 className="text-sm font-bold text-[#111111]">Top lỗi kỹ thuật Pose</h3>
               <p className="text-[11px] text-[#6B7280]">
                 Tên luật từ pose_rules.json — ưu tiên cải thiện hướng dẫn cho lỗi gặp nhiều nhất
               </p>
@@ -545,7 +545,7 @@ export default function AdminAiPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-[#111111]">
-                  S2. Cơ cấu Rep theo bài tập (100% Stacked)
+                  Cơ cấu Rep theo bài tập
                 </h3>
                 <p className="text-[11px] text-[#6B7280]">Tỷ lệ GOOD_REP / BAD_FORM / NO_REP</p>
               </div>
@@ -591,10 +591,10 @@ export default function AdminAiPage() {
           <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
             <div>
               <h3 className="text-sm font-bold text-[#111111]">
-                S4. Thời gian xử lý video p95 theo độ dài video
+                Thời gian xử lý video p95 theo độ dài video
               </h3>
               <p className="text-[11px] text-[#6B7280]">
-                Đo từ processing_started_at → completed_at (Upload mode)
+                Đo từ lúc bắt đầu đến hoàn tất xử lý video tải lên
               </p>
             </div>
             <div className="grid grid-cols-4 gap-3 items-end h-28 pt-2">

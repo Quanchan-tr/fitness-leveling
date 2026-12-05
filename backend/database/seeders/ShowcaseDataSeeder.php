@@ -634,12 +634,23 @@ class ShowcaseDataSeeder extends Seeder
                         'judge_model' => 'gemini-2.5-flash',
                         'judge_latency_ms' => 610,
                         'judge_score_json' => [
-                            'volume_and_track_alignment' => $v1,
-                            'structure_and_sub_muscle_coverage' => $s1,
-                            'recovery_and_time' => $r1,
-                            'weighted_total' => $total1,
+                            'volume_and_track_alignment' => [
+                                'score' => $v1,
+                                'rationale' => 'Tổng set nhóm cơ ngực/lưng mới đạt 9 set/tuần, thấp hơn ngưỡng MEV tối thiểu 10 set cho intermediate.',
+                                'rules_applied' => ['RULE_VOLUME_WEEKLY_MEV (10-16 set/tuần)', 'RULE_TRACK_REP_RANGE'],
+                            ],
+                            'structure_and_sub_muscle_coverage' => [
+                                'score' => $s1,
+                                'rationale' => 'Thiếu biến thể góc nghiêng cho ngực trên và cơ đùi sau.',
+                                'rules_applied' => ['RULE_COMPOUND_FIRST', 'RULE_SUB_MUSCLE_VARIETY'],
+                            ],
+                            'recovery_and_time' => [
+                                'score' => $r1,
+                                'rationale' => 'Thời lượng buổi tập đạt 54/60 phút, đảm bảo giãn cách 48h.',
+                                'rules_applied' => ['RULE_SESSION_TIME_LIMIT (<= 60 phút)', 'RULE_RECOVERY_48H_GAP'],
+                            ],
                         ],
-                        'judge_rationale' => 'Phân bổ volume giữa nhóm cơ chính và phụ chưa cân đối; yêu cầu sinh lại.',
+                        'judge_rationale' => 'Phân bổ volume giữa nhóm cơ chính và phụ chưa đạt chuẩn MEV; yêu cầu sinh lại.',
                         'llm_latency_ms' => 1480,
                         'prompt_tokens' => 790,
                         'completion_tokens' => 520,
@@ -660,10 +671,21 @@ class ShowcaseDataSeeder extends Seeder
                         'judge_model' => 'gemini-2.5-flash',
                         'judge_latency_ms' => 560,
                         'judge_score_json' => [
-                            'volume_and_track_alignment' => 94.0,
-                            'structure_and_sub_muscle_coverage' => 92.0,
-                            'recovery_and_time' => 94.0,
-                            'weighted_total' => 93.4,
+                            'volume_and_track_alignment' => [
+                                'score' => 94.0,
+                                'rationale' => 'Đạt đủ 12-14 set/tuần cho từng nhóm cơ lớn và giữ đúng dải rep 6-12.',
+                                'rules_applied' => ['RULE_VOLUME_WEEKLY_MEV (10-16 set/tuần)', 'RULE_TRACK_REP_RANGE'],
+                            ],
+                            'structure_and_sub_muscle_coverage' => [
+                                'score' => 92.0,
+                                'rationale' => 'Bài Compound đặt đầu buổi, kết hợp đủ bài cô lập cho vai/tay.',
+                                'rules_applied' => ['RULE_COMPOUND_FIRST', 'RULE_SUB_MUSCLE_VARIETY'],
+                            ],
+                            'recovery_and_time' => [
+                                'score' => 94.0,
+                                'rationale' => 'Mỗi buổi ~52 phút (< trần 60 phút), các ngày tập luân phiên Upper/Lower hợp lý.',
+                                'rules_applied' => ['RULE_SESSION_TIME_LIMIT (<= 60 phút)', 'RULE_RECOVERY_48H_GAP'],
+                            ],
                         ],
                         'judge_rationale' => 'Lịch tập đạt chuẩn an toàn, cân bằng các nhóm cơ và thời gian phục hồi.',
                         'llm_latency_ms' => $rec->latency_ms,
@@ -694,10 +716,21 @@ class ShowcaseDataSeeder extends Seeder
                         'judge_model' => 'gemini-2.5-flash',
                         'judge_latency_ms' => 480 + ($i * 29) % 340,
                         'judge_score_json' => [
-                            'volume_and_track_alignment' => $v,
-                            'structure_and_sub_muscle_coverage' => $s,
-                            'recovery_and_time' => $r,
-                            'weighted_total' => $total,
+                            'volume_and_track_alignment' => [
+                                'score' => $v,
+                                'rationale' => 'Số set hàng tuần nằm trong vùng MEV-MAV mục tiêu và bám sát dải rep track đã chọn.',
+                                'rules_applied' => ['RULE_VOLUME_WEEKLY_MEV', 'RULE_TRACK_REP_RANGE'],
+                            ],
+                            'structure_and_sub_muscle_coverage' => [
+                                'score' => $s,
+                                'rationale' => 'Sắp xếp Compound trước Isolation, phủ đa góc cơ ngực, lưng, đùi và tránh vùng chấn thương.',
+                                'rules_applied' => ['RULE_COMPOUND_FIRST', 'RULE_INJURY_EQUIPMENT_SAFE'],
+                            ],
+                            'recovery_and_time' => [
+                                'score' => $r,
+                                'rationale' => 'Tổng thời gian ước tính trong giới hạn buổi tập và đảm bảo 48h phục hồi giữa các nhóm cơ trùng lặp.',
+                                'rules_applied' => ['RULE_SESSION_TIME_LIMIT', 'RULE_RECOVERY_48H_GAP', 'RULE_INDIRECT_ARM_CAP_18'],
+                            ],
                         ],
                         'judge_rationale' => 'Đáp ứng tốt mục tiêu tập luyện, cấu trúc buổi hợp lý và đủ thời gian phục hồi.',
                         'llm_latency_ms' => $rec->latency_ms,
@@ -743,28 +776,38 @@ class ShowcaseDataSeeder extends Seeder
         $issueTemplates = [
             [
                 'issue_code' => 'SHALLOW_SQUAT',
+                'severity' => 'medium',
+                'message' => 'Góc gối đáy rep chưa đạt độ sâu tiêu chuẩn.',
                 'detail' => 'Góc gối đáy rep đạt 112.4° (> ngưỡng 105°), cần hạ sâu hơn.',
-                'evidence' => ['rule_code' => 'squat.depth_knee_angle_max', 'metric' => 'min_knee_angle', 'observed' => 112.4, 'threshold' => 105.0, 'operator' => '<=', 'unit' => 'deg'],
+                'evidence' => ['measured' => 112.4, 'threshold' => 105.0, 'comparator' => '<=', 'unit' => '°'],
             ],
             [
                 'issue_code' => 'FORWARD_LEAN',
+                'severity' => 'medium',
+                'message' => 'Thân người gập về trước hơi quá mức.',
                 'detail' => 'Thân người gập về trước 48.2° vượt ngưỡng cho phép 42°.',
-                'evidence' => ['rule_code' => 'squat.torso_lean_max', 'metric' => 'torso_angle', 'observed' => 48.2, 'threshold' => 42.0, 'operator' => '<=', 'unit' => 'deg'],
+                'evidence' => ['measured' => 48.2, 'threshold' => 42.0, 'comparator' => '<=', 'unit' => '°'],
             ],
             [
                 'issue_code' => 'KNEE_VALGUS',
+                'severity' => 'high',
+                'message' => 'Đầu gối chụm vào trong (Knee Valgus). Đẩy gối ra ngoài!',
                 'detail' => 'Đầu gối có xu hướng chụm vào trong (tỷ lệ độ rộng gối/hông 0.71 < 0.78).',
-                'evidence' => ['rule_code' => 'squat.knee_valgus_ratio_min', 'metric' => 'knee_to_ankle_ratio', 'observed' => 0.71, 'threshold' => 0.78, 'operator' => '>=', 'unit' => 'ratio'],
+                'evidence' => ['measured' => 0.71, 'threshold' => 0.78, 'comparator' => '>=', 'unit' => 'x'],
             ],
             [
                 'issue_code' => 'HIP_SAG',
+                'severity' => 'high',
+                'message' => 'Hông bị võng xuống khi giữ tư thế.',
                 'detail' => 'Hông bị võng xuống 151.0° (< ngưỡng 162°), cần siết chặt core.',
-                'evidence' => ['rule_code' => 'pushup.hip_alignment_min', 'metric' => 'hip_angle', 'observed' => 151.0, 'threshold' => 162.0, 'operator' => '>=', 'unit' => 'deg'],
+                'evidence' => ['measured' => 151.0, 'threshold' => 162.0, 'comparator' => '>=', 'unit' => '°'],
             ],
             [
                 'issue_code' => 'ELBOW_FLARE',
+                'severity' => 'low',
+                'message' => 'Khuỷu tay mở hơi rộng so với thân người.',
                 'detail' => 'Khuỷu tay mở rộng 76.5° (> ngưỡng 70°), tăng áp lực khớp vai.',
-                'evidence' => ['rule_code' => 'pushup.elbow_flare_max', 'metric' => 'shoulder_abduction', 'observed' => 76.5, 'threshold' => 70.0, 'operator' => '<=', 'unit' => 'deg'],
+                'evidence' => ['measured' => 76.5, 'threshold' => 70.0, 'comparator' => '<=', 'unit' => '°'],
             ],
         ];
 
@@ -796,23 +839,29 @@ class ShowcaseDataSeeder extends Seeder
                     if ($r % 5 === 0) {
                         $tpl = $issueTemplates[($i + $r) % count($issueTemplates)];
                         $repFeedback[] = [
-                            'rep_index' => $r,
+                            'rep_number' => $r,
+                            'score' => 74,
                             'status' => 'BAD_FORM',
+                            'is_rep_valid' => false,
                             'timestamp_sec' => $t,
                             'issues' => [$tpl],
                         ];
                     } elseif ($r === $repCount && $i % 4 === 2) {
                         $tpl = $issueTemplates[0];
                         $repFeedback[] = [
-                            'rep_index' => $r,
+                            'rep_number' => $r,
+                            'score' => 58,
                             'status' => 'NO_REP',
+                            'is_rep_valid' => false,
                             'timestamp_sec' => $t,
                             'issues' => [$tpl],
                         ];
                     } else {
                         $repFeedback[] = [
-                            'rep_index' => $r,
+                            'rep_number' => $r,
+                            'score' => 96,
                             'status' => 'GOOD_REP',
+                            'is_rep_valid' => true,
                             'timestamp_sec' => $t,
                             'issues' => [],
                         ];

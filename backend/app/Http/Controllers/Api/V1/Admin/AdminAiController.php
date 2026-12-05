@@ -43,6 +43,7 @@ class AdminAiController extends Controller
 
         // P5: Request latency p50 / p95 + tokens per request + judge stats
         $recRange = AiRecommendation::where('type', 'exercise_plan')
+            ->whereNotIn('status', ['processing', 'failed'])
             ->where('created_at', '>=', $since)
             ->when($userId, fn ($q) => $q->where('user_id', $userId));
 

@@ -267,6 +267,13 @@ data class GenerateAiPlanRequest(
     @SerializedName("auto_save") val autoSave: Boolean = false
 )
 
+data class AiPlanJobDto(
+    @SerializedName("job_id") val jobId: String? = null,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("plan") val plan: Any? = null,
+    @SerializedName("fallback_reason") val fallbackReason: String? = null
+)
+
 // ── Community ───────────────────────────────────────────────
 data class CommunityMediaItemDto(
     @SerializedName("url") val url: String,

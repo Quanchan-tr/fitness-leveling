@@ -51,7 +51,7 @@ export const AiTelemetryCards: React.FC<AiTelemetryCardsProps> = ({
               <Bot className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#111111]">AI Đề xuất bài tập (LLM)</h3>
+              <h3 className="text-base font-bold text-[#111111]">AI Đề xuất bài tập</h3>
               <p className="text-[11px] text-[#6B7280]">Hiệu suất gọi API &amp; mức tiêu thụ Token</p>
             </div>
           </div>
@@ -92,7 +92,7 @@ export const AiTelemetryCards: React.FC<AiTelemetryCardsProps> = ({
 
           <div className="rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] p-3.5">
             <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6B7280]">
-              {showP5Details ? 'Phản hồi (p50 / p95)' : 'Phản hồi TB'}
+              {showP5Details ? 'Phản hồi p50 / p95' : 'Phản hồi TB'}
             </div>
             <div className="mt-1 text-2xl font-bold text-[#111111] font-mono tabular-nums">
               {showP5Details ? formatNumber(aiPlan.p50_latency_ms ?? latencyMs) : formatNumber(latencyMs)}{' '}
@@ -139,7 +139,7 @@ export const AiTelemetryCards: React.FC<AiTelemetryCardsProps> = ({
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#111111]">AI Pose Check (MediaPipe)</h3>
+              <h3 className="text-base font-bold text-[#111111]">AI Pose Check</h3>
               <p className="text-[11px] text-[#6B7280]">Phân tích tư thế qua Video Upload &amp; Realtime</p>
             </div>
           </div>

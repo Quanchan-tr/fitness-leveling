@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Jobs\GenerateWorkoutPlanJob;
+use App\Models\AiRecommendation;
 use App\Services\Ai\AiOrchestrationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +19,88 @@ class AiController extends Controller
 
     public function exercisePlan(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $this->validateExercisePlanRequest($request);
+        $idempotencyKey = $request->header('Idempotency-Key');
+        $plan = $this->aiService->generateWorkoutPlan($request->user(), $validated, $idempotencyKey);
+
+        return response()->json([
+            'data' => $plan,
+        ]);
+    }
+
+    public function startExercisePlanAsync(Request $request): JsonResponse
+    {
+        $validated = $this->validateExercisePlanRequest($request);
+        $user = $request->user();
+        $idempotencyKey = $request->header('Idempotency-Key');
+
+        // Re-use active in-flight job created within 4 minutes to prevent duplicate generation.
+        $inFlight = AiRecommendation::where('user_id', $user->id)
+            ->where('type', 'exercise_plan')
+            ->where('status', 'processing')
+            ->where('created_at', '>=', now()->subMinutes(4))
+            ->latest('created_at')
+            ->first();
+
+        if ($inFlight) {
+            return response()->json([
+                'data' => $this->serializePlanJob($inFlight),
+            ], 202);
+        }
+
+        $rec = AiRecommendation::create([
+            'user_id' => $user->id,
+            'type' => 'exercise_plan',
+            'input_context_json' => $validated,
+            'output_json' => [],
+            'model_used' => 'pending',
+            'latency_ms' => 0,
+            'status' => 'processing',
+            'idempotency_key' => $idempotencyKey,
+        ]);
+
+        GenerateWorkoutPlanJob::dispatch($rec->id, $user->id, $validated, $idempotencyKey);
+
+        $rec->refresh();
+        $statusCode = $rec->status === 'processing' ? 202 : 200;
+
+        return response()->json([
+            'data' => $this->serializePlanJob($rec),
+        ], $statusCode);
+    }
+
+    public function latestExercisePlan(Request $request): JsonResponse
+    {
+        $rec = AiRecommendation::where('user_id', $request->user()->id)
+            ->where('type', 'exercise_plan')
+            ->where('created_at', '>=', now()->subHours(24))
+            ->latest('created_at')
+            ->first();
+
+        if (!$rec) {
+            return response()->json(['data' => null]);
+        }
+
+        // Expire stalled background jobs after 4 minutes so UI never spins forever.
+        if ($rec->status === 'processing' && $rec->created_at && $rec->created_at->lt(now()->subMinutes(4))) {
+            $rec->update([
+                'status' => 'failed',
+                'fallback_reason' => 'Quá thời gian xử lý trên máy chủ. Vui lòng thử lại.',
+            ]);
+            $rec->refresh();
+        }
+
+        return response()->json([
+            'data' => $this->serializePlanJob($rec),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateExercisePlanRequest(Request $request): array
+    {
+        return $request->validate([
             'auto_save' => 'sometimes|boolean',
             'goal' => 'sometimes|string|max:50',
             'goal_mode' => 'sometimes|string|in:hypertrophy,strength,hybrid',
@@ -44,12 +127,22 @@ class AiController extends Controller
             'training_level_assessment.progression_history' => 'sometimes|string|in:none,linear,some,intermediate,advanced,double_progression,periodized',
             'training_level_assessment.rir_familiarity' => 'sometimes|string|in:low,moderate,high,familiar,accurate',
         ]);
+    }
 
-        $idempotencyKey = $request->header('Idempotency-Key');
-        $plan = $this->aiService->generateWorkoutPlan($request->user(), $validated, $idempotencyKey);
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializePlanJob(AiRecommendation $rec): array
+    {
+        $isFinished = in_array($rec->status, ['success', 'fallback_used'], true);
 
-        return response()->json([
-            'data' => $plan,
-        ]);
+        return [
+            'job_id' => $rec->id,
+            'status' => $rec->status,
+            'plan' => $isFinished ? ($rec->output_json ?: null) : null,
+            'fallback_reason' => $rec->fallback_reason,
+            'created_at' => $rec->created_at?->toIso8601String(),
+            'updated_at' => $rec->updated_at?->toIso8601String(),
+        ];
     }
 }

@@ -77,8 +77,12 @@ class AiOrchestrationService
      * Generate a 7-day workout plan via Baseline v2.0.1 LLM Scaler with 3-layer validation,
      * feedback-injected retry (max 2), per-attempt audit logging, and verified static fallback.
      */
-    public function generateWorkoutPlan(User $user, array $options = [], ?string $idempotencyKey = null): array
-    {
+    public function generateWorkoutPlan(
+        User $user,
+        array $options = [],
+        ?string $idempotencyKey = null,
+        ?string $existingRecommendationId = null
+    ): array {
         $startTime = microtime(true);
         $requestId = (string) Str::uuid();
         $prefs = is_array($user->workout_preferences) ? $user->workout_preferences : [];
@@ -151,7 +155,8 @@ class AiOrchestrationService
                 startTime: $startTime,
                 reason: $reason,
                 medicalDisclaimer: $medicalDisclaimer,
-                autoSave: $autoSave
+                autoSave: $autoSave,
+                existingRecommendationId: $existingRecommendationId
             );
         }
 
@@ -403,7 +408,7 @@ class AiOrchestrationService
                     );
 
                     $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
-                    $recommendation = AiRecommendation::create([
+                    $recommendation = $this->persistRecommendation($existingRecommendationId, [
                         'user_id' => $user->id,
                         'type' => 'exercise_plan',
                         'input_context_json' => $context,
@@ -413,6 +418,7 @@ class AiOrchestrationService
                         'completion_tokens' => $totalCompletionTokens > 0 ? $totalCompletionTokens : null,
                         'latency_ms' => $latencyMs,
                         'status' => 'success',
+                        'fallback_reason' => null,
                         'idempotency_key' => $idempotencyKey,
                     ]);
 
@@ -477,7 +483,8 @@ class AiOrchestrationService
             autoSave: $autoSave,
             promptTokens: $totalPromptTokens > 0 ? $totalPromptTokens : null,
             completionTokens: $totalCompletionTokens > 0 ? $totalCompletionTokens : null,
-            errorCode: $lastErrorCode
+            errorCode: $lastErrorCode,
+            existingRecommendationId: $existingRecommendationId
         );
     }
 
@@ -988,7 +995,8 @@ PROGRAMMING RULES:
         bool $autoSave,
         ?int $promptTokens = null,
         ?int $completionTokens = null,
-        ?string $errorCode = null
+        ?string $errorCode = null,
+        ?string $existingRecommendationId = null
     ): array {
         $fallback = $this->fallbackProvider->generate($user, $context, $safePool);
         $hasEmptyActive = (bool) ($fallback['has_empty_active_session'] ?? false);
@@ -1076,7 +1084,7 @@ PROGRAMMING RULES:
 
         $latencyMs = (int) round((microtime(true) - $startTime) * 1000);
 
-        $recommendation = AiRecommendation::create([
+        $recommendation = $this->persistRecommendation($existingRecommendationId, [
             'user_id' => $user->id,
             'type' => 'exercise_plan',
             'input_context_json' => $context,
@@ -1094,6 +1102,24 @@ PROGRAMMING RULES:
             ->update(['ai_recommendation_id' => $recommendation->id]);
 
         return $autoSave ? $this->attachSavedRoutine($user, $fallback) : $fallback;
+    }
+
+    /**
+     * Create or update a recommendation row (supports both sync calls and async job placeholders).
+     *
+     * @param array<string, mixed> $attributes
+     */
+    private function persistRecommendation(?string $existingId, array $attributes): AiRecommendation
+    {
+        if ($existingId !== null) {
+            $existing = AiRecommendation::find($existingId);
+            if ($existing !== null) {
+                $existing->update($attributes);
+                return $existing;
+            }
+        }
+
+        return AiRecommendation::create($attributes);
     }
 
     /**
@@ -1216,6 +1242,40 @@ PROGRAMMING RULES:
         array $metrics
     ): array {
         $judgeStart = microtime(true);
+        $userLevel = (string) ($userProfile['user_level'] ?? 'intermediate');
+        $goalMode = (string) ($userProfile['goal_mode'] ?? 'hybrid');
+        $hardLimitMin = (int) ($userProfile['hard_session_time_limit_min'] ?? 60);
+
+        $systemRules = [
+            'accept_threshold' => $this->config->calibratedAcceptThreshold() ?? 90.0,
+            'volume_and_track_alignment' => [
+                'weight' => '40%',
+                'weekly_mev_mrv' => $this->config->volumeLandmarksForLevel($userLevel),
+                'goal_track' => $goalMode,
+                'rep_ranges' => [
+                    'strength' => '1-6 reps (compound chính)',
+                    'hypertrophy' => '6-15 reps',
+                    'hybrid' => '1-2 compound strength đầu buổi + các bài hypertrophy',
+                ],
+            ],
+            'structure_and_sub_muscle_coverage' => [
+                'weight' => '30%',
+                'rules' => [
+                    'Compound trước Isolation trong mỗi buổi tập',
+                    'Phủ đủ nhóm cơ phụ & đa góc tác động cho chest/back/quads',
+                    'Loại trừ tuyệt đối bài tập xung đột injury_exclusions hoặc thiếu thiết bị',
+                ],
+            ],
+            'recovery_and_time' => [
+                'weight' => '30%',
+                'rules' => [
+                    "Thời lượng ước tính mỗi buổi <= {$hardLimitMin} phút",
+                    'Giãn cách tối thiểu 48h trước khi lặp lại cùng nhóm cơ chính',
+                    'Tổng set trực tiếp + gián tiếp <= 18 set/tuần cho tay trước, tay sau, vai trước',
+                ],
+            ],
+        ];
+
         $payload = [
             'model' => $judgeModel,
             'temperature' => 0.1,
@@ -1223,11 +1283,12 @@ PROGRAMMING RULES:
             'messages' => [
                 [
                     'role' => 'system',
-                    'content' => 'You are an expert Strength & Conditioning Coach acting as an objective plan quality judge. Score the workout plan 0-100 on 3 criteria: volume_and_track_alignment, structure_and_sub_muscle_coverage, recovery_and_time. Respond ONLY with JSON: {"volume_and_track_alignment":{"score":number,"rationale":string},"structure_and_sub_muscle_coverage":{"score":number,"rationale":string},"recovery_and_time":{"score":number,"rationale":string},"overall_rationale":string}.',
+                    'content' => 'You are an expert Strength & Conditioning Coach acting as an objective plan quality judge. Evaluate the workout plan strictly against the provided `system_rules`, `user_profile`, and `computed_metrics`. Score 0-100 on 3 criteria: `volume_and_track_alignment`, `structure_and_sub_muscle_coverage`, `recovery_and_time`. For EACH criterion, respond in concise Vietnamese explaining WHY it received that score (what matched or was deducted) and list exact rule codes/names cited in `rules_applied`. Respond ONLY with JSON: {"volume_and_track_alignment":{"score":number,"rationale":string,"rules_applied":[string]},"structure_and_sub_muscle_coverage":{"score":number,"rationale":string,"rules_applied":[string]},"recovery_and_time":{"score":number,"rationale":string,"rules_applied":[string]},"overall_rationale":string}.',
                 ],
                 [
                     'role' => 'user',
                     'content' => json_encode([
+                        'system_rules' => $systemRules,
                         'user_profile' => $userProfile,
                         'plan' => $validatorPayload,
                         'computed_metrics' => $metrics,
@@ -1281,6 +1342,10 @@ PROGRAMMING RULES:
                 ];
             }
 
+            $normalizeRules = static fn (mixed $rawRules): array => is_array($rawRules)
+                ? array_values(array_filter(array_map('strval', $rawRules), fn (string $r) => trim($r) !== ''))
+                : [];
+
             return [
                 'ok' => true,
                 'latency_ms' => $latencyMs,
@@ -1290,14 +1355,17 @@ PROGRAMMING RULES:
                     'volume_and_track_alignment' => [
                         'score' => (float) $decoded['volume_and_track_alignment']['score'],
                         'rationale' => (string) $decoded['volume_and_track_alignment']['rationale'],
+                        'rules_applied' => $normalizeRules($decoded['volume_and_track_alignment']['rules_applied'] ?? []),
                     ],
                     'structure_and_sub_muscle_coverage' => [
                         'score' => (float) $decoded['structure_and_sub_muscle_coverage']['score'],
                         'rationale' => (string) $decoded['structure_and_sub_muscle_coverage']['rationale'],
+                        'rules_applied' => $normalizeRules($decoded['structure_and_sub_muscle_coverage']['rules_applied'] ?? []),
                     ],
                     'recovery_and_time' => [
                         'score' => (float) $decoded['recovery_and_time']['score'],
                         'rationale' => (string) $decoded['recovery_and_time']['rationale'],
+                        'rules_applied' => $normalizeRules($decoded['recovery_and_time']['rules_applied'] ?? []),
                     ],
                 ],
                 'overall_rationale' => (string) $decoded['overall_rationale'],
@@ -1332,6 +1400,10 @@ PROGRAMMING RULES:
             'properties' => [
                 'score' => ['type' => 'number', 'minimum' => 0, 'maximum' => 100],
                 'rationale' => ['type' => 'string', 'minLength' => 1],
+                'rules_applied' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string'],
+                ],
             ],
         ];
         $schema = json_decode((string) json_encode([

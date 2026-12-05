@@ -264,6 +264,15 @@ interface ApiService {
         @Body request: com.fittrack.app.data.models.GenerateAiPlanRequest
     ): Response<ApiResponse<Any>>
 
+    @POST("ai/exercise-plan/async")
+    suspend fun startExercisePlanAsync(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body request: com.fittrack.app.data.models.GenerateAiPlanRequest
+    ): Response<ApiResponse<com.fittrack.app.data.models.AiPlanJobDto>>
+
+    @GET("ai/exercise-plan/latest")
+    suspend fun getLatestExercisePlan(): Response<ApiResponse<com.fittrack.app.data.models.AiPlanJobDto>>
+
     // ── Pose Check ─────────────────────────────────────────────
     @GET("pose-check/sessions")
     suspend fun getPoseSessions(): Response<ApiResponse<List<PoseSessionDto>>>

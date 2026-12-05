@@ -27,6 +27,9 @@ import com.fittrack.app.util.FitTrackDialogHelper
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -78,6 +81,12 @@ class AiWorkoutPlannerActivity : BaseActivity() {
     // Generated schedule map: DayKey ("T2".."CN") -> AiSessionPlanned
     private val generatedScheduleMap = mutableMapOf<String, AiSessionPlanned>()
     private var exerciseCatalog: List<ExerciseDto> = emptyList()
+    private var pollingJob: Job? = null
+    private var activeJobId: String? = null
+
+    private val plannerPrefs by lazy {
+        getSharedPreferences("ai_planner_prefs", MODE_PRIVATE)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,6 +104,17 @@ class AiWorkoutPlannerActivity : BaseActivity() {
         setDefaultDaysForSplit()
         setupListeners()
         updateDayChipsUi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncLatestPlanJob()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pollingJob?.cancel()
+        pollingJob = null
     }
 
     private fun getRequiredDaysCount(): Int {
@@ -267,7 +287,7 @@ class AiWorkoutPlannerActivity : BaseActivity() {
         setupInjuryToggle(binding.chipInjShoulder, "shoulder")
         setupInjuryToggle(binding.chipInjBack, "lower_back")
 
-        // Generate Plan CTA via Real AI API
+        // Generate Plan CTA via Persistent Background Job
         binding.btnGeneratePlan.setOnClickListener {
             val target = getRequiredDaysCount()
             if (selectedDays.size != target) {
@@ -279,6 +299,8 @@ class AiWorkoutPlannerActivity : BaseActivity() {
                 return@setOnClickListener
             }
 
+            pollingJob?.cancel()
+            plannerPrefs.edit().remove("dismissed_job_id").apply()
             binding.layoutAiLoading.visibility = View.VISIBLE
             binding.layoutPlanResult.visibility = View.GONE
             binding.btnGeneratePlan.isEnabled = false
@@ -291,18 +313,9 @@ class AiWorkoutPlannerActivity : BaseActivity() {
                         else -> session.obEquipment
                     }
 
-                    val (planResponse, catalog) = withContext(Dispatchers.IO) {
-                        val exercisesList = if (exerciseCatalog.isNotEmpty()) {
-                            exerciseCatalog
-                        } else {
-                            try {
-                                val exRes = api.getExercises(perPage = 2000)
-                                exRes.body()?.data.orEmpty()
-                            } catch (_: Exception) {
-                                emptyList()
-                            }
-                        }
-                        val planRes = api.generateExercisePlan(
+                    val (jobResponse, catalog) = withContext(Dispatchers.IO) {
+                        val exercisesList = ensureExerciseCatalog(api)
+                        val jobRes = api.startExercisePlanAsync(
                             idempotencyKey = UUID.randomUUID().toString(),
                             request = GenerateAiPlanRequest(
                                 goal = session.userGoal,
@@ -318,27 +331,21 @@ class AiWorkoutPlannerActivity : BaseActivity() {
                                 targetDays = selectedDays.map { dayNames[it] ?: it }
                             )
                         )
-                        Pair(planRes, exercisesList)
+                        Pair(jobRes, exercisesList)
                     }
                     if (catalog.isNotEmpty()) {
                         exerciseCatalog = catalog
                     }
 
-                    binding.layoutAiLoading.visibility = View.GONE
-                    binding.btnGeneratePlan.isEnabled = true
-
-                    if (planResponse.isSuccessful && planResponse.body()?.data != null) {
-                        binding.layoutPlanResult.visibility = View.VISIBLE
-                        renderPlanResults(planResponse.body()!!.data)
-                        Toast.makeText(
-                            this@AiWorkoutPlannerActivity,
-                            "Đã tạo lịch tập từ AI!",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    val job = jobResponse.body()?.data
+                    if (jobResponse.isSuccessful && job != null) {
+                        handlePlanJobSnapshot(job, fromPolling = true)
                     } else {
+                        binding.layoutAiLoading.visibility = View.GONE
+                        binding.btnGeneratePlan.isEnabled = true
                         Toast.makeText(
                             this@AiWorkoutPlannerActivity,
-                            "Không thể tạo lịch tập (${planResponse.code()}). Vui lòng thử lại.",
+                            "Không thể tạo lịch tập (${jobResponse.code()}). Vui lòng thử lại.",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -503,6 +510,9 @@ class AiWorkoutPlannerActivity : BaseActivity() {
 
             if (applyResult.isSuccessful && applyResult.body()?.data != null) {
                 pendingApplyIdempotencyKey = null
+                activeJobId?.let { id ->
+                    plannerPrefs.edit().putString("dismissed_job_id", id).apply()
+                }
                 val created = applyResult.body()!!.data!!.created
                 created.forEach { routine ->
                     val parsed = com.fittrack.app.data.models.extractRoutineExercises(routine.routineData)
@@ -547,6 +557,119 @@ class AiWorkoutPlannerActivity : BaseActivity() {
                 "Lỗi đồng bộ máy chủ: ${e.message ?: "không xác định"}. Lịch cũ không bị thay đổi.",
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    private suspend fun ensureExerciseCatalog(api: com.fittrack.app.data.api.ApiService): List<ExerciseDto> {
+        if (exerciseCatalog.isNotEmpty()) return exerciseCatalog
+        return try {
+            val exRes = api.getExercises(perPage = 2000)
+            exRes.body()?.data.orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun syncLatestPlanJob() {
+        lifecycleScope.launch {
+            try {
+                val api = ApiClient.getService(this@AiWorkoutPlannerActivity)
+                val (latestRes, catalog) = withContext(Dispatchers.IO) {
+                    val res = api.getLatestExercisePlan()
+                    val job = res.body()?.data
+                    val ex = if (job?.plan != null) ensureExerciseCatalog(api) else exerciseCatalog
+                    Pair(res, ex)
+                }
+                if (catalog.isNotEmpty()) {
+                    exerciseCatalog = catalog
+                }
+                if (latestRes.isSuccessful) {
+                    handlePlanJobSnapshot(latestRes.body()?.data, fromPolling = false)
+                }
+            } catch (_: Exception) {
+                // Non-blocking on resume
+            }
+        }
+    }
+
+    private fun handlePlanJobSnapshot(job: com.fittrack.app.data.models.AiPlanJobDto?, fromPolling: Boolean) {
+        if (job == null) return
+        val jobId = job.jobId
+        val wasTrackingThisJob = (activeJobId != null && activeJobId == jobId)
+        activeJobId = jobId
+
+        when (job.status) {
+            "processing" -> {
+                binding.layoutAiLoading.visibility = View.VISIBLE
+                binding.layoutPlanResult.visibility = View.GONE
+                binding.btnGeneratePlan.isEnabled = false
+                startPollingLatestPlan()
+            }
+            "success", "fallback_used" -> {
+                pollingJob?.cancel()
+                pollingJob = null
+                binding.layoutAiLoading.visibility = View.GONE
+                binding.btnGeneratePlan.isEnabled = true
+
+                val dismissedId = plannerPrefs.getString("dismissed_job_id", null)
+                if (!fromPolling && jobId != null && jobId == dismissedId) {
+                    return
+                }
+                val planData = job.plan ?: return
+                if (!fromPolling && generatedScheduleMap.isNotEmpty() && !wasTrackingThisJob) {
+                    return
+                }
+                binding.layoutPlanResult.visibility = View.VISIBLE
+                renderPlanResults(planData)
+                if (fromPolling || wasTrackingThisJob) {
+                    Toast.makeText(
+                        this,
+                        "Đã tạo lịch tập từ AI!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            "failed" -> {
+                pollingJob?.cancel()
+                pollingJob = null
+                binding.layoutAiLoading.visibility = View.GONE
+                binding.btnGeneratePlan.isEnabled = true
+                if (fromPolling || wasTrackingThisJob) {
+                    Toast.makeText(
+                        this,
+                        job.fallbackReason ?: "Không thể hoàn tất tạo lịch tập AI. Vui lòng thử lại.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun startPollingLatestPlan() {
+        if (pollingJob?.isActive == true) return
+        pollingJob = lifecycleScope.launch {
+            while (isActive) {
+                delay(2500L)
+                try {
+                    val api = ApiClient.getService(this@AiWorkoutPlannerActivity)
+                    val (latestRes, catalog) = withContext(Dispatchers.IO) {
+                        val res = api.getLatestExercisePlan()
+                        val job = res.body()?.data
+                        val ex = if (job?.plan != null) ensureExerciseCatalog(api) else exerciseCatalog
+                        Pair(res, ex)
+                    }
+                    if (catalog.isNotEmpty()) {
+                        exerciseCatalog = catalog
+                    }
+                    if (latestRes.isSuccessful) {
+                        handlePlanJobSnapshot(latestRes.body()?.data, fromPolling = true)
+                        val st = latestRes.body()?.data?.status
+                        if (st != "processing") break
+                    }
+                } catch (_: Exception) {
+                    // Continue polling across brief connectivity blips
+                }
+            }
         }
     }
 
