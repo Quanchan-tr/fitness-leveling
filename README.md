@@ -154,9 +154,18 @@ Theo tài liệu đặc tả, giao diện 3D tuân thủ nghiêm ngặt các ngu
    ```
 
 3. **Chạy Migration & Seed cơ sở dữ liệu**:
-   ```bash
-   docker compose exec backend php artisan migrate --seed
-   ```
+   - **Khởi tạo đầy đủ dữ liệu mẫu 90 ngày (Khuyến nghị khi clone mới để trải nghiệm User + Admin ngay)**:
+     ```bash
+     docker compose exec backend php artisan migrate
+     docker compose exec backend php artisan app:seed-demo
+     ```
+     Tài khoản demo (truy cập được cả User App và Admin Console `/admin`):
+     - Email: `demo@fittrack.vn` | Mật khẩu: `123123123`
+     - (Nếu muốn reset DB sạch từ đầu trước khi seed: thêm `--fresh` vào `app:seed-demo`; để xóa riêng dữ liệu mẫu: `docker compose exec backend php artisan app:clear-showcase-data`).
+   - **Hoặc chỉ nạp dữ liệu danh mục nền (không có dữ liệu mẫu)**:
+     ```bash
+     docker compose exec backend php artisan migrate --seed
+     ```
 
 4. **Truy cập các dịch vụ**:
    - 🌐 **Web App Frontend**: [http://localhost:3000](http://localhost:3000)

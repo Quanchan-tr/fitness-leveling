@@ -18,33 +18,19 @@ class DatabaseSeeder extends Seeder
         $demoUsers = [];
 
         if (!app()->isProduction()) {
-            // Dev/staging demo accounts (never seeded in production)
+            // Dev/staging demo account (admin role so it can preview both User and Admin views; never seeded in production)
             $demoUsers[] = User::updateOrCreate(
                 ['email' => 'demo@fittrack.vn'],
                 [
-                    'name' => 'Demo Athlete (Lv.50)',
-                    'password' => Hash::make('password123'),
-                    'role' => 'user',
-                    'goal' => 'gain_muscle',
-                    'weight_kg' => 74.5,
-                    'height_cm' => 178.0,
+                    'name' => 'Demo Athlete',
+                    'password' => Hash::make('123123123'),
+                    'role' => 'admin',
+                    'goal' => 'muscle_gain',
+                    'weight_kg' => 72.4,
+                    'height_cm' => 176.0,
                     'birth_date' => '1998-05-15',
                     'gender' => 'male',
                     'activity_level' => 'active',
-                    'email_verified_at' => now(),
-                ]
-            );
-
-            $demoUsers[] = User::updateOrCreate(
-                ['email' => 'test@example.com'],
-                [
-                    'name' => 'Test User (Lv.50)',
-                    'password' => Hash::make('password'),
-                    'role' => 'user',
-                    'gender' => 'female',
-                    'weight_kg' => 60.0,
-                    'height_cm' => 165.0,
-                    'birth_date' => '2000-01-01',
                     'email_verified_at' => now(),
                 ]
             );

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\AiPlanAuditLog;
 use App\Models\AiRecommendation;
+use App\Models\AvatarItem;
 use App\Models\BodyMetric;
 use App\Models\CommunityPost;
 use App\Models\Exercise;
@@ -12,9 +14,15 @@ use App\Models\ExerciseReport;
 use App\Models\NutritionLog;
 use App\Models\PoseCheckSession;
 use App\Models\PostComment;
+use App\Models\PostLike;
 use App\Models\User;
+use App\Models\UserAvatarConfig;
+use App\Models\UserFollow;
+use App\Models\UserInventory;
 use App\Models\WorkoutLog;
 use App\Models\WorkoutLogSet;
+use App\Models\WorkoutRoutine;
+use App\Models\XpEvent;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
@@ -35,6 +43,8 @@ class ShowcaseDataSeeder extends Seeder
     public const UUID_MIN = '11111111-2222-4333-8444-000000000000';
     public const UUID_MAX = '11111111-2222-4333-8444-ffffffffffff';
     public const SHOWCASE_EMAIL_DOMAIN = '@seed.fittrack.local';
+    public const DEMO_EMAIL = 'demo@fittrack.vn';
+    public const DEMO_PASSWORD = '123123123';
 
     /**
      * Remove all showcase rows in FK-safe order without touching production data.
@@ -45,6 +55,13 @@ class ShowcaseDataSeeder extends Seeder
     {
         return DB::transaction(function (): array {
             $counts = [];
+
+            $counts['post_likes'] = PostLike::whereBetween('post_id', [self::UUID_MIN, self::UUID_MAX])
+                ->delete();
+
+            $counts['user_follows'] = UserFollow::whereBetween('follower_id', [self::UUID_MIN, self::UUID_MAX])
+                ->orWhereBetween('following_id', [self::UUID_MIN, self::UUID_MAX])
+                ->delete();
 
             $counts['post_comments'] = PostComment::withTrashed()
                 ->whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
@@ -60,13 +77,23 @@ class ShowcaseDataSeeder extends Seeder
             $counts['pose_check_sessions'] = PoseCheckSession::whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
                 ->delete();
 
+            $counts['ai_plan_audit_logs'] = AiPlanAuditLog::whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
+                ->delete();
+
             $counts['ai_recommendations'] = AiRecommendation::whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
+                ->delete();
+
+            $counts['xp_events'] = XpEvent::whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
                 ->delete();
 
             $counts['workout_log_sets'] = WorkoutLogSet::whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
                 ->delete();
 
             $counts['workout_logs'] = WorkoutLog::withTrashed()
+                ->whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
+                ->forceDelete();
+
+            $counts['workout_routines'] = WorkoutRoutine::withTrashed()
                 ->whereBetween('id', [self::UUID_MIN, self::UUID_MAX])
                 ->forceDelete();
 
@@ -103,21 +130,27 @@ class ShowcaseDataSeeder extends Seeder
         self::clear();
 
         $now = Carbon::now();
-        $testUser = $this->ensureTestUser($now);
+        $demoUser = $this->ensureDemoUser($now);
         $activeExercises = $this->loadOrSeedActiveExercises($now);
 
         $showcaseUsers = $this->seedUsers($now);
-        $this->seedTestUserBodyMetrics($testUser, $now);
-        $this->seedTestUserNutritionLogs($testUser, $now);
+        $this->seedDemoUserBodyMetrics($demoUser, $now);
+        $this->seedDemoUserNutritionLogs($demoUser, $now);
 
-        $workoutLogs = $this->seedWorkouts($testUser, $showcaseUsers, $activeExercises, $now);
-        $this->seedAiRecommendations($testUser, $showcaseUsers, $now);
-        $this->seedPoseCheckSessions($testUser, $showcaseUsers, $activeExercises, $now);
+        $workoutLogs = $this->seedWorkouts($demoUser, $showcaseUsers, $activeExercises, $now);
+        $this->seedWorkoutRoutines($demoUser, $activeExercises, $now);
+        $this->seedXpEvents($demoUser, $workoutLogs, $now);
+
+        $aiRecommendations = $this->seedAiRecommendations($demoUser, $showcaseUsers, $now);
+        $this->seedAiPlanAuditLogs($aiRecommendations, $now);
+        $this->seedPoseCheckSessions($demoUser, $showcaseUsers, $activeExercises, $now);
+
         $this->seedPendingExercises($showcaseUsers, $now);
         $this->seedExerciseReports($showcaseUsers, $activeExercises, $now);
-        $this->seedCommunity($testUser, $showcaseUsers, $workoutLogs, $now);
+        $posts = $this->seedCommunity($demoUser, $showcaseUsers, $workoutLogs, $now);
+        $this->seedSocialGraph($demoUser, $showcaseUsers, $posts, $now);
 
-        $this->command?->info('ShowcaseDataSeeder: Đã tạo đầy đủ dữ liệu mẫu 90 ngày (Admin + test@example.com).');
+        $this->command?->info('ShowcaseDataSeeder: Đã tạo đầy đủ dữ liệu mẫu 90 ngày (User & Admin: ' . self::DEMO_EMAIL . ').');
     }
 
     private function showcaseUuid(int $seq): string
@@ -142,21 +175,27 @@ class ShowcaseDataSeeder extends Seeder
         return $model;
     }
 
-    private function ensureTestUser(Carbon $now): User
+    private function ensureDemoUser(Carbon $now): User
     {
-        $user = User::firstOrCreate(
-            ['email' => 'test@example.com'],
+        $user = User::updateOrCreate(
+            ['email' => self::DEMO_EMAIL],
             [
-                'name' => 'Test User (Lv.50)',
-                'password' => Hash::make('password'),
-                'role' => 'user',
-                'goal' => 'fat_loss',
-                'gender' => 'female',
-                'weight_kg' => 59.8,
-                'height_cm' => 165.0,
-                'birth_date' => '2000-01-01',
-                'activity_level' => 'moderate',
+                'name' => 'Demo Athlete',
+                'password' => Hash::make(self::DEMO_PASSWORD),
+                'role' => 'admin',
+                'goal' => 'muscle_gain',
+                'gender' => 'male',
+                'weight_kg' => 72.4,
+                'height_cm' => 176.0,
+                'birth_date' => '1998-05-15',
+                'activity_level' => 'active',
                 'email_verified_at' => $now,
+                'workout_preferences' => [
+                    'days_per_week' => 4,
+                    'session_duration_min' => 60,
+                    'equipment' => ['barbell', 'dumbbell', 'cable', 'body weight'],
+                    'experience_level' => 'intermediate',
+                ],
             ]
         );
 
@@ -167,6 +206,34 @@ class ShowcaseDataSeeder extends Seeder
                 'current_streak' => 6,
                 'last_active_date' => $now->toDateString(),
             ])->save();
+        }
+
+        $items = AvatarItem::all();
+        if ($items->isNotEmpty()) {
+            foreach ($items as $item) {
+                UserInventory::firstOrCreate([
+                    'user_id' => $user->id,
+                    'item_id' => $item->id,
+                ], [
+                    'unlocked_at' => $now,
+                ]);
+            }
+
+            $pickSlot = fn (string $slot): ?string => $items
+                ->first(fn (AvatarItem $i) => $i->slot === $slot && in_array($i->gender, ['male', 'unisex'], true))
+                ?->id
+                ?? $items->first(fn (AvatarItem $i) => $i->slot === $slot)?->id;
+
+            UserAvatarConfig::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'character_gender' => 'male',
+                    'hair_id' => $pickSlot('HAIR'),
+                    'top_id' => $pickSlot('TOP'),
+                    'bottom_id' => $pickSlot('BOTTOM'),
+                    'shoes_id' => $pickSlot('SHOES'),
+                ]
+            );
         }
 
         return $user;
@@ -284,20 +351,20 @@ class ShowcaseDataSeeder extends Seeder
         return $users;
     }
 
-    private function seedTestUserBodyMetrics(User $testUser, Carbon $now): void
+    private function seedDemoUserBodyMetrics(User $demoUser, Carbon $now): void
     {
-        $existingDates = BodyMetric::where('user_id', $testUser->id)
+        $existingDates = BodyMetric::where('user_id', $demoUser->id)
             ->pluck('log_date')
             ->map(fn ($d) => Carbon::parse($d)->toDateString())
             ->flip()
             ->all();
 
-        // 14 points over the last 84 days showing gradual cut from 62.4kg -> 59.8kg
+        // 14 points over the last 84 days showing lean recomp from 74.8kg -> 72.4kg
         $points = [
-            [84, 62.4, 25.2], [77, 62.2, 25.0], [70, 61.9, 24.8], [63, 61.7, 24.5],
-            [56, 61.4, 24.3], [49, 61.2, 24.1], [42, 60.9, 23.9], [35, 60.8, 23.7],
-            [28, 60.6, 23.5], [21, 60.4, 23.3], [14, 60.2, 23.1], [7, 60.0, 23.0],
-            [3, 59.9, 22.9], [0, 59.8, 22.8],
+            [84, 74.8, 19.6], [77, 74.5, 19.3], [70, 74.2, 19.0], [63, 74.0, 18.7],
+            [56, 73.7, 18.4], [49, 73.5, 18.1], [42, 73.3, 17.8], [35, 73.1, 17.5],
+            [28, 72.9, 17.2], [21, 72.8, 16.9], [14, 72.6, 16.7], [7, 72.5, 16.5],
+            [3, 72.4, 16.3], [0, 72.4, 16.2],
         ];
 
         $seq = 3001;
@@ -308,17 +375,17 @@ class ShowcaseDataSeeder extends Seeder
             }
 
             $metric = new BodyMetric([
-                'user_id' => $testUser->id,
+                'user_id' => $demoUser->id,
                 'log_date' => $date->toDateString(),
                 'weight_kg' => $weight,
                 'body_fat_pct' => $fat,
-                'height_cm' => 165.0,
+                'height_cm' => 176.0,
             ]);
             $this->saveWithTimestamps($metric, $seq++, $date);
         }
     }
 
-    private function seedTestUserNutritionLogs(User $testUser, Carbon $now): void
+    private function seedDemoUserNutritionLogs(User $demoUser, Carbon $now): void
     {
         $menus = [
             'breakfast' => [
@@ -345,7 +412,7 @@ class ShowcaseDataSeeder extends Seeder
                 $item = $menus[$meal][$daysAgo % count($menus[$meal])];
                 $ts = $day->copy()->setTime($hour, 15);
                 $log = new NutritionLog([
-                    'user_id' => $testUser->id,
+                    'user_id' => $demoUser->id,
                     'log_date' => $day->toDateString(),
                     'meal_type' => $meal,
                     'food_name' => $item[0],
@@ -363,7 +430,7 @@ class ShowcaseDataSeeder extends Seeder
      * @return Collection<int, WorkoutLog>
      */
     private function seedWorkouts(
-        User $testUser,
+        User $demoUser,
         Collection $showcaseUsers,
         Collection $exercises,
         Carbon $now
@@ -376,9 +443,9 @@ class ShowcaseDataSeeder extends Seeder
             'Tập thân dưới & core, nghỉ 60 giây giữa hiệp.',
         ];
 
-        // 24 sessions for test@example.com across 84 days + 70 across showcase users = 94 workouts
+        // 24 sessions for demo@fittrack.vn across 84 days + 70 across showcase users = 94 workouts
         $offsets = [
-            // test@example.com offsets (24 sessions, including 4 within 7d)
+            // demo@fittrack.vn offsets (24 sessions, including 4 within 7d)
             0, 1, 3, 5, 8, 10, 13, 16, 19, 22, 25, 29, 33, 37, 41, 46, 51, 56, 61, 66, 71, 75, 79, 83,
         ];
 
@@ -427,7 +494,7 @@ class ShowcaseDataSeeder extends Seeder
         };
 
         foreach ($offsets as $idx => $daysAgo) {
-            $createWorkoutWithSets($testUser, $daysAgo, $idx);
+            $createWorkoutWithSets($demoUser, $daysAgo, $idx);
         }
 
         // 70 additional sessions across showcase users spanning 88 days (weighted toward recent 30d/7d)
@@ -446,11 +513,15 @@ class ShowcaseDataSeeder extends Seeder
         return $createdWorkouts;
     }
 
-    private function seedAiRecommendations(User $testUser, Collection $showcaseUsers, Carbon $now): void
+    /**
+     * @return Collection<int, AiRecommendation>
+     */
+    private function seedAiRecommendations(User $demoUser, Collection $showcaseUsers, Carbon $now): Collection
     {
-        $pool = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($testUser);
+        $pool = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($demoUser);
         $goals = ['muscle_gain', 'fat_loss', 'maintain'];
         $seq = 7001;
+        $created = collect();
 
         for ($i = 0; $i < 32; $i++) {
             if ($i < 7) {
@@ -486,22 +557,220 @@ class ShowcaseDataSeeder extends Seeder
                 'fallback_reason' => $isFallback ? 'llm_timeout' : null,
             ]);
             $this->saveWithTimestamps($rec, $seq++, $ts);
+            $created->push($rec);
+        }
+
+        return $created;
+    }
+
+    /**
+     * @param Collection<int, AiRecommendation> $recommendations
+     */
+    private function seedAiPlanAuditLogs(Collection $recommendations, Carbon $now): void
+    {
+        $seq = 10001;
+        $goalModes = ['hypertrophy', 'fat_loss', 'hybrid'];
+        $levels = ['beginner', 'intermediate', 'advanced'];
+
+        foreach ($recommendations as $i => $rec) {
+            $requestId = $this->showcaseUuid(20001 + $i);
+            $loggedAt = $rec->created_at ? $rec->created_at->copy() : $now->copy();
+            $goalMode = $goalModes[$i % count($goalModes)];
+            $userLevel = $levels[$i % count($levels)];
+
+            if ($rec->status === 'fallback_used') {
+                // Attempt 1 failed LLM call -> RETRY, Attempt 2 failed -> FALLBACK
+                $firstErr = ($i % 2 === 0) ? 'LLM_TIMEOUT' : 'INVALID_JSON';
+                $attempts = [
+                    [
+                        'attempt_number' => 1,
+                        'logged_at' => $loggedAt,
+                        'safety_status' => 'FAIL',
+                        'data_integrity_status' => 'PASS',
+                        'action_taken' => 'RETRY',
+                        'stage_failed' => 'LLM_CALL',
+                        'error_code' => $firstErr,
+                        'failed_reasons' => [$firstErr === 'LLM_TIMEOUT' ? 'LLM request exceeded 15s timeout.' : 'Malformed JSON returned by planner LLM.'],
+                        'llm_latency_ms' => 4200,
+                        'raw_response_excerpt' => '{"error":"upstream timeout or truncated json"}',
+                    ],
+                    [
+                        'attempt_number' => 2,
+                        'logged_at' => $loggedAt->copy()->addSeconds(3),
+                        'safety_status' => 'FAIL',
+                        'data_integrity_status' => 'FAIL',
+                        'action_taken' => 'FALLBACK',
+                        'stage_failed' => 'LLM_CALL',
+                        'error_code' => 'LLM_TIMEOUT',
+                        'failed_reasons' => ['Retry exhausted; switched to deterministic expert fallback template.'],
+                        'llm_latency_ms' => 4500,
+                        'raw_response_excerpt' => '{"error":"fallback_triggered"}',
+                    ],
+                ];
+            } elseif ($i % 4 === 1) {
+                // Attempt 1 rejected by judge/safety -> RETRY, Attempt 2 PASS
+                $isJudgeFail = ($i % 8 === 1);
+                $v1 = $isJudgeFail ? 82.0 : 88.0;
+                $s1 = $isJudgeFail ? 78.0 : 85.0;
+                $r1 = $isJudgeFail ? 84.0 : 89.0;
+                $total1 = round($v1 * 0.4 + $s1 * 0.3 + $r1 * 0.3, 1);
+
+                $attempts = [
+                    [
+                        'attempt_number' => 1,
+                        'logged_at' => $loggedAt,
+                        'safety_status' => $isJudgeFail ? 'PASS' : 'FAIL',
+                        'data_integrity_status' => 'PASS',
+                        'action_taken' => 'RETRY',
+                        'stage_failed' => $isJudgeFail ? 'LLM_JUDGE' : 'LAYER1_SAFETY',
+                        'error_code' => $isJudgeFail ? 'JUDGE_SCORE_LOW' : 'SAFETY_VIOLATION',
+                        'failed_reasons' => [$isJudgeFail ? 'Judge weighted score below 90.0 acceptance threshold.' : 'Excessive weekly volume for beginner recovery profile.'],
+                        'program_quality_score' => $total1,
+                        'score_breakdown' => [
+                            'volume_and_track_alignment' => $v1,
+                            'structure_and_sub_muscle_coverage' => $s1,
+                            'recovery_and_time' => $r1,
+                        ],
+                        'judge_model' => 'gemini-2.5-flash',
+                        'judge_latency_ms' => 610,
+                        'judge_score_json' => [
+                            'volume_and_track_alignment' => $v1,
+                            'structure_and_sub_muscle_coverage' => $s1,
+                            'recovery_and_time' => $r1,
+                            'weighted_total' => $total1,
+                        ],
+                        'judge_rationale' => 'Phân bổ volume giữa nhóm cơ chính và phụ chưa cân đối; yêu cầu sinh lại.',
+                        'llm_latency_ms' => 1480,
+                        'prompt_tokens' => 790,
+                        'completion_tokens' => 520,
+                        'raw_response_excerpt' => '{"sessions":[{"day":1,"exercises":["Squat"]}]}',
+                    ],
+                    [
+                        'attempt_number' => 2,
+                        'logged_at' => $loggedAt->copy()->addSeconds(2),
+                        'safety_status' => 'PASS',
+                        'data_integrity_status' => 'PASS',
+                        'action_taken' => 'ACCEPT',
+                        'program_quality_score' => 93.4,
+                        'score_breakdown' => [
+                            'volume_and_track_alignment' => 94.0,
+                            'structure_and_sub_muscle_coverage' => 92.0,
+                            'recovery_and_time' => 94.0,
+                        ],
+                        'judge_model' => 'gemini-2.5-flash',
+                        'judge_latency_ms' => 560,
+                        'judge_score_json' => [
+                            'volume_and_track_alignment' => 94.0,
+                            'structure_and_sub_muscle_coverage' => 92.0,
+                            'recovery_and_time' => 94.0,
+                            'weighted_total' => 93.4,
+                        ],
+                        'judge_rationale' => 'Lịch tập đạt chuẩn an toàn, cân bằng các nhóm cơ và thời gian phục hồi.',
+                        'llm_latency_ms' => $rec->latency_ms,
+                        'prompt_tokens' => $rec->prompt_tokens,
+                        'completion_tokens' => $rec->completion_tokens,
+                    ],
+                ];
+            } else {
+                // Clean ACCEPT on attempt 1
+                $v = round(91.0 + ($i % 6) * 1.2, 1);
+                $s = round(90.5 + (($i + 2) % 6) * 1.1, 1);
+                $r = round(91.5 + (($i + 4) % 5) * 1.2, 1);
+                $total = round($v * 0.4 + $s * 0.3 + $r * 0.3, 1);
+
+                $attempts = [
+                    [
+                        'attempt_number' => 1,
+                        'logged_at' => $loggedAt,
+                        'safety_status' => 'PASS',
+                        'data_integrity_status' => 'PASS',
+                        'action_taken' => 'ACCEPT',
+                        'program_quality_score' => $total,
+                        'score_breakdown' => [
+                            'volume_and_track_alignment' => $v,
+                            'structure_and_sub_muscle_coverage' => $s,
+                            'recovery_and_time' => $r,
+                        ],
+                        'judge_model' => 'gemini-2.5-flash',
+                        'judge_latency_ms' => 480 + ($i * 29) % 340,
+                        'judge_score_json' => [
+                            'volume_and_track_alignment' => $v,
+                            'structure_and_sub_muscle_coverage' => $s,
+                            'recovery_and_time' => $r,
+                            'weighted_total' => $total,
+                        ],
+                        'judge_rationale' => 'Đáp ứng tốt mục tiêu tập luyện, cấu trúc buổi hợp lý và đủ thời gian phục hồi.',
+                        'llm_latency_ms' => $rec->latency_ms,
+                        'prompt_tokens' => $rec->prompt_tokens,
+                        'completion_tokens' => $rec->completion_tokens,
+                    ],
+                ];
+            }
+
+            foreach ($attempts as $row) {
+                $audit = new AiPlanAuditLog(array_merge([
+                    'request_id' => $requestId,
+                    'user_id' => $rec->user_id,
+                    'ai_recommendation_id' => $rec->id,
+                    'user_level' => $userLevel,
+                    'assessment_confidence' => 'medium',
+                    'goal_mode' => $goalMode,
+                    'prompt_version' => 'v2.0.1',
+                    'baseline_version' => '2.0.1-ready-for-testing',
+                    'failed_reasons' => [],
+                    'recovery_warnings' => [],
+                    'hallucinated_exercises' => [],
+                    'auto_substituted' => [],
+                    'needs_review' => [],
+                ], $row));
+                $this->saveWithTimestamps($audit, $seq++, $row['logged_at']);
+            }
         }
     }
 
     private function seedPoseCheckSessions(
-        User $testUser,
+        User $demoUser,
         Collection $showcaseUsers,
         Collection $exercises,
         Carbon $now
     ): void {
-        $pool = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($testUser);
+        $pool = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($demoUser);
         $poseExercises = $exercises->filter(fn (Exercise $e) => (bool) $e->has_pose_check)->values();
         if ($poseExercises->isEmpty()) {
             $poseExercises = $exercises->values();
         }
 
+        $issueTemplates = [
+            [
+                'issue_code' => 'SHALLOW_SQUAT',
+                'detail' => 'Góc gối đáy rep đạt 112.4° (> ngưỡng 105°), cần hạ sâu hơn.',
+                'evidence' => ['rule_code' => 'squat.depth_knee_angle_max', 'metric' => 'min_knee_angle', 'observed' => 112.4, 'threshold' => 105.0, 'operator' => '<=', 'unit' => 'deg'],
+            ],
+            [
+                'issue_code' => 'FORWARD_LEAN',
+                'detail' => 'Thân người gập về trước 48.2° vượt ngưỡng cho phép 42°.',
+                'evidence' => ['rule_code' => 'squat.torso_lean_max', 'metric' => 'torso_angle', 'observed' => 48.2, 'threshold' => 42.0, 'operator' => '<=', 'unit' => 'deg'],
+            ],
+            [
+                'issue_code' => 'KNEE_VALGUS',
+                'detail' => 'Đầu gối có xu hướng chụm vào trong (tỷ lệ độ rộng gối/hông 0.71 < 0.78).',
+                'evidence' => ['rule_code' => 'squat.knee_valgus_ratio_min', 'metric' => 'knee_to_ankle_ratio', 'observed' => 0.71, 'threshold' => 0.78, 'operator' => '>=', 'unit' => 'ratio'],
+            ],
+            [
+                'issue_code' => 'HIP_SAG',
+                'detail' => 'Hông bị võng xuống 151.0° (< ngưỡng 162°), cần siết chặt core.',
+                'evidence' => ['rule_code' => 'pushup.hip_alignment_min', 'metric' => 'hip_angle', 'observed' => 151.0, 'threshold' => 162.0, 'operator' => '>=', 'unit' => 'deg'],
+            ],
+            [
+                'issue_code' => 'ELBOW_FLARE',
+                'detail' => 'Khuỷu tay mở rộng 76.5° (> ngưỡng 70°), tăng áp lực khớp vai.',
+                'evidence' => ['rule_code' => 'pushup.elbow_flare_max', 'metric' => 'shoulder_abduction', 'observed' => 76.5, 'threshold' => 70.0, 'operator' => '<=', 'unit' => 'deg'],
+            ],
+        ];
+
+        $uploadDurations = [11.5, 24.0, 44.5, 68.0];
         $seq = 8001;
+
         for ($i = 0; $i < 26; $i++) {
             if ($i < 6) {
                 $daysAgo = $i;
@@ -512,22 +781,60 @@ class ShowcaseDataSeeder extends Seeder
             }
 
             $started = $now->copy()->subDays($daysAgo)->setTime(18, (5 + $i * 11) % 60);
-            $completed = $started->copy()->addSeconds(38);
-            $isFailed = ($i % 9 === 8); // 3 failed, 23 completed
             $mode = ($i % 3 === 0) ? 'upload' : 'realtime';
+            $durationSec = $mode === 'upload' ? $uploadDurations[intdiv($i, 3) % count($uploadDurations)] : null;
+            $processingSec = $mode === 'upload' ? (9 + (intdiv($i, 3) % 4) * 8) : 2;
+            $completed = $started->copy()->addSeconds($processingSec);
+            $isFailed = ($i % 9 === 8); // 3 failed, 23 completed
+            $repCount = $isFailed ? null : (10 + ($i % 7));
+
+            $feedbackJson = null;
+            if (!$isFailed) {
+                $repFeedback = [];
+                for ($r = 1; $r <= $repCount; $r++) {
+                    $t = round($r * 2.4, 1);
+                    if ($r % 5 === 0) {
+                        $tpl = $issueTemplates[($i + $r) % count($issueTemplates)];
+                        $repFeedback[] = [
+                            'rep_index' => $r,
+                            'status' => 'BAD_FORM',
+                            'timestamp_sec' => $t,
+                            'issues' => [$tpl],
+                        ];
+                    } elseif ($r === $repCount && $i % 4 === 2) {
+                        $tpl = $issueTemplates[0];
+                        $repFeedback[] = [
+                            'rep_index' => $r,
+                            'status' => 'NO_REP',
+                            'timestamp_sec' => $t,
+                            'issues' => [$tpl],
+                        ];
+                    } else {
+                        $repFeedback[] = [
+                            'rep_index' => $r,
+                            'status' => 'GOOD_REP',
+                            'timestamp_sec' => $t,
+                            'issues' => [],
+                        ];
+                    }
+                }
+
+                $feedbackJson = [
+                    'summary' => 'Biên độ chuyển động tốt, giữ lưng trung tính ở pha hạ người.',
+                    'cues' => ['Giữ đầu gối thẳng hàng với mũi chân', 'Hít sâu trước khi hạ tạ'],
+                    'rep_feedback' => $repFeedback,
+                ];
+            }
 
             $session = new PoseCheckSession([
                 'user_id' => $pool[$i % $pool->count()]->id,
                 'exercise_id' => $poseExercises[$i % $poseExercises->count()]->id,
                 'mode' => $mode,
-                'video_duration_sec' => $mode === 'upload' ? 28.5 : null,
+                'video_duration_sec' => $durationSec,
                 'status' => $isFailed ? 'failed' : 'completed',
-                'rep_count' => $isFailed ? null : (10 + ($i % 9)),
+                'rep_count' => $repCount,
                 'score' => $isFailed ? null : round(74.5 + (($i * 3.7) % 21.5), 1),
-                'feedback_json' => $isFailed ? null : [
-                    'summary' => 'Biên độ chuyển động tốt, giữ lưng trung tính ở pha hạ người.',
-                    'cues' => ['Giữ đầu gối thẳng hàng với mũi chân', 'Hít sâu trước khi hạ tạ'],
-                ],
+                'feedback_json' => $feedbackJson,
                 'worker_version' => 'mediapipe-0.10.14',
                 'error_code' => $isFailed ? 'LOW_LIGHT' : null,
                 'error_message' => $isFailed ? 'Ánh sáng khung hình quá tối, không nhận diện đủ 33 điểm khớp.' : null,
@@ -535,6 +842,82 @@ class ShowcaseDataSeeder extends Seeder
                 'completed_at' => $completed,
             ]);
             $this->saveWithTimestamps($session, $seq++, $started, $completed);
+        }
+    }
+
+    private function seedWorkoutRoutines(User $demoUser, Collection $exercises, Carbon $now): void
+    {
+        $exList = $exercises->values();
+        $ex = fn (int $idx) => $exList[$idx % $exList->count()];
+
+        $routines = [
+            [
+                'title' => 'Upper / Lower Tăng Cơ 4 Buổi',
+                'description' => 'Lịch tập cân bằng sức mạnh và phì đại cơ bắp 4 ngày/tuần.',
+                'target_split' => 'upper_lower',
+                'schedule_days' => ['monday', 'tuesday', 'thursday', 'friday'],
+                'is_active' => true,
+                'routine_data' => [
+                    'days' => [
+                        ['day' => 'monday', 'focus' => 'Upper A', 'exercises' => [['exercise_id' => $ex(1)->id, 'name' => $ex(1)->name, 'sets' => 4, 'reps' => '8-10']]],
+                        ['day' => 'tuesday', 'focus' => 'Lower A', 'exercises' => [['exercise_id' => $ex(0)->id, 'name' => $ex(0)->name, 'sets' => 4, 'reps' => '6-8']]],
+                    ],
+                ],
+                'days_ago' => 21,
+            ],
+            [
+                'title' => 'Push / Pull / Legs Cơ Bản',
+                'description' => 'Lịch tập 3 buổi linh hoạt cho tuần bận rộn.',
+                'target_split' => 'ppl',
+                'schedule_days' => ['monday', 'wednesday', 'friday'],
+                'is_active' => false,
+                'routine_data' => [
+                    'days' => [
+                        ['day' => 'monday', 'focus' => 'Push', 'exercises' => [['exercise_id' => $ex(3)->id, 'name' => $ex(3)->name, 'sets' => 3, 'reps' => '10-12']]],
+                    ],
+                ],
+                'days_ago' => 45,
+            ],
+        ];
+
+        $seq = 11001;
+        foreach ($routines as $r) {
+            $ts = $now->copy()->subDays($r['days_ago']);
+            $routine = new WorkoutRoutine([
+                'user_id' => $demoUser->id,
+                'title' => $r['title'],
+                'description' => $r['description'],
+                'target_split' => $r['target_split'],
+                'schedule_days' => $r['schedule_days'],
+                'routine_data' => $r['routine_data'],
+                'is_active' => $r['is_active'],
+            ]);
+            $this->saveWithTimestamps($routine, $seq++, $ts);
+        }
+    }
+
+    /**
+     * @param Collection<int, WorkoutLog> $workoutLogs
+     */
+    private function seedXpEvents(User $demoUser, Collection $workoutLogs, Carbon $now): void
+    {
+        $demoWorkouts = $workoutLogs->where('user_id', $demoUser->id)->values();
+        $sources = ['workout_completed', 'nutrition_logged', 'pose_check_completed'];
+
+        $seq = 12001;
+        for ($i = 0; $i < 15; $i++) {
+            $ts = $now->copy()->subDays($i * 2)->setTime(20, 0);
+            $sourceType = $sources[$i % count($sources)];
+            $event = new XpEvent([
+                'user_id' => $demoUser->id,
+                'event_key' => sprintf('showcase:xp:%03d', $i + 1),
+                'source_type' => $sourceType,
+                'source_id' => $sourceType === 'workout_completed' ? $demoWorkouts->get($i)?->id : null,
+                'xp_delta' => 50 + ($i % 4) * 25,
+                'created_at' => $ts,
+            ]);
+            $event->forceFill(['id' => $this->showcaseUuid($seq++)]);
+            $event->save();
         }
     }
 
@@ -621,13 +1004,16 @@ class ShowcaseDataSeeder extends Seeder
         }
     }
 
+    /**
+     * @return Collection<int, CommunityPost>
+     */
     private function seedCommunity(
-        User $testUser,
+        User $demoUser,
         Collection $showcaseUsers,
         Collection $workoutLogs,
         Carbon $now
-    ): void {
-        $authors = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($testUser);
+    ): Collection {
+        $authors = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values()->prepend($demoUser);
         $postsData = [
             ['content' => 'Hoàn thành mốc streak 6 ngày liên tiếp! Cảm giác form squat hôm nay ổn hơn tuần trước rất nhiều.', 'days_ago' => 0, 'likes' => 14],
             ['content' => 'Vừa test tính năng AI Pose cho Push-up đạt 92.4 điểm, máy nhắc giữ hông cao rất kịp lúc.', 'days_ago' => 1, 'likes' => 21],
@@ -650,6 +1036,7 @@ class ShowcaseDataSeeder extends Seeder
 
         $postSeq = 9001;
         $commentSeq = 9501;
+        $createdPosts = collect();
 
         foreach ($postsData as $i => $p) {
             $ts = $now->copy()->subDays($p['days_ago'])->setTime(19, 10 + $i);
@@ -666,6 +1053,7 @@ class ShowcaseDataSeeder extends Seeder
             }
 
             $this->saveWithTimestamps($post, $postSeq++, $ts);
+            $createdPosts->push($post);
 
             if (!empty($p['deleted'])) {
                 continue;
@@ -697,6 +1085,67 @@ class ShowcaseDataSeeder extends Seeder
 
             $post->timestamps = false;
             $post->forceFill(['comments_count' => $activeCommentsCount])->save();
+        }
+
+        return $createdPosts;
+    }
+
+    /**
+     * @param Collection<int, CommunityPost> $posts
+     */
+    private function seedSocialGraph(
+        User $demoUser,
+        Collection $showcaseUsers,
+        Collection $posts,
+        Carbon $now
+    ): void {
+        $activeShowcaseUsers = $showcaseUsers->filter(fn (User $u) => !$u->trashed())->values();
+
+        $followRows = [];
+        foreach ($activeShowcaseUsers->take(5) as $idx => $target) {
+            $ts = $now->copy()->subDays(10 - $idx);
+            $followRows[] = [
+                'follower_id' => $demoUser->id,
+                'following_id' => $target->id,
+                'created_at' => $ts,
+                'updated_at' => $ts,
+            ];
+        }
+        foreach ($activeShowcaseUsers->take(6) as $idx => $follower) {
+            $ts = $now->copy()->subDays(8 - ($idx % 6));
+            $followRows[] = [
+                'follower_id' => $follower->id,
+                'following_id' => $demoUser->id,
+                'created_at' => $ts,
+                'updated_at' => $ts,
+            ];
+        }
+        if ($followRows !== []) {
+            DB::table('user_follows')->insertOrIgnore($followRows);
+        }
+
+        $likeRows = [];
+        $visiblePosts = $posts->filter(fn (CommunityPost $p) => !$p->trashed())->values();
+        foreach ($visiblePosts as $pIdx => $post) {
+            foreach ($activeShowcaseUsers->slice($pIdx % 3, 4) as $u) {
+                $likeRows[] = [
+                    'user_id' => $u->id,
+                    'post_id' => $post->id,
+                    'created_at' => $post->created_at ?? $now,
+                    'updated_at' => $post->created_at ?? $now,
+                ];
+            }
+            if ($pIdx % 2 === 0) {
+                $likeRows[] = [
+                    'user_id' => $demoUser->id,
+                    'post_id' => $post->id,
+                    'created_at' => $post->created_at ?? $now,
+                    'updated_at' => $post->created_at ?? $now,
+                ];
+            }
+        }
+        if ($likeRows !== []) {
+            DB::table('post_likes')->insertOrIgnore($likeRows);
         }
     }
 }
