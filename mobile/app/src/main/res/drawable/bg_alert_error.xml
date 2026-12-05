@@ -2,7 +2,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/error_bg" />
-    <stroke android:width="@dimen/border_width_standard" android:color="#FECACA" />
+    <stroke android:width="@dimen/border_width_standard" android:color="@color/alert_error_border" />
     <corners android:radius="@dimen/radius_button" />
 </shape>
-

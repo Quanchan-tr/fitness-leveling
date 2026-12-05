@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
@@ -36,7 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ExercisePickerModalActivity : AppCompatActivity() {
+class ExercisePickerModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalExercisePickerBinding
     private val selectedMap = linkedMapOf<String, ExerciseDto>()
@@ -292,13 +293,23 @@ class ExercisePickerModalActivity : AppCompatActivity() {
                 layoutParams = RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT,
                     RecyclerView.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 14 }
-                background = ContextCompat.getDrawable(ctx, R.drawable.bg_card_selectable)
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(24, 20, 24, 20)
+                )
+                setBackgroundColor(ContextCompat.getColor(ctx, R.color.surface))
+                orientation = LinearLayout.VERTICAL
                 isClickable = true
                 isFocusable = true
+            }
+
+            val contentRow = LinearLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val padH = WindowInsetsHelper.dpToPx(ctx, 16f)
+                val padV = WindowInsetsHelper.dpToPx(ctx, 12f)
+                setPadding(padH, padV, padH, padV)
             }
 
             val thumb = ImageView(ctx).apply {
@@ -331,12 +342,22 @@ class ExercisePickerModalActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(56, 56)
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_modal_circle_primary)
                 setPadding(12, 12, 12, 12)
-                setColorFilter(ContextCompat.getColor(ctx, R.color.white))
+                setColorFilter(ContextCompat.getColor(ctx, R.color.on_primary))
             }
 
-            row.addView(thumb)
-            row.addView(infoCol)
-            row.addView(btnCheck)
+            val divider = View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    WindowInsetsHelper.dpToPx(ctx, 1f)
+                )
+                setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+            }
+
+            contentRow.addView(thumb)
+            contentRow.addView(infoCol)
+            contentRow.addView(btnCheck)
+            row.addView(contentRow)
+            row.addView(divider)
             return ExViewHolder(row, thumb, tvName, tvSub, btnCheck)
         }
 
@@ -355,15 +376,17 @@ class ExercisePickerModalActivity : AppCompatActivity() {
                 ?: SessionManager.getInstance(this@ExercisePickerModalActivity).getCustomExerciseMediaPath(ex.id)
             holder.thumb.loadUrl(thumbUrl, R.drawable.ic_dumbbell_solid)
 
-            holder.row.background = ContextCompat.getDrawable(
-                this@ExercisePickerModalActivity,
-                if (isSelected) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
+            holder.row.setBackgroundColor(
+                ContextCompat.getColor(
+                    this@ExercisePickerModalActivity,
+                    if (isSelected) R.color.primary else R.color.surface
+                )
             )
             holder.tvName.setTextColor(
-                ContextCompat.getColor(this@ExercisePickerModalActivity, if (isSelected) R.color.white else R.color.text_dark)
+                ContextCompat.getColor(this@ExercisePickerModalActivity, if (isSelected) R.color.on_primary else R.color.text_dark)
             )
             holder.tvSub.setTextColor(
-                ContextCompat.getColor(this@ExercisePickerModalActivity, if (isSelected) R.color.white else R.color.text_secondary)
+                ContextCompat.getColor(this@ExercisePickerModalActivity, if (isSelected) R.color.on_primary else R.color.text_secondary)
             )
             holder.btnCheck.setImageResource(if (isSelected) R.drawable.ic_check_solid else R.drawable.ic_plus_solid)
 

@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.workout
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class AiWorkoutPlannerActivity : AppCompatActivity() {
+class AiWorkoutPlannerActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAiWorkoutPlannerBinding
     private lateinit var session: SessionManager

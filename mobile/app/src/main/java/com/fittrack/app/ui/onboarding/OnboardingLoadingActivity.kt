@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.onboarding
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class OnboardingLoadingActivity : AppCompatActivity() {
+class OnboardingLoadingActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOnboardingLoadingBinding
     private lateinit var session: SessionManager

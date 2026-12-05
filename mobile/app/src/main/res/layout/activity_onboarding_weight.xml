@@ -67,7 +67,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="@string/unit_kilograms"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 

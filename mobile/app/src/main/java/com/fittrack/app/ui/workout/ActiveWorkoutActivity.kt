@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.workout
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
@@ -45,7 +46,7 @@ data class ActiveExerciseItem(
     val equipment: String = ""
 )
 
-class ActiveWorkoutActivity : AppCompatActivity() {
+class ActiveWorkoutActivity : BaseActivity() {
 
     private lateinit var binding: ActivityActiveWorkoutBinding
     private lateinit var session: SessionManager
@@ -74,7 +75,8 @@ class ActiveWorkoutActivity : AppCompatActivity() {
             this,
             binding.root,
             binding.layoutHeader,
-            binding.layoutBottomActions
+            binding.layoutBottomActions,
+            includeIme = true
         )
 
         session = SessionManager.getInstance(this)

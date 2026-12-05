@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -15,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DailyQuestsModalActivity : AppCompatActivity() {
+class DailyQuestsModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalDailyQuestsBinding
 

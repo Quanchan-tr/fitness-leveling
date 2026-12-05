@@ -12,10 +12,11 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.lifecycleScope
 import com.fittrack.app.MainActivity
+import com.fittrack.app.R
+import com.fittrack.app.ui.BaseActivity
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.ChangePasswordRequest
 import com.fittrack.app.data.session.SessionManager
@@ -31,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : BaseActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var session: SessionManager
@@ -106,6 +107,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchRestVibrate.isChecked = session.restVibrationEnabled
         binding.tvRestRingtoneVal.text = session.restRingtoneTitle
         binding.tvDefaultRestTimeVal.text = "${session.defaultRestSeconds} giây"
+        binding.tvFontScaleVal.text = session.getFontScaleLabel()
     }
 
     private fun setupListeners() {
@@ -114,6 +116,7 @@ class SettingsActivity : AppCompatActivity() {
             binding.rowChangePassword,
             binding.rowRestRingtone,
             binding.rowDefaultRestTime,
+            binding.rowFontScale,
             binding.btnLogout
         )
 
@@ -157,6 +160,10 @@ class SettingsActivity : AppCompatActivity() {
             AppCompatDelegate.setDefaultNightMode(
                 if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
             )
+        }
+
+        binding.rowFontScale.setOnClickListener {
+            showFontScalePicker()
         }
 
         binding.rowLanguage.setOnClickListener {
@@ -247,6 +254,30 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         dialog.show()
+    }
+
+    private fun showFontScalePicker() {
+        val options = listOf("Nhỏ (0.9x)", "Chuẩn (1.0x)", "Lớn (1.12x)")
+        val values = listOf(
+            SessionManager.FONT_SCALE_SMALL,
+            SessionManager.FONT_SCALE_NORMAL,
+            SessionManager.FONT_SCALE_LARGE
+        )
+        val checkedIdx = values.indexOfFirst { kotlin.math.abs(it - session.appFontScale) < 0.01f }.coerceAtLeast(1)
+
+        FitTrackDialogHelper.showSingleChoiceDialog(
+            context = this,
+            title = "Cỡ chữ hiển thị",
+            items = options,
+            selectedIndex = checkedIdx,
+            closeText = "Đóng"
+        ) { which ->
+            val selected = values[which]
+            if (kotlin.math.abs(selected - session.appFontScale) > 0.001f) {
+                session.appFontScale = selected
+                recreate()
+            }
+        }
     }
 
     private fun showDefaultRestDurationPicker() {

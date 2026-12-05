@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.onboarding
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -21,7 +22,7 @@ import com.fittrack.app.util.WindowInsetsHelper
 import java.text.Normalizer
 import java.util.Locale
 
-class OnboardingEquipmentActivity : AppCompatActivity() {
+class OnboardingEquipmentActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOnboardingEquipmentBinding
     private lateinit var session: SessionManager

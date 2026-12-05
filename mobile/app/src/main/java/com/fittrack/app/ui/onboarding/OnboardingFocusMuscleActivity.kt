@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.onboarding
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -9,7 +10,7 @@ import com.fittrack.app.R
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityOnboardingFocusMuscleBinding
 
-class OnboardingFocusMuscleActivity : AppCompatActivity() {
+class OnboardingFocusMuscleActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOnboardingFocusMuscleBinding
     private lateinit var session: SessionManager

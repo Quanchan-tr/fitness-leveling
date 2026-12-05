@@ -27,6 +27,10 @@
         <!-- CheckBox Component Style -->
         <item name="checkboxStyle">@style/Widget.FitTrack.CheckBox</item>
 
+        <!-- Typography -->
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+
         <!-- Native Activity Transitions -->
         <item name="android:windowAnimationStyle">@style/Animation.FitTrack.Activity</item>
     </style>
@@ -48,6 +52,8 @@
         <item name="android:windowAnimationStyle">@style/Animation.FitTrack.ModalSheet</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="fontFamily">@font/be_vietnam_pro</item>
     </style>
 
     <style name="ThemeOverlay.FitTrack.BottomSheet" parent="Theme.MaterialComponents.BottomSheetDialog">

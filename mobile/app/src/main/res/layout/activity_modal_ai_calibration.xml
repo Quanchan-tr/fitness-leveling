@@ -83,7 +83,7 @@
                 android:layout_height="64dp"
                 android:contentDescription="@string/cd_human_skeleton"
                 app:srcCompat="@drawable/ic_user_solid"
-                app:tint="@color/white"
+                app:tint="@color/on_primary"
                 app:layout_constraintBottom_toTopOf="@+id/tv_calib_status"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

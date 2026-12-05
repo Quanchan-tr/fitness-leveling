@@ -208,10 +208,12 @@ class BodyMetricsFragment : Fragment() {
             val bodyFat = latest.bodyFatPct ?: estimateBodyFat(bmi)
 
             b.tvMetricWeightVal.text = String.format(Locale.US, "%.1f kg", latest.weightKg)
-            b.tvMetricWeightDiff.text = MetricFormatHelper.formatMetricDelta(
-                latest.weightKg,
-                previous?.weightKg,
-                "kg"
+            b.tvMetricWeightDiff.text = compactDeltaLabel(
+                MetricFormatHelper.formatMetricDelta(
+                    latest.weightKg,
+                    previous?.weightKg,
+                    "kg"
+                )
             )
             val positiveWeight = MetricFormatHelper.isDeltaPositiveOrNeutral(latest.weightKg, previous?.weightKg)
             b.tvMetricWeightDiff.setTextColor(
@@ -226,10 +228,12 @@ class BodyMetricsFragment : Fragment() {
 
             b.tvMetricFatVal.text = String.format(Locale.US, "%.1f%%", bodyFat)
             val prevFat = previous?.let { it.bodyFatPct ?: estimateBodyFat(computeBmi(it.weightKg, it.heightCm)) }
-            b.tvMetricFatDiff.text = MetricFormatHelper.formatMetricDelta(
-                bodyFat,
-                prevFat,
-                "%"
+            b.tvMetricFatDiff.text = compactDeltaLabel(
+                MetricFormatHelper.formatMetricDelta(
+                    bodyFat,
+                    prevFat,
+                    "%"
+                )
             )
 
             session.userWeightKg = latest.weightKg
@@ -242,6 +246,12 @@ class BodyMetricsFragment : Fragment() {
         }
     }
 
+    private fun compactDeltaLabel(raw: String): String = when {
+        raw == "Chưa có dữ liệu" -> "Chưa đo"
+        raw.startsWith("Ổn định") -> "Ổn định"
+        else -> raw
+    }
+
     private fun renderEmptyMetricsState() {
         val b = _binding ?: return
         cachedMetrics = emptyList()
@@ -249,17 +259,17 @@ class BodyMetricsFragment : Fragment() {
         if (weightFallback > 0.0) {
             val bmi = computeBmi(weightFallback)
             b.tvMetricWeightVal.text = String.format(Locale.US, "%.1f kg", weightFallback)
-            b.tvMetricWeightDiff.text = "Chưa có lịch sử đo"
+            b.tvMetricWeightDiff.text = "Chưa đo"
             b.tvMetricBmiVal.text = String.format(Locale.US, "%.1f", bmi)
             b.tvMetricBmiDesc.text = classifyBmi(bmi)
         } else {
             b.tvMetricWeightVal.text = "-- kg"
-            b.tvMetricWeightDiff.text = "Chưa có dữ liệu"
+            b.tvMetricWeightDiff.text = "Chưa đo"
             b.tvMetricBmiVal.text = "--"
-            b.tvMetricBmiDesc.text = "Chưa có dữ liệu"
+            b.tvMetricBmiDesc.text = "Chưa đo"
         }
         b.tvMetricFatVal.text = "-- %"
-        b.tvMetricFatDiff.text = "Chưa có dữ liệu"
+        b.tvMetricFatDiff.text = "Chưa đo"
         b.chartWeightTrend.setData(emptyList(), unit = if (isBodyFatChart) "%" else "kg")
         b.tvTrendChartDesc.text = "Chưa có dữ liệu biểu đồ xu hướng."
         renderMetricHistory()
@@ -294,7 +304,7 @@ class BodyMetricsFragment : Fragment() {
         binding.btnToggleChartView.setOnClickListener {
             isBodyFatChart = !isBodyFatChart
             binding.btnToggleChartView.text = if (isBodyFatChart) "Xem Cân nặng" else "Xem % Mỡ"
-            binding.tvChartTitle.text = if (isBodyFatChart) "Xu hướng Tỷ lệ mỡ (%)" else "Xu hướng Cân nặng (kg)"
+            binding.tvChartTitle.text = if (isBodyFatChart) "Xu hướng tỷ lệ mỡ (%)" else "Xu hướng cân nặng"
             updateMetricsChart()
         }
     }
@@ -571,30 +581,41 @@ class BodyMetricsFragment : Fragment() {
 
     private fun renderNutritionLogsFromApi(logs: List<NutritionLogDto>) {
         val b = _binding ?: return
+        val ctx = context ?: return
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val todayLogs = logs.filter { it.logDate.isNullOrBlank() || it.logDate.startsWith(todayStr) }
 
         updateMacroProgressDisplay(todayLogs)
-        renderMealSection(
-            b.llContainerBreakfast,
-            todayLogs.filter { it.mealType.equals("breakfast", true) },
-            "Chưa có món ăn cho bữa sáng"
-        )
-        renderMealSection(
-            b.llContainerLunch,
-            todayLogs.filter { it.mealType.equals("lunch", true) },
-            "Chưa có món ăn cho bữa trưa"
-        )
-        renderMealSection(
-            b.llContainerDinner,
-            todayLogs.filter { it.mealType.equals("dinner", true) },
-            "Chưa có món ăn cho bữa tối"
-        )
-        renderMealSection(
-            b.llContainerSnack,
-            todayLogs.filter { !it.mealType.equals("breakfast", true) && !it.mealType.equals("lunch", true) && !it.mealType.equals("dinner", true) },
-            "Chưa có món ăn cho bữa phụ"
-        )
+
+        val breakfastLogs = todayLogs.filter { it.mealType.equals("breakfast", true) }
+        val lunchLogs = todayLogs.filter { it.mealType.equals("lunch", true) }
+        val dinnerLogs = todayLogs.filter { it.mealType.equals("dinner", true) }
+        val snackLogs = todayLogs.filter {
+            !it.mealType.equals("breakfast", true) &&
+                !it.mealType.equals("lunch", true) &&
+                !it.mealType.equals("dinner", true)
+        }
+
+        fun bindMealKcal(tv: TextView, items: List<NutritionLogDto>) {
+            val sum = items.sumOf { it.calories }
+            tv.text = if (items.isEmpty()) "0 kcal" else "$sum kcal (${items.size})"
+            tv.setTextColor(
+                ContextCompat.getColor(
+                    ctx,
+                    if (sum > 0) R.color.primary else R.color.text_muted
+                )
+            )
+        }
+
+        bindMealKcal(b.tvBreakfastKcal, breakfastLogs)
+        bindMealKcal(b.tvLunchKcal, lunchLogs)
+        bindMealKcal(b.tvDinnerKcal, dinnerLogs)
+        bindMealKcal(b.tvSnackKcal, snackLogs)
+
+        renderMealSection(b.llContainerBreakfast, breakfastLogs, "Chạm + để thêm")
+        renderMealSection(b.llContainerLunch, lunchLogs, "Chạm + để thêm")
+        renderMealSection(b.llContainerDinner, dinnerLogs, "Chạm + để thêm")
+        renderMealSection(b.llContainerSnack, snackLogs, "Chạm + để thêm")
         renderNutritionHistory(logs)
     }
 
@@ -655,57 +676,56 @@ class BodyMetricsFragment : Fragment() {
                 text = emptyText
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_muted))
                 textSize = 11.5f
-                setPadding(dpToPx(4), dpToPx(6), dpToPx(4), dpToPx(6))
+                setPadding(0, dpToPx(6), 0, dpToPx(4))
             }
             container.addView(tvEmpty)
             return
         }
 
-        items.forEach { log ->
+        items.forEachIndexed { idx, log ->
+            if (idx > 0) {
+                container.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
+                    setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+                })
+            }
+
             val isSelected = selectedMealLogIds.contains(log.id)
             val row = LinearLayout(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dpToPx(6) }
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = ContextCompat.getDrawable(
-                    ctx,
-                    if (isSelected) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
                 )
-                setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+                orientation = LinearLayout.VERTICAL
+                if (isSelected) {
+                    setBackgroundColor(ContextCompat.getColor(ctx, R.color.primary_light))
+                } else {
+                    val outValue = android.util.TypedValue()
+                    ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+                    setBackgroundResource(outValue.resourceId)
+                }
+                setPadding(dpToPx(4), dpToPx(7), dpToPx(4), dpToPx(7))
                 isClickable = true
                 isFocusable = true
                 isLongClickable = true
             }
 
-            val textColor = ContextCompat.getColor(
-                ctx,
-                if (isSelected) R.color.white else R.color.text_dark
-            )
-            val subColor = ContextCompat.getColor(
-                ctx,
-                if (isSelected) R.color.white else R.color.primary
-            )
-
             val tvName = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 text = log.foodName
-                setTextColor(textColor)
+                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.primary else R.color.text_dark))
                 textSize = 12.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTypeface(null, Typeface.BOLD)
             }
 
             val tvMacro = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dpToPx(8) }
                 text = "${log.calories} kcal • ${log.proteinGrams.toInt()}g P"
-                setTextColor(subColor)
+                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.primary else R.color.text_secondary))
                 textSize = 11f
-                setTypeface(null, Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dpToPx(1), 0, 0)
             }
 
             row.addView(tvName)
@@ -795,8 +815,8 @@ class BodyMetricsFragment : Fragment() {
             container.addView(TextView(ctx).apply {
                 text = "Chưa có lịch sử dinh dưỡng."
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_muted))
-                textSize = 12f
-                setPadding(0, dpToPx(8), 0, dpToPx(8))
+                textSize = 12.5f
+                setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
             })
             return
         }
@@ -807,6 +827,12 @@ class BodyMetricsFragment : Fragment() {
             .take(14)
 
         grouped.forEachIndexed { idx, (date, dayLogs) ->
+            if (idx > 0) {
+                container.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
+                    setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+                })
+            }
             val cal = dayLogs.sumOf { it.calories }
             val p = dayLogs.sumOf { it.proteinGrams }.roundToInt()
             val c = dayLogs.sumOf { it.carbsGrams }.roundToInt()
@@ -816,23 +842,28 @@ class BodyMetricsFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = if (idx == 0) 0 else dpToPx(8) }
+                )
                 orientation = LinearLayout.VERTICAL
-                background = ContextCompat.getDrawable(ctx, R.drawable.bg_tag_chip)
-                setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+                val outValue = android.util.TypedValue()
+                ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+                setBackgroundResource(outValue.resourceId)
+                setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
                 isClickable = true
                 isFocusable = true
             }
             row.addView(TextView(ctx).apply {
                 text = date
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
-                textSize = 12.5f
+                textSize = 13.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTypeface(null, Typeface.BOLD)
             })
             row.addView(TextView(ctx).apply {
                 text = "$cal kcal • Đạm: ${p}g • Carb: ${c}g • Béo: ${f}g (${dayLogs.size} món)"
-                setTextColor(ContextCompat.getColor(ctx, R.color.text_slate))
-                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                textSize = 12f
+                setPadding(0, dpToPx(2), 0, 0)
             })
             row.setOnClickListener {
                 showDayNutritionDetailDialog(date, "$cal kcal", "${p}g", "${c}g", "${f}g")
@@ -1120,12 +1151,12 @@ class BodyMetricsFragment : Fragment() {
                         if (checked) R.drawable.bg_card_selected_orange else android.R.color.transparent
                     )
                     label.setTextColor(
-                        ContextCompat.getColor(ctx, if (checked) R.color.white else R.color.text_dark)
+                        ContextCompat.getColor(ctx, if (checked) R.color.on_primary else R.color.text_dark)
                     )
                     if (checked) {
                         dot.background = ContextCompat.getDrawable(ctx, R.drawable.bg_modal_circle_white_outline)
                         dot.setImageResource(R.drawable.ic_check_solid)
-                        dot.setColorFilter(ContextCompat.getColor(ctx, R.color.white))
+                        dot.setColorFilter(ContextCompat.getColor(ctx, R.color.on_primary))
                     } else {
                         dot.background = ContextCompat.getDrawable(ctx, R.drawable.bg_modal_circle_primary)
                         dot.setImageDrawable(null)
@@ -1169,7 +1200,7 @@ class BodyMetricsFragment : Fragment() {
                         ctx,
                         if (active) R.drawable.bg_subtab_pill_active else R.drawable.bg_subtab_pill_inactive
                     )
-                    v.setTextColor(ContextCompat.getColor(ctx, if (active) R.color.white else R.color.text_dark))
+                    v.setTextColor(ContextCompat.getColor(ctx, if (active) R.color.on_primary else R.color.text_dark))
                 }
                 runFoodSearch(etSearch.text?.toString().orEmpty())
             }
@@ -1196,7 +1227,7 @@ class BodyMetricsFragment : Fragment() {
         tabDataset.setOnClickListener {
             isDatasetMode = true
             tabDataset.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-            tabDataset.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            tabDataset.setTextColor(ContextCompat.getColor(ctx, R.color.on_primary))
             tabManual.setBackgroundColor(Color.TRANSPARENT)
             tabManual.setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
             layoutDataset.visibility = View.VISIBLE
@@ -1208,7 +1239,7 @@ class BodyMetricsFragment : Fragment() {
         tabManual.setOnClickListener {
             isDatasetMode = false
             tabManual.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-            tabManual.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            tabManual.setTextColor(ContextCompat.getColor(ctx, R.color.on_primary))
             tabDataset.setBackgroundColor(Color.TRANSPARENT)
             tabDataset.setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
             layoutDataset.visibility = View.GONE
@@ -1358,19 +1389,28 @@ class BodyMetricsFragment : Fragment() {
         b.tvCombosEmpty.visibility = View.GONE
 
         combos.forEachIndexed { idx, combo ->
+            if (idx > 0) {
+                container.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
+                    setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+                })
+            }
             val isSelected = selectedComboIds.contains(combo.id)
             val card = LinearLayout(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = if (idx == 0) 0 else dpToPx(8) }
-                background = ContextCompat.getDrawable(
-                    ctx,
-                    if (isSelected) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
                 )
+                if (isSelected) {
+                    setBackgroundColor(ContextCompat.getColor(ctx, R.color.primary_light))
+                } else {
+                    val outValue = android.util.TypedValue()
+                    ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+                    setBackgroundResource(outValue.resourceId)
+                }
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10))
+                setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
                 isClickable = true
                 isFocusable = true
                 isLongClickable = true
@@ -1383,15 +1423,19 @@ class BodyMetricsFragment : Fragment() {
 
             textContainer.addView(TextView(ctx).apply {
                 text = "${combo.name} (${combo.calories} kcal • ${combo.protein}g P)"
-                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.text_dark))
-                textSize = 12.5f
+                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.primary else R.color.text_dark))
+                textSize = 13.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTypeface(null, Typeface.BOLD)
             })
             textContainer.addView(TextView(ctx).apply {
                 text = combo.itemsText
-                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.text_slate))
-                textSize = 11f
+                setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.primary else R.color.text_secondary))
+                textSize = 12f
                 maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dpToPx(2), 0, 0)
             })
 
             card.addView(textContainer)
@@ -1458,7 +1502,7 @@ class BodyMetricsFragment : Fragment() {
                     c.setTextColor(
                         ContextCompat.getColor(
                             ctx,
-                            if (active) R.color.white else R.color.subtab_pill_inactive_text
+                            if (active) R.color.on_primary else R.color.subtab_pill_inactive_text
                         )
                     )
                 }
@@ -1527,20 +1571,25 @@ class BodyMetricsFragment : Fragment() {
         val b = _binding ?: return
         val ctx = context ?: return
         isNutritionActive = isNutrition
+        b.btnLogMetrics.visibility = if (isNutrition) View.GONE else View.VISIBLE
         if (isNutrition) {
             b.scrollNutrition.visibility = View.VISIBLE
             b.scrollBodyMetrics.visibility = View.GONE
-            b.btnToNutrition.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-            b.btnToNutrition.setTextColor(ContextCompat.getColor(ctx, R.color.white))
-            b.tabBodyMetrics.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_inactive)
-            b.tabBodyMetrics.setTextColor(ContextCompat.getColor(ctx, R.color.subtab_pill_inactive_text))
+            b.btnToNutrition.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_active)
+            b.btnToNutrition.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+            b.btnToNutrition.setTypeface(null, Typeface.BOLD)
+            b.tabBodyMetrics.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_inactive)
+            b.tabBodyMetrics.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            b.tabBodyMetrics.setTypeface(null, Typeface.NORMAL)
         } else {
             b.scrollNutrition.visibility = View.GONE
             b.scrollBodyMetrics.visibility = View.VISIBLE
-            b.tabBodyMetrics.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-            b.tabBodyMetrics.setTextColor(ContextCompat.getColor(ctx, R.color.white))
-            b.btnToNutrition.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_inactive)
-            b.btnToNutrition.setTextColor(ContextCompat.getColor(ctx, R.color.subtab_pill_inactive_text))
+            b.tabBodyMetrics.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_active)
+            b.tabBodyMetrics.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+            b.tabBodyMetrics.setTypeface(null, Typeface.BOLD)
+            b.btnToNutrition.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_inactive)
+            b.btnToNutrition.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            b.btnToNutrition.setTypeface(null, Typeface.NORMAL)
         }
     }
 

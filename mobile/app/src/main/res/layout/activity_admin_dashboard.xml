@@ -10,13 +10,14 @@
         android:id="@+id/layout_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/header_height"
         android:background="@color/admin_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="12dp"
+        android:paddingTop="8dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="12dp"
+        android:paddingBottom="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -28,7 +29,7 @@
             android:contentDescription="Admin"
             android:padding="7dp"
             app:srcCompat="@drawable/ic_shield_solid"
-            app:tint="@color/white" />
+            app:tint="@color/on_primary" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -160,7 +161,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="+ Thêm bài tập"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -214,7 +215,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="30 ngày"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -572,7 +573,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="Buổi tập"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -805,7 +806,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="8dp"
                         android:layout_marginTop="6dp"
-                        android:background="#FEF3C7"
+                        android:background="@color/admin_warn_bg"
                         android:orientation="horizontal"
                         android:weightSum="100">
 
@@ -821,7 +822,7 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="0"
-                            android:background="#FBBF24" />
+                            android:background="@color/admin_warn_accent" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -845,7 +846,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Fallback: 0"
-                            android:textColor="#D97706"
+                            android:textColor="@color/admin_warn_text"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -972,7 +973,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="8dp"
                         android:layout_marginTop="6dp"
-                        android:background="#E2E8F0"
+                        android:background="@color/admin_bar_track"
                         android:orientation="horizontal"
                         android:weightSum="100">
 
@@ -981,14 +982,14 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="50"
-                            android:background="#6366F1" />
+                            android:background="@color/admin_chart_indigo" />
 
                         <View
                             android:id="@+id/bar_pose_realtime"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="50"
-                            android:background="#38BDF8" />
+                            android:background="@color/admin_chart_sky" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -1003,7 +1004,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Upload: 0"
-                            android:textColor="#4F46E5"
+                            android:textColor="@color/admin_chart_indigo_text"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
 
@@ -1012,7 +1013,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Realtime: 0"
-                            android:textColor="#0284C7"
+                            android:textColor="@color/admin_chart_sky_text"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -1052,7 +1053,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="8dp"
                         android:layout_marginTop="6dp"
-                        android:background="#FFE4E6"
+                        android:background="@color/admin_rose_bg"
                         android:orientation="horizontal"
                         android:weightSum="100">
 

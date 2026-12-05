@@ -239,14 +239,14 @@
     <string name="tab_nutrition_shortcut">Dinh dưỡng</string>
     <string name="metric_weight_label">Cân nặng</string>
     <string name="metric_weight_val">-- kg</string>
-    <string name="metric_weight_diff">Chưa có đối chiếu</string>
-    <string name="metric_bmi_label">Chỉ số BMI</string>
+    <string name="metric_weight_diff">Chưa đo</string>
+    <string name="metric_bmi_label">BMI</string>
     <string name="metric_bmi_val">--</string>
     <string name="metric_bmi_desc">Chưa đo</string>
-    <string name="metric_fat_label">Tỷ lệ mỡ</string>
+    <string name="metric_fat_label">% Mỡ</string>
     <string name="metric_fat_val">--%</string>
-    <string name="metric_fat_diff">Chưa có đối chiếu</string>
-    <string name="metric_trend_chart_title">Xu hướng cân nặng (kg)</string>
+    <string name="metric_fat_diff">Chưa đo</string>
+    <string name="metric_trend_chart_title">Xu hướng cân nặng</string>
     <string name="metric_trend_chart_desc">Chưa có dữ liệu</string>
     <string name="metric_chart_placeholder">Xu hướng cân nặng</string>
     <string name="cd_chart">Biểu đồ</string>
@@ -459,7 +459,7 @@
     <string name="modal_summary_volume_label">Khối lượng</string>
     <string name="modal_summary_volume_val">3.840 kg</string>
     <string name="modal_summary_form_label">AI Pose Form</string>
-    <string name="modal_summary_form_val">98% Chuẩn</string>
+    <string name="modal_summary_form_val" formatted="false">98% Chuẩn</string>
     <string name="modal_summary_rpg_title">TĂNG CHỈ SỐ NHÂN VẬT</string>
     <string name="modal_summary_stat_str">Sức mạnh: +3 (84 → 87)</string>
     <string name="modal_summary_stat_sta">Thể lực: +2 (79 → 81)</string>

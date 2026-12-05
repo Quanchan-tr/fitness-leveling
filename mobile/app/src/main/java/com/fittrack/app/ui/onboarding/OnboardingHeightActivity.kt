@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.onboarding
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
@@ -10,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityOnboardingHeightBinding
 
-class OnboardingHeightActivity : AppCompatActivity() {
+class OnboardingHeightActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOnboardingHeightBinding
     private lateinit var session: SessionManager

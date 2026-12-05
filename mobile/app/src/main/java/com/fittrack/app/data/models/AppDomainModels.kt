@@ -271,21 +271,36 @@ data class CommunityPostDto(
     @SerializedName("user_id") val userId: String,
     @SerializedName("user_name") val userName: String? = null,
     @SerializedName("user") val user: CommentUserDto? = null,
-    @SerializedName("content") val content: String,
+    @SerializedName("content") val content: String = "",
     @SerializedName("media_url") val mediaUrl: String? = null,
+    @SerializedName("media_type") val mediaType: String? = null,
     @SerializedName("likes_count") val likesCount: Int = 0,
     @SerializedName("comments_count") val commentsCount: Int = 0,
     @SerializedName("is_liked") val isLiked: Boolean = false,
+    @SerializedName("preview_comments") val previewComments: List<PostCommentDto>? = emptyList(),
     @SerializedName("created_at") val createdAt: String? = null
 ) {
     val displayAuthor: String
         get() = user?.name?.takeIf { it.isNotBlank() }
             ?: userName?.takeIf { it.isNotBlank() }
             ?: "Người dùng FitTrack"
+
+    val safePreviewComments: List<PostCommentDto>
+        get() = previewComments.orEmpty()
+
+    val isVideoMedia: Boolean
+        get() {
+            if (mediaType.equals("video", ignoreCase = true)) return true
+            val clean = mediaUrl?.substringBefore('?')?.lowercase().orEmpty()
+            return clean.endsWith(".mp4") || clean.endsWith(".mov") ||
+                clean.endsWith(".webm") || clean.endsWith(".mkv")
+        }
 }
 
 data class CreatePostRequest(
     @SerializedName("content") val content: String,
+    @SerializedName("media_url") val mediaUrl: String? = null,
+    @SerializedName("media_type") val mediaType: String? = null,
     @SerializedName("workout_log_id") val workoutLogId: String? = null,
     @SerializedName("pose_check_session_id") val poseCheckSessionId: String? = null
 )
@@ -300,14 +315,39 @@ data class CommentUserDto(
 data class PostCommentDto(
     @SerializedName("id") val id: String,
     @SerializedName("post_id") val postId: String? = null,
+    @SerializedName("parent_id") val parentId: String? = null,
     @SerializedName("user_id") val userId: String? = null,
     @SerializedName("content") val content: String,
+    @SerializedName("likes_count") val likesCount: Int = 0,
+    @SerializedName("is_liked") val isLiked: Boolean = false,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("user") val user: CommentUserDto? = null
 )
 
 data class CreateCommentRequest(
-    @SerializedName("content") val content: String
+    @SerializedName("content") val content: String,
+    @SerializedName("parent_id") val parentId: String? = null
+)
+
+data class PostLikeUserDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("avatar_url") val avatarUrl: String? = null,
+    @SerializedName("level") val level: Int = 1,
+    @SerializedName("is_following") val isFollowing: Boolean = false,
+    @SerializedName("is_self") val isSelf: Boolean = false
+)
+
+data class CommunityMediaUploadDto(
+    @SerializedName("url") val url: String,
+    @SerializedName("path") val path: String? = null,
+    @SerializedName("media_type") val mediaType: String
+)
+
+data class CommentLikeToggleDto(
+    @SerializedName("comment_id") val commentId: String,
+    @SerializedName("liked") val liked: Boolean,
+    @SerializedName("likes_count") val likesCount: Int
 )
 
 data class SuggestedAthleteDto(

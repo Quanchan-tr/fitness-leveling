@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.profile
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.Toast
@@ -20,7 +21,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class EditProfileActivity : AppCompatActivity() {
+class EditProfileActivity : BaseActivity() {
 
     private lateinit var binding: ActivityEditProfileBinding
     private lateinit var session: SessionManager

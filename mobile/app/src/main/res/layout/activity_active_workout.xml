@@ -12,22 +12,23 @@
         android:id="@+id/layout_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/header_height"
         android:background="@drawable/bg_top_header_bar"
-        android:paddingStart="@dimen/screen_padding_horizontal"
-        android:paddingTop="12dp"
-        android:paddingEnd="@dimen/screen_padding_horizontal"
-        android:paddingBottom="14dp"
+        android:paddingStart="4dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="@dimen/header_padding_horizontal"
+        android:paddingBottom="4dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
             android:id="@+id/btn_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_back_button"
-            android:padding="8dp"
+            android:padding="13dp"
             android:src="@drawable/ic_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -35,29 +36,35 @@
             app:tint="@color/text_dark" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="start"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btn_quit"
+            app:layout_constraintStart_toEndOf="@id/btn_back"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/tv_title"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/active_workout_exercise_title"
                 android:textColor="@color/text_dark"
-                android:textSize="17sp"
+                android:textSize="@dimen/text_header"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_exercise_status"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/active_workout_status_1"
                 android:textColor="@color/primary_blue"
                 android:textSize="12sp"
@@ -96,16 +103,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="@dimen/screen_padding_horizontal"
-            android:paddingTop="16dp"
-            android:paddingEnd="@dimen/screen_padding_horizontal"
+            android:paddingTop="0dp"
             android:paddingBottom="24dp">
 
-            <!-- Exercise Illustration Card -->
+            <!-- Exercise Illustration Block (Edge-to-edge) -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_white"
+                android:background="@color/surface"
                 android:padding="16dp">
 
                 <TextView
@@ -171,14 +176,14 @@
                     app:layout_constraintTop_toBottomOf="@id/tv_instructions_header" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- Rest Timer Widget (2 clean non-wrapping rows) -->
+            <!-- Rest Timer Widget (Edge-to-edge) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <!-- Row 1: Mode label + Countdown + Customize -->
                 <LinearLayout
@@ -340,12 +345,12 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Sets Logging Table -->
+            <!-- Sets Logging Table (Edge-to-edge) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:padding="16dp">
 

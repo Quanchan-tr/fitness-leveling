@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_bottom_sheet_surface"
@@ -71,19 +72,42 @@
             android:textSize="14sp" />
     </RadioGroup>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_pick_system_ringtone"
-        style="@style/Widget.FitTrack.Button.Secondary"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="12dp"
-        android:text="Chọn nhạc chuông từ điện thoại..." />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_close_ringtone_sheet"
-        style="@style/Widget.FitTrack.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="10dp"
-        android:text="Xong" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_pick_system_ringtone"
+            style="@style/Widget.FitTrack.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="@dimen/dialog_button_min_height"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="Chọn từ máy..."
+            android:textSize="13sp"
+            app:cornerRadius="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_close_ringtone_sheet"
+            style="@style/Widget.FitTrack.PrimaryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="@dimen/dialog_button_min_height"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="Xong"
+            android:textSize="13sp"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
 </LinearLayout>

@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.character
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -13,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class CharacterViewerActivity : AppCompatActivity() {
+class CharacterViewerActivity : BaseActivity() {
 
     private lateinit var binding: ActivityCharacterViewerBinding
     private var zoomIndex = 0

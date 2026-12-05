@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -26,7 +27,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.UUID
 
-class LogMealModalActivity : AppCompatActivity() {
+class LogMealModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalLogMealBinding
     private lateinit var foodRepository: FoodRepository

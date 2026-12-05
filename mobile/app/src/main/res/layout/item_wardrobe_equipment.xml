@@ -40,7 +40,7 @@
         android:paddingEnd="6dp"
         android:paddingBottom="2dp"
         android:text="Đang mặc"
-        android:textColor="@color/white"
+        android:textColor="@color/on_primary"
         android:textSize="10.5sp"
         android:textStyle="bold"
         android:visibility="gone"
@@ -73,7 +73,7 @@
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@+id/tv_item_icon"
         app:layout_constraintEnd_toEndOf="@+id/tv_item_icon"
-        app:tint="@color/white"
+        app:tint="@color/on_primary"
         tools:visibility="visible" />
 
     <!-- Item Name -->

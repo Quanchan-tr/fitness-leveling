@@ -12,11 +12,12 @@
         android:id="@+id/layout_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/header_height"
         android:background="@drawable/bg_top_header_bar"
-        android:paddingStart="@dimen/screen_padding_horizontal"
-        android:paddingTop="12dp"
-        android:paddingEnd="@dimen/screen_padding_horizontal"
-        android:paddingBottom="14dp"
+        android:paddingStart="@dimen/header_padding_horizontal"
+        android:paddingTop="8dp"
+        android:paddingEnd="@dimen/header_padding_horizontal"
+        android:paddingBottom="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -35,9 +36,11 @@
                 android:id="@+id/tv_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/profile_title"
                 android:textColor="@color/text_dark"
-                android:textSize="19sp"
+                android:textSize="@dimen/text_header"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -78,9 +81,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="@dimen/screen_padding_horizontal"
-            android:paddingTop="16dp"
-            android:paddingEnd="@dimen/screen_padding_horizontal"
+            android:paddingTop="0dp"
             android:paddingBottom="24dp">
 
             <!-- Admin Console Entry Card (Visible only when role == admin) -->
@@ -88,13 +89,13 @@
                 android:id="@+id/card_admin_console"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_admin_card"
+                android:layout_marginBottom="8dp"
+                android:background="@color/surface"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="14dp"
+                android:padding="16dp"
                 android:visibility="gone">
 
                 <ImageView
@@ -138,14 +139,14 @@
                     app:tint="@color/primary_blue" />
             </LinearLayout>
 
-            <!-- Section 1: Profile Overview Card (Identity, Badges, Counters) -->
+            <!-- Section 1: Profile Overview Card (Edge-to-edge) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_white"
+                android:background="@color/surface"
                 android:elevation="0dp"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -181,7 +182,7 @@
                             android:paddingEnd="6dp"
                             android:paddingBottom="2dp"
                             android:text="Cấp 1"
-                            android:textColor="@color/white"
+                            android:textColor="@color/on_primary"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -194,18 +195,21 @@
                         android:orientation="vertical">
 
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <TextView
                                 android:id="@+id/tv_profile_name"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/dashboard_user_name"
                                 android:textColor="@color/text_dark"
-                                android:textSize="18sp"
+                                android:textSize="@dimen/text_header"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -214,13 +218,15 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:background="@drawable/bg_badge_streak"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:paddingStart="8dp"
                                 android:paddingTop="2dp"
                                 android:paddingEnd="8dp"
                                 android:paddingBottom="2dp"
                                 tools:text="Tăng cơ"
                                 android:textColor="@color/badge_streak_text"
-                                android:textSize="11sp"
+                                android:textSize="@dimen/text_chip"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -266,9 +272,11 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Tổng buổi tập"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_meta"
                             android:textStyle="bold" />
 
                         <TextView
@@ -296,9 +304,11 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Người theo dõi"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_meta"
                             android:textStyle="bold" />
 
                         <TextView
@@ -326,9 +336,11 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Đang theo dõi"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="@dimen/text_meta"
                             android:textStyle="bold" />
 
                         <TextView
@@ -358,12 +370,12 @@
                     app:strokeColor="@color/border_card" />
             </LinearLayout>
 
-            <!-- Section 2: Physical & Performance Metrics Grid (Thông số thể hình chi tiết) -->
+            <!-- Section 2: Physical & Performance Metrics Grid (Edge-to-edge) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -552,12 +564,12 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Section 3: Workout Progress Chart -->
+            <!-- Section 3: Workout Progress Chart (Edge-to-edge) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -621,7 +633,7 @@
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
                         android:text="Thời lượng (phút)"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -664,13 +676,13 @@
                     android:layout_marginTop="12dp" />
             </LinearLayout>
 
-            <!-- Section 4: Detailed Workout Activity Logs (Web-Grade 3 Historical Sessions) -->
+            <!-- Section 4: Detailed Workout Activity Logs (Edge-to-edge) -->
             <LinearLayout
                 android:id="@+id/card_workout_logs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -713,13 +725,13 @@
 
             </LinearLayout>
 
-            <!-- Section 5: Instagram-style Personal Feed (Bài viết đã đăng) -->
+            <!-- Section 5: Instagram-style Personal Feed (Edge-to-edge) -->
             <LinearLayout
                 android:id="@+id/card_user_posts_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
                 android:orientation="vertical"
                 android:padding="16dp">
 

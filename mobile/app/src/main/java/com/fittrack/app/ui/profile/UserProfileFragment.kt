@@ -461,8 +461,15 @@ class UserProfileFragment : Fragment() {
                 textSize = 11f
             }
 
+            val displayBody = post.content.ifBlank {
+                when {
+                    post.isVideoMedia -> "[Video]"
+                    !post.mediaUrl.isNullOrBlank() -> "[Ảnh]"
+                    else -> ""
+                }
+            }
             val tvContent = TextView(ctx).apply {
-                text = post.content
+                text = displayBody
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
                 textSize = 13f
                 maxLines = 2
@@ -508,10 +515,23 @@ class UserProfileFragment : Fragment() {
             card.addView(footerRow)
 
             card.setOnClickListener {
-                (activity as? MainHubActivity)?.navigateToTab(
-                    BottomNavTab.COMMUNITY,
-                    highlightPost = post.content
-                )
+                if (post.id.isNotBlank()) {
+                    startActivity(Intent(ctx, com.fittrack.app.ui.community.CommunityCommentsActivity::class.java).apply {
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_ID, post.id)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_AUTHOR_NAME, post.displayAuthor)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_TIME, dateText)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_POST_CONTENT, post.content)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_MEDIA_URL, post.mediaUrl)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_IS_VIDEO, post.isVideoMedia)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_LIKES_COUNT, post.likesCount)
+                        putExtra(com.fittrack.app.ui.community.CommunityCommentsActivity.EXTRA_COMMENTS_COUNT, post.commentsCount)
+                    })
+                } else {
+                    (activity as? MainHubActivity)?.navigateToTab(
+                        BottomNavTab.COMMUNITY,
+                        highlightPost = post.content
+                    )
+                }
             }
 
             container.addView(card)

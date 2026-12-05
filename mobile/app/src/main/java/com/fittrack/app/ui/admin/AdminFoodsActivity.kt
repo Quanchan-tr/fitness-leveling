@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.admin
 
+import com.fittrack.app.ui.BaseActivity
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +32,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
-class AdminFoodsActivity : AppCompatActivity() {
+class AdminFoodsActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAdminListBinding
     private lateinit var session: SessionManager

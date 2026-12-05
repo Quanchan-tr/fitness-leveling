@@ -2,6 +2,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/badge_streak_bg" />
-    <stroke android:width="@dimen/border_width_standard" android:color="#FED7AA" />
+    <stroke android:width="@dimen/border_width_standard" android:color="@color/badge_streak_border" />
     <corners android:radius="@dimen/radius_pill" />
 </shape>

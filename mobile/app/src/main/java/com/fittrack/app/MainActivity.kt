@@ -1,5 +1,6 @@
 package com.fittrack.app
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -7,7 +8,7 @@ import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityMainBinding
 import com.fittrack.app.ui.dashboard.DashboardActivity
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
 

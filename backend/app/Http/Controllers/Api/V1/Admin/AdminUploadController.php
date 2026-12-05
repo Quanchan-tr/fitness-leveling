@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminUploadController extends Controller
 {
-    private const ALLOWED_FOLDERS = ['exercises', 'foods'];
-    private const FILENAME_PATTERN = '/^[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)$/i';
+    private const ALLOWED_FOLDERS = ['exercises', 'foods', 'community'];
+    private const FILENAME_PATTERN = '/^[a-f0-9-]+\.(jpg|jpeg|png|webp|gif|mp4|mov|webm)$/i';
 
     public function store(Request $request): JsonResponse
     {

@@ -194,10 +194,22 @@ interface ApiService {
         @Body request: CreatePostRequest
     ): Response<ApiResponse<CommunityPostDto>>
 
+    @Multipart
+    @POST("community/media")
+    suspend fun uploadCommunityMedia(
+        @Part file: okhttp3.MultipartBody.Part
+    ): Response<ApiResponse<CommunityMediaUploadDto>>
+
     @POST("community/posts/{id}/like")
     suspend fun togglePostLike(
         @Path("id") id: String
     ): Response<ApiResponse<Map<String, Any>>>
+
+    @GET("community/posts/{id}/likes")
+    suspend fun getPostLikes(
+        @Path("id") id: String,
+        @Query("q") query: String? = null
+    ): Response<ApiResponse<List<PostLikeUserDto>>>
 
     @GET("community/posts/{id}/comments")
     suspend fun getPostComments(
@@ -209,6 +221,11 @@ interface ApiService {
         @Path("id") id: String,
         @Body request: CreateCommentRequest
     ): Response<ApiResponse<PostCommentDto>>
+
+    @POST("community/comments/{id}/like")
+    suspend fun toggleCommentLike(
+        @Path("id") id: String
+    ): Response<ApiResponse<CommentLikeToggleDto>>
 
     @GET("community/suggested-athletes")
     suspend fun getSuggestedAthletes(

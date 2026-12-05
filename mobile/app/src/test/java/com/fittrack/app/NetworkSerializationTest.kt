@@ -3,9 +3,13 @@ package com.fittrack.app
 import com.fittrack.app.data.models.AddWorkoutSetRequest
 import com.fittrack.app.data.models.ApiResponse
 import com.fittrack.app.data.models.AuthData
+import com.fittrack.app.data.models.CommentLikeToggleDto
+import com.fittrack.app.data.models.CommunityMediaUploadDto
 import com.fittrack.app.data.models.CommunityPostDto
 import com.fittrack.app.data.models.CreateRoutineRequest
 import com.fittrack.app.data.models.LoginRequest
+import com.fittrack.app.data.models.PostCommentDto
+import com.fittrack.app.data.models.PostLikeUserDto
 import com.fittrack.app.data.models.RoutineExerciseLocal
 import com.fittrack.app.data.models.UserProfileDto
 import com.fittrack.app.data.models.extractRoutineExercises
@@ -288,6 +292,74 @@ class NetworkSerializationTest {
         """.trimIndent()
         val post = gson.fromJson(postJson, CommunityPostDto::class.java)
         assertEquals("Minh Anh", post.displayAuthor)
+        assertEquals(0, post.safePreviewComments.size)
+        assertEquals(false, post.isVideoMedia)
+    }
+
+    @Test
+    fun testPhase3CommunityDtosDeserialization() {
+        val feedJson = """
+            {
+                "id": "p-9",
+                "user_id": "u-1",
+                "content": "Tập lưng xô",
+                "media_url": "https://myfittrack.io.vn/api/v1/media/community/clip.mp4",
+                "media_type": "video",
+                "likes_count": 5,
+                "comments_count": 3,
+                "is_liked": true,
+                "preview_comments": [
+                    {
+                        "id": "c-1",
+                        "post_id": "p-9",
+                        "parent_id": null,
+                        "content": "Quá chất!",
+                        "likes_count": 2,
+                        "is_liked": true,
+                        "user": { "id": "u-2", "name": "Hùng", "level": 9 }
+                    }
+                ]
+            }
+        """.trimIndent()
+        val post = gson.fromJson(feedJson, CommunityPostDto::class.java)
+        assertTrue(post.isVideoMedia)
+        assertEquals(1, post.safePreviewComments.size)
+        assertEquals("Quá chất!", post.safePreviewComments[0].content)
+        assertEquals(2, post.safePreviewComments[0].likesCount)
+        assertTrue(post.safePreviewComments[0].isLiked)
+
+        val replyJson = """
+            {
+                "id": "c-2",
+                "post_id": "p-9",
+                "parent_id": "c-1",
+                "content": "Cảm ơn bạn!",
+                "likes_count": 0,
+                "is_liked": false
+            }
+        """.trimIndent()
+        val reply = gson.fromJson(replyJson, PostCommentDto::class.java)
+        assertEquals("c-1", reply.parentId)
+
+        val likeUserJson = """
+            { "id": "u-3", "name": "Lan Anh", "level": 14, "is_following": true, "is_self": false }
+        """.trimIndent()
+        val likeUser = gson.fromJson(likeUserJson, PostLikeUserDto::class.java)
+        assertEquals("Lan Anh", likeUser.name)
+        assertTrue(likeUser.isFollowing)
+
+        val uploadJson = """
+            { "url": "https://myfittrack.io.vn/api/v1/media/community/a.jpg", "media_type": "image" }
+        """.trimIndent()
+        val uploadDto = gson.fromJson(uploadJson, CommunityMediaUploadDto::class.java)
+        assertEquals("image", uploadDto.mediaType)
+
+        val commentLikeJson = """
+            { "comment_id": "c-1", "liked": true, "likes_count": 3 }
+        """.trimIndent()
+        val commentLike = gson.fromJson(commentLikeJson, CommentLikeToggleDto::class.java)
+        assertEquals(3, commentLike.likesCount)
+        assertTrue(commentLike.liked)
     }
 }
 

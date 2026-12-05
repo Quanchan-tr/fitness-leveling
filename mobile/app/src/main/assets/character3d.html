@@ -39,7 +39,7 @@
   // Scene setup
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 25);
+  const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.25, 15);
   camera.position.set(0, -0.04, 2.75);
 
   let targetCamY = -0.04;
@@ -94,14 +94,14 @@
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xFF5722, side: THREE.DoubleSide });
   const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.53, 0.57, 32), ringMat);
   ringMesh.rotation.x = -Math.PI / 2;
-  ringMesh.position.y = 0.002;
+  ringMesh.position.y = 0.004;
   podiumGroup.add(ringMesh);
 
   // 3. Inner accent ring
   const innerRingMat = new THREE.MeshBasicMaterial({ color: 0xF97316, transparent: true, opacity: 0.5, side: THREE.DoubleSide });
   const innerRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.40, 32), innerRingMat);
   innerRingMesh.rotation.x = -Math.PI / 2;
-  innerRingMesh.position.y = 0.003;
+  innerRingMesh.position.y = 0.007;
   podiumGroup.add(innerRingMesh);
 
   // Helper to create voxel material with strict depth and polygonOffset
@@ -241,16 +241,16 @@
     depthTest: true,
     depthWrite: true,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
   });
   const facePlane = new THREE.Mesh(facePlaneGeo, facePlaneMat);
-  facePlane.position.set(0, 0.22, 0.192);
+  facePlane.position.set(0, 0.22, 0.1925);
   headGroup.add(facePlane);
 
   // 3. 3D Voxel Nose & Ears
-  const noseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.025), skinMat);
-  noseMesh.position.set(0, 0.205, 0.198);
+  const noseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.024), skinMat);
+  noseMesh.position.set(0, 0.205, 0.206);
   headGroup.add(noseMesh);
 
   const earL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.08, 0.06), skinMat);
@@ -407,27 +407,34 @@
   characterGroup.add(chestGroup);
 
   // Core anatomical Torso / Base Tank (colored when TOP equipped, neutral tank if bare)
-  const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.40, 0.22), shirtMat);
-  torsoMesh.position.set(0, -0.04, 0);
+  const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.22), shirtMat);
+  torsoMesh.position.set(0, -0.02, 0);
   chestGroup.add(torsoMesh);
 
-  const collarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.06), whiteMat);
-  collarMesh.position.set(0, 0.13, 0.10);
+  const collarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.036), whiteMat);
+  collarMesh.position.set(0, 0.145, 0.105);
   chestGroup.add(collarMesh);
 
   const modularTopOverlay = new THREE.Group();
   chestGroup.add(modularTopOverlay);
+  const modularCoatTailGroup = new THREE.Group();
+  chestGroup.add(modularCoatTailGroup);
   const accessoryTorsoGroup = new THREE.Group();
   chestGroup.add(accessoryTorsoGroup);
 
   // Arms Group
   const leftArmGroup = new THREE.Group();
-  leftArmGroup.position.set(-0.25, 0.11, 0);
+  leftArmGroup.position.set(-0.255, 0.11, 0);
   chestGroup.add(leftArmGroup);
 
   const rightArmGroup = new THREE.Group();
-  rightArmGroup.position.set(0.25, 0.11, 0);
+  rightArmGroup.position.set(0.255, 0.11, 0);
   chestGroup.add(rightArmGroup);
+
+  const shoulderPadL = new THREE.Group();
+  leftArmGroup.add(shoulderPadL);
+  const shoulderPadR = new THREE.Group();
+  rightArmGroup.add(shoulderPadR);
 
   const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.15), shirtMat);
   sleeveL.position.set(0, -0.06, 0);
@@ -454,9 +461,13 @@
   const accessoryWristR = new THREE.Group();
   rightArmGroup.add(accessoryWristR);
 
-  // Hips & Modular Bottom Group
-  const hipsMesh = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.18, 0.23), shortsMat);
-  hipsMesh.position.set(0, -0.04, 0);
+  // Inner Waist Bridge & Hips / Modular Bottom Group (zero coplanar overlap with torsoMesh)
+  const waistBridgeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.17), shortsMat);
+  waistBridgeMesh.position.set(0, -0.005, 0);
+  characterGroup.add(waistBridgeMesh);
+
+  const hipsMesh = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.135, 0.225), shortsMat);
+  hipsMesh.position.set(0, -0.0825, 0);
   characterGroup.add(hipsMesh);
 
   const modularHipsGroup = new THREE.Group();
@@ -608,13 +619,13 @@
     const secMat = createMat(sec, 0.6);
 
     if (!hideTop) {
-      addBox(hairGroup, 0.40, 0.11, 0.40, hairMat, 0, 0.38, -0.01);
+      addBox(hairGroup, 0.404, 0.11, 0.404, hairMat, 0, 0.38, -0.006);
     }
     addBox(hairGroup, 0.40, 0.28, 0.09, hairMat, 0, 0.26, -0.17);
-    addBox(hairGroup, 0.055, 0.22, 0.34, hairMat, -0.19, 0.28, 0.0);
-    addBox(hairGroup, 0.055, 0.22, 0.34, hairMat, 0.19, 0.28, 0.0);
+    addBox(hairGroup, 0.028, 0.22, 0.34, hairMat, -0.194, 0.27, -0.005);
+    addBox(hairGroup, 0.028, 0.22, 0.34, hairMat, 0.194, 0.27, -0.005);
     if (!hideTop) {
-      addBox(hairGroup, 0.38, 0.07, 0.06, hairMat, 0, 0.37, 0.18);
+      addBox(hairGroup, 0.404, 0.07, 0.06, hairMat, 0, 0.37, 0.18);
     }
 
     if (code === 'male_spiky' && !hideTop) {
@@ -670,14 +681,14 @@
       addBox(headwearGroup, 0.09, 0.09, 0.09, sMat, 0, 0.48, 0);
     } else if (code === 'straw_hat') {
       addBox(headwearGroup, 0.72, 0.03, 0.72, pMat, 0, 0.34, 0);
-      addBox(headwearGroup, 0.42, 0.16, 0.42, pMat, 0, 0.43, 0);
-      addBox(headwearGroup, 0.43, 0.05, 0.43, sMat, 0, 0.37, 0);
+      addBox(headwearGroup, 0.43, 0.16, 0.43, pMat, 0, 0.43, 0);
+      addBox(headwearGroup, 0.444, 0.05, 0.444, sMat, 0, 0.37, 0);
     } else if (code === 'witch_hat') {
       addBox(headwearGroup, 0.68, 0.03, 0.68, pMat, 0, 0.33, 0);
-      addBox(headwearGroup, 0.38, 0.15, 0.38, pMat, 0, 0.41, 0);
+      addBox(headwearGroup, 0.43, 0.15, 0.43, pMat, 0, 0.41, 0);
       addBox(headwearGroup, 0.24, 0.15, 0.24, pMat, 0, 0.54, -0.02, -0.1, 0, 0);
       addBox(headwearGroup, 0.12, 0.14, 0.12, pMat, 0, 0.66, -0.06, -0.2, 0, 0);
-      addBox(headwearGroup, 0.39, 0.04, 0.39, sMat, 0, 0.36, 0);
+      addBox(headwearGroup, 0.444, 0.04, 0.444, sMat, 0, 0.36, 0);
     } else if (code === 'fur_cap') {
       addBox(headwearGroup, 0.45, 0.21, 0.45, pMat, 0, 0.36, 0);
       addBox(headwearGroup, 0.08, 0.24, 0.22, sMat, -0.24, 0.22, 0);
@@ -688,36 +699,49 @@
       addBox(headwearGroup, 0.40, 0.03, 0.20, pMat, 0, 0.27, 0.27);
       addBox(headwearGroup, 0.10, 0.07, 0.02, sMat, 0, 0.35, 0.22);
     } else if (code === 'retro_headband') {
-      addBox(headwearGroup, 0.41, 0.075, 0.41, pMat, 0, 0.34, 0);
-      addBox(headwearGroup, 0.08, 0.03, 0.02, sMat, 0, 0.34, 0.21);
+      addBox(headwearGroup, 0.43, 0.075, 0.43, pMat, 0, 0.34, 0);
+      addBox(headwearGroup, 0.08, 0.03, 0.02, sMat, 0, 0.34, 0.222);
       addBox(headwearGroup, 0.05, 0.15, 0.03, pMat, -0.05, 0.28, -0.22, 0.2, 0, -0.3);
       addBox(headwearGroup, 0.05, 0.15, 0.03, pMat, 0.05, 0.28, -0.22, 0.2, 0, 0.3);
     } else if (code === 'cyber_headphones') {
       addBox(headwearGroup, 0.45, 0.05, 0.09, pMat, 0, 0.43, 0);
       addBox(headwearGroup, 0.05, 0.22, 0.09, pMat, -0.22, 0.31, 0);
       addBox(headwearGroup, 0.05, 0.22, 0.09, pMat, 0.22, 0.31, 0);
-      const glowMat = createMat(spec.secondary || '#00E5FF', 0.2, 0.5, -1);
+      const glowMat = createMat(spec.secondary || '#00E5FF', 0.2, 0.5, 0);
       addBox(headwearGroup, 0.06, 0.14, 0.14, pMat, -0.23, 0.22, 0);
       addBox(headwearGroup, 0.06, 0.14, 0.14, pMat, 0.23, 0.22, 0);
-      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, -0.26, 0.22, 0);
-      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, 0.26, 0.22, 0);
+      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, -0.268, 0.22, 0);
+      addBox(headwearGroup, 0.02, 0.09, 0.09, glowMat, 0.268, 0.22, 0);
     } else if (code === 'solar_crown') {
-      const goldMat = createMat(spec.primary || '#F59E0B', 0.25, 0.85, -1);
-      const gemMat = createMat(spec.secondary || '#FF5722', 0.2, 0.4, -2);
-      addBox(headwearGroup, 0.42, 0.07, 0.42, goldMat, 0, 0.41, 0);
-      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, -0.14, 0.48, 0.19);
-      addBox(headwearGroup, 0.08, 0.15, 0.05, goldMat, 0, 0.50, 0.19);
-      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, 0.14, 0.48, 0.19);
-      addBox(headwearGroup, 0.05, 0.06, 0.03, gemMat, 0, 0.45, 0.215);
+      const goldMat = createMat(spec.primary || '#F59E0B', 0.25, 0.85, 0);
+      const gemMat = createMat(spec.secondary || '#FF5722', 0.2, 0.4, 0);
+      addBox(headwearGroup, 0.44, 0.07, 0.44, goldMat, 0, 0.41, 0);
+      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, -0.14, 0.48, 0.205);
+      addBox(headwearGroup, 0.08, 0.15, 0.05, goldMat, 0, 0.50, 0.205);
+      addBox(headwearGroup, 0.06, 0.12, 0.04, goldMat, 0.14, 0.48, 0.205);
+      addBox(headwearGroup, 0.05, 0.06, 0.03, gemMat, 0, 0.45, 0.232);
     } else {
       addBox(headwearGroup, 0.44, 0.20, 0.44, pMat, 0, 0.34, 0);
       addBox(headwearGroup, 0.45, 0.08, 0.45, sMat, 0, 0.26, 0);
     }
   }
 
+  function setTorsoMaterial(mat) {
+    const prev = torsoMesh.material;
+    if (prev && prev !== mat && !SHARED_MATS.has(prev)) {
+      if (prev.map) prev.map.dispose();
+      prev.dispose();
+    }
+    torsoMesh.material = mat;
+  }
+
   function buildTop(spec) {
     clearGroup(modularTopOverlay);
+    clearGroup(modularCoatTailGroup);
+    clearGroup(shoulderPadL);
+    clearGroup(shoulderPadR);
     if (!spec || !spec.item_code || spec.item_code === 'none') {
+      setTorsoMaterial(shirtMat);
       shirtMat.color.set('#E2E8F0');
       lowerSleeveL.visible = false;
       lowerSleeveR.visible = false;
@@ -738,8 +762,8 @@
       : (code === 'shinobi_tunic') ? 'shinobi'
       : (code === 'leather_coat' || code === 'gothic_top' || code === 'mage_robe') ? 'hoodie'
       : 'sport';
-    const torsoDetailMat = createTexMat(pattern, pri, sec, 0.55, pattern === 'armor' ? 0.55 : 0.1, -1);
-    addBox(modularTopOverlay, 0.346, 0.366, 0.216, torsoDetailMat, 0, -0.04, 0);
+    const torsoDetailMat = createTexMat(pattern, pri, sec, 0.55, pattern === 'armor' ? 0.55 : 0.1, 0);
+    setTorsoMaterial(torsoDetailMat);
 
     const longSleeves = [
       'orange_plaid', 'leather_coat', 'gothic_top', 'mage_robe',
@@ -752,47 +776,52 @@
     if (code === 'calisthenics_top') {
       sleeveL.visible = false;
       sleeveR.visible = false;
-      collarMesh.visible = false;
-      addBox(modularTopOverlay, 0.348, 0.04, 0.218, secMat, 0, 0.13, 0);
-      addBox(modularTopOverlay, 0.10, 0.06, 0.02, secMat, 0, 0.02, 0.115);
     } else {
       sleeveL.visible = true;
       sleeveR.visible = true;
-      collarMesh.visible = true;
     }
 
-    if (code === 'orange_plaid') {
-      addBox(modularTopOverlay, 0.06, 0.38, 0.23, secMat, 0, -0.04, 0);
-      addBox(modularTopOverlay, 0.35, 0.05, 0.23, secMat, 0, -0.10, 0);
-      addBox(modularTopOverlay, 0.08, 0.08, 0.02, secMat, -0.10, 0.05, 0.115);
+    const hasOwnCollar = [
+      'calisthenics_top', 'orange_plaid', 'leather_coat', 'techwear_jacket',
+      'mage_robe', 'cyber_grid_hoodie', 'glitch_void_suit', 'shinobi_tunic'
+    ].includes(code);
+    collarMesh.visible = !hasOwnCollar;
+
+    if (code === 'calisthenics_top') {
+      addBox(modularTopOverlay, 0.358, 0.04, 0.238, secMat, 0, 0.135, 0);
+      addBox(modularTopOverlay, 0.10, 0.06, 0.016, secMat, 0, 0.02, 0.120);
+    } else if (code === 'orange_plaid') {
+      addBox(modularTopOverlay, 0.06, 0.364, 0.246, secMat, 0, -0.02, 0);
+      addBox(modularTopOverlay, 0.358, 0.05, 0.234, secMat, 0, -0.09, 0);
+      addBox(modularTopOverlay, 0.08, 0.08, 0.016, secMat, -0.10, 0.05, 0.120);
     } else if (code === 'leather_coat' || code === 'techwear_jacket') {
-      addBox(modularTopOverlay, 0.10, 0.38, 0.24, secMat, -0.11, -0.04, 0);
-      addBox(modularTopOverlay, 0.10, 0.38, 0.24, secMat, 0.11, -0.04, 0);
-      addBox(modularTopOverlay, 0.36, 0.08, 0.25, secMat, 0, 0.16, -0.01);
-      addBox(modularTopOverlay, 0.05, 0.35, 0.02, darkMat, 0, -0.04, 0.116);
+      addBox(modularTopOverlay, 0.10, 0.364, 0.246, secMat, -0.13, -0.02, 0);
+      addBox(modularTopOverlay, 0.10, 0.364, 0.246, secMat, 0.13, -0.02, 0);
+      addBox(modularTopOverlay, 0.376, 0.08, 0.262, secMat, 0, 0.155, -0.005);
+      addBox(modularTopOverlay, 0.045, 0.34, 0.016, darkMat, 0, -0.02, 0.122);
       if (code === 'leather_coat') {
-        addBox(modularTopOverlay, 0.36, 0.16, 0.23, createMat(pri, 0.5), 0, -0.24, 0);
+        addBox(modularCoatTailGroup, 0.376, 0.15, 0.266, createMat(pri, 0.5), 0, -0.24, 0);
       }
     } else if (code === 'mage_robe') {
-      addBox(modularTopOverlay, 0.08, 0.42, 0.24, secMat, 0, -0.05, 0);
-      addBox(modularTopOverlay, 0.37, 0.26, 0.24, createMat(pri, 0.7), 0, -0.32, 0);
+      addBox(modularTopOverlay, 0.08, 0.368, 0.248, secMat, 0, -0.02, 0);
+      addBox(modularCoatTailGroup, 0.39, 0.26, 0.276, createMat(pri, 0.7), 0, -0.31, 0);
     } else if (code === 'female_tunic' || code === 'gothic_top') {
-      addBox(modularTopOverlay, 0.36, 0.14, 0.23, createMat(pri, 0.65), 0, -0.25, 0);
-      addBox(modularTopOverlay, 0.10, 0.24, 0.02, secMat, 0, -0.02, 0.115);
+      addBox(modularCoatTailGroup, 0.376, 0.14, 0.266, createMat(pri, 0.65), 0, -0.245, 0);
+      addBox(modularTopOverlay, 0.10, 0.24, 0.016, secMat, 0, 0.00, 0.120);
     } else if (code === 'cyber_grid_hoodie' || code === 'glitch_void_suit') {
-      addBox(modularTopOverlay, 0.36, 0.12, 0.25, secMat, 0, 0.16, -0.04);
-      addBox(modularTopOverlay, 0.10, 0.10, 0.03, secMat, 0, 0.02, 0.12);
-      addBox(modularTopOverlay, 0.22, 0.09, 0.03, secMat, 0, -0.14, 0.118);
+      addBox(modularTopOverlay, 0.376, 0.11, 0.262, secMat, 0, 0.155, -0.025);
+      addBox(modularTopOverlay, 0.10, 0.10, 0.022, secMat, 0, 0.03, 0.124);
+      addBox(modularTopOverlay, 0.22, 0.085, 0.022, secMat, 0, -0.12, 0.124);
     } else if (code === 'mecha_exorig' || code === 'solar_armor') {
       const metalMat = createMat(sec, 0.25, 0.8);
-      addBox(modularTopOverlay, 0.16, 0.12, 0.18, metalMat, -0.25, 0.13, 0);
-      addBox(modularTopOverlay, 0.16, 0.12, 0.18, metalMat, 0.25, 0.13, 0);
-      addBox(modularTopOverlay, 0.14, 0.14, 0.04, metalMat, 0, 0.02, 0.12);
+      addBox(shoulderPadL, 0.165, 0.10, 0.185, metalMat, 0, 0.00, 0);
+      addBox(shoulderPadR, 0.165, 0.10, 0.185, metalMat, 0, 0.00, 0);
+      addBox(modularTopOverlay, 0.16, 0.14, 0.026, metalMat, 0, 0.02, 0.126);
     } else if (code === 'shinobi_tunic') {
-      addBox(modularTopOverlay, 0.16, 0.38, 0.02, secMat, -0.04, -0.04, 0.115, 0, 0, 0.35);
-      addBox(modularTopOverlay, 0.16, 0.38, 0.02, secMat, 0.04, -0.04, 0.115, 0, 0, -0.35);
+      addBox(modularTopOverlay, 0.14, 0.36, 0.010, secMat, -0.04, -0.02, 0.118, 0, 0, 0.35);
+      addBox(modularTopOverlay, 0.14, 0.36, 0.010, secMat, 0.04, -0.02, 0.129, 0, 0, -0.35);
     } else {
-      addBox(modularTopOverlay, 0.35, 0.035, 0.222, secMat, 0, -0.18, 0);
+      addBox(modularTopOverlay, 0.358, 0.035, 0.238, secMat, 0, -0.18, 0);
     }
   }
 
@@ -802,6 +831,8 @@
     clearGroup(modularLegR);
     if (!spec || !spec.item_code || spec.item_code === 'none') {
       shortsMat.color.set('#334155');
+      shortsHemL.visible = true;
+      shortsHemR.visible = true;
       return;
     }
     const code = spec.item_code;
@@ -809,29 +840,32 @@
     const sec = spec.secondary || '#64748B';
     shortsMat.color.set(pri);
     const bottomPattern = (code === 'track_pants' || code === 'techwear_pants' || code === 'cyber_glitch_pants') ? 'track' : 'denim';
-    const pantsMat = createTexMat(bottomPattern, pri, sec, 0.72, 0.05, -1);
+    const pantsMat = createTexMat(bottomPattern, pri, sec, 0.72, 0.05, 0);
     const secMat = createMat(sec, 0.65);
 
     const isSkirt = (code === 'blue_skirt');
     const isShorts = (code === 'calisthenics_shorts' || code === 'denim_shorts');
+    const showShortsHem = isShorts;
+    shortsHemL.visible = showShortsHem;
+    shortsHemR.visible = showShortsHem;
 
-    addBox(modularHipsGroup, 0.338, 0.045, 0.238, secMat, 0, 0.03, 0);
+    addBox(modularHipsGroup, 0.346, 0.030, 0.242, secMat, 0, -0.030, 0);
     if (isSkirt) {
-      addBox(modularHipsGroup, 0.42, 0.22, 0.30, pantsMat, 0, -0.14, 0);
-      addBox(modularHipsGroup, 0.43, 0.03, 0.31, secMat, 0, -0.23, 0);
+      addBox(modularHipsGroup, 0.42, 0.22, 0.30, pantsMat, 0, -0.16, 0);
+      addBox(modularHipsGroup, 0.436, 0.03, 0.316, secMat, 0, -0.25, 0);
     } else if (!isShorts) {
-      addBox(modularLegL, 0.14, 0.36, 0.16, pantsMat, 0, -0.19, 0);
-      addBox(modularLegR, 0.14, 0.36, 0.16, pantsMat, 0, -0.19, 0);
+      addBox(modularLegL, 0.138, 0.345, 0.156, pantsMat, 0, -0.165, 0);
+      addBox(modularLegR, 0.138, 0.345, 0.156, pantsMat, 0, -0.165, 0);
       if (code === 'brown_cargo' || code === 'cargo_tactical') {
-        addBox(modularLegL, 0.04, 0.12, 0.11, secMat, -0.08, -0.14, 0);
-        addBox(modularLegR, 0.04, 0.12, 0.11, secMat, 0.08, -0.14, 0);
+        addBox(modularLegL, 0.024, 0.11, 0.10, secMat, -0.075, -0.14, 0);
+        addBox(modularLegR, 0.024, 0.11, 0.10, secMat, 0.075, -0.14, 0);
       } else if (code === 'track_pants' || code === 'techwear_pants' || code === 'cyber_glitch_pants') {
-        addBox(modularLegL, 0.02, 0.34, 0.04, secMat, -0.075, -0.18, 0);
-        addBox(modularLegR, 0.02, 0.34, 0.04, secMat, 0.075, -0.18, 0);
+        addBox(modularLegL, 0.008, 0.31, 0.036, secMat, -0.072, -0.165, 0);
+        addBox(modularLegR, 0.008, 0.31, 0.036, secMat, 0.072, -0.165, 0);
       }
     } else {
-      addBox(modularLegL, 0.144, 0.03, 0.184, secMat, 0, -0.07, 0);
-      addBox(modularLegR, 0.144, 0.03, 0.184, secMat, 0, -0.07, 0);
+      addBox(modularLegL, 0.154, 0.03, 0.194, secMat, 0, -0.07, 0);
+      addBox(modularLegR, 0.154, 0.03, 0.194, secMat, 0, -0.07, 0);
     }
   }
 
@@ -839,13 +873,16 @@
     clearGroup(shoeGroupL);
     clearGroup(shoeGroupR);
     if (!spec || !spec.item_code || spec.item_code === 'none') {
+      [shoeGroupL, shoeGroupR].forEach((grp) => {
+        addBox(grp, 0.115, 0.065, 0.175, skinMat, 0, -0.012, 0.018);
+      });
       return;
     }
     const code = spec.item_code;
     const pri = spec.primary || '#FF5722';
     const sec = spec.secondary || '#FFFFFF';
     shoeMat.color.set(pri);
-    const shoeTexMat = createTexMat('sneaker', pri, sec, 0.55, 0.08, -1);
+    const shoeTexMat = createTexMat('sneaker', pri, sec, 0.55, 0.08, 0);
     const secMat = createMat(sec, 0.55);
 
     const isBoot = ['combat_boots', 'leather_boots', 'winter_boots', 'mecha_boots', 'golden_titan_boots', 'cyber_high_tops'].includes(code);
@@ -853,17 +890,24 @@
 
     [shoeGroupL, shoeGroupR].forEach((grp) => {
       if (isSandal) {
-        addBox(grp, 0.13, 0.035, 0.22, shoeTexMat, 0, -0.03, 0.02);
-        addBox(grp, 0.13, 0.03, 0.04, secMat, 0, 0.02, 0.07);
-        addBox(grp, 0.135, 0.04, 0.14, secMat, 0, 0.09, 0.0);
-      } else {
-        addBox(grp, 0.14, 0.045, 0.23, secMat, 0, -0.025, 0.025);
-        addBox(grp, 0.135, isBoot ? 0.19 : 0.10, 0.20, shoeTexMat, 0, isBoot ? 0.08 : 0.045, 0.015);
-        addBox(grp, 0.13, 0.05, 0.07, secMat, 0, 0.015, 0.09);
-        addBox(grp, 0.142, 0.025, 0.10, secMat, 0, 0.055, 0.03);
-        if (isBoot && code === 'winter_boots') {
-          addBox(grp, 0.15, 0.05, 0.22, whiteMat, 0, 0.17, 0.01);
+        addBox(grp, 0.142, 0.035, 0.224, shoeTexMat, 0, -0.0295, 0.022);
+        addBox(grp, 0.118, 0.055, 0.175, skinMat, 0, 0.0155, 0.015);
+        addBox(grp, 0.134, 0.024, 0.04, secMat, 0, 0.024, 0.072);
+        addBox(grp, 0.132, 0.032, 0.148, secMat, 0, 0.058, 0.0);
+      } else if (isBoot) {
+        addBox(grp, 0.160, 0.042, 0.242, secMat, 0, -0.026, 0.028);
+        addBox(grp, 0.144, 0.080, 0.206, shoeTexMat, 0, 0.035, 0.016);
+        addBox(grp, 0.156, 0.110, 0.178, shoeTexMat, 0, 0.130, 0.0);
+        addBox(grp, 0.156, 0.042, 0.068, secMat, 0, 0.016, 0.104);
+        addBox(grp, 0.168, 0.025, 0.190, secMat, 0, 0.098, 0.0);
+        if (code === 'winter_boots') {
+          addBox(grp, 0.172, 0.045, 0.194, whiteMat, 0, 0.187, 0.0);
         }
+      } else {
+        addBox(grp, 0.160, 0.042, 0.242, secMat, 0, -0.026, 0.028);
+        addBox(grp, 0.142, 0.088, 0.206, shoeTexMat, 0, 0.039, 0.017);
+        addBox(grp, 0.154, 0.042, 0.068, secMat, 0, 0.016, 0.104);
+        addBox(grp, 0.154, 0.024, 0.096, secMat, 0, 0.060, 0.078);
       }
     });
   }
@@ -882,29 +926,29 @@
 
     if (code === 'retro_glasses' || code === 'cyber_visor') {
       addBox(accessoryHeadGroup, 0.36, 0.07, 0.04, pMat, 0, 0.24, 0.21);
-      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, -0.09, 0.24, 0.225);
-      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, 0.09, 0.24, 0.225);
+      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, -0.09, 0.24, 0.228);
+      addBox(accessoryHeadGroup, 0.12, 0.05, 0.02, sMat, 0.09, 0.24, 0.228);
     } else if (code === 'oni_mask') {
       addBox(accessoryHeadGroup, 0.38, 0.16, 0.06, pMat, 0, 0.13, 0.21);
       addBox(accessoryHeadGroup, 0.05, 0.09, 0.04, sMat, -0.14, 0.22, 0.22, 0, 0, 0.25);
       addBox(accessoryHeadGroup, 0.05, 0.09, 0.04, sMat, 0.14, 0.22, 0.22, 0, 0, -0.25);
     } else if (code === 'red_scarf') {
       addBox(accessoryTorsoGroup, 0.28, 0.09, 0.24, pMat, 0, 0.16, 0);
-      addBox(accessoryTorsoGroup, 0.09, 0.24, 0.04, pMat, 0.06, 0.02, 0.13, 0, 0, -0.1);
+      addBox(accessoryTorsoGroup, 0.09, 0.24, 0.04, pMat, 0.06, 0.02, 0.132, 0, 0, -0.1);
     } else if (code === 'gold_necklace') {
-      addBox(accessoryTorsoGroup, 0.24, 0.04, 0.20, pMat, 0, 0.13, 0.03);
-      addBox(accessoryTorsoGroup, 0.08, 0.08, 0.03, sMat, 0, 0.06, 0.125);
+      addBox(accessoryTorsoGroup, 0.24, 0.035, 0.245, pMat, 0, 0.145, 0.005);
+      addBox(accessoryTorsoGroup, 0.08, 0.08, 0.025, sMat, 0, 0.06, 0.135);
     } else if (code === 'lifting_belt') {
-      addBox(accessoryWaistGroup, 0.36, 0.10, 0.25, pMat, 0, 0.01, 0);
-      addBox(accessoryWaistGroup, 0.10, 0.08, 0.03, sMat, 0, 0.01, 0.13);
+      addBox(accessoryWaistGroup, 0.366, 0.09, 0.258, pMat, 0, -0.025, 0);
+      addBox(accessoryWaistGroup, 0.10, 0.075, 0.03, sMat, 0, -0.025, 0.142);
     } else if (code === 'tactical_backpack') {
       addBox(accessoryTorsoGroup, 0.28, 0.34, 0.16, pMat, 0, -0.02, -0.19);
       addBox(accessoryTorsoGroup, 0.22, 0.12, 0.05, sMat, 0, -0.08, -0.27);
     } else if (code === 'wrist_wraps' || code === 'smart_watch') {
-      addBox(accessoryWristL, 0.115, 0.055, 0.125, pMat, 0, -0.31, 0);
-      addBox(accessoryWristR, 0.115, 0.055, 0.125, pMat, 0, -0.31, 0);
+      addBox(accessoryWristL, 0.116, 0.048, 0.126, pMat, 0, -0.322, 0);
+      addBox(accessoryWristR, 0.116, 0.048, 0.126, pMat, 0, -0.322, 0);
       if (code === 'smart_watch') {
-        addBox(accessoryWristL, 0.05, 0.05, 0.03, sMat, 0, -0.31, 0.07);
+        addBox(accessoryWristL, 0.05, 0.048, 0.028, sMat, 0, -0.322, 0.076);
       }
     }
   }
@@ -949,9 +993,13 @@
   function applyGenderShape(gender) {
     const isFemale = (gender === 'female');
     torsoMesh.scale.set(isFemale ? 0.90 : 1.0, 1.0, isFemale ? 0.92 : 1.0);
+    modularTopOverlay.scale.set(isFemale ? 0.90 : 1.0, 1.0, isFemale ? 0.92 : 1.0);
     hipsMesh.scale.set(isFemale ? 1.05 : 1.0, 1.0, isFemale ? 1.03 : 1.0);
-    leftArmGroup.position.x = isFemale ? -0.225 : -0.25;
-    rightArmGroup.position.x = isFemale ? 0.225 : 0.25;
+    modularHipsGroup.scale.set(isFemale ? 1.05 : 1.0, 1.0, isFemale ? 1.03 : 1.0);
+    modularCoatTailGroup.scale.set(isFemale ? 1.05 : 1.0, 1.0, isFemale ? 1.03 : 1.0);
+    accessoryWaistGroup.scale.set(isFemale ? 1.05 : 1.0, 1.0, isFemale ? 1.03 : 1.0);
+    leftArmGroup.position.x = isFemale ? -0.235 : -0.255;
+    rightArmGroup.position.x = isFemale ? 0.235 : 0.255;
   }
 
   // Initial default render

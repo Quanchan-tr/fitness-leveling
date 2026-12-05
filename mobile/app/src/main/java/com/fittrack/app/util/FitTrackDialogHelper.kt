@@ -5,21 +5,26 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.text.InputType
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.fittrack.app.R
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 
 /**
- * Unified rounded-card dialog system so all confirmations, inputs, pickers, and action sheets
- * across FitTrack share one cohesive visual style (bg_modal_card_white + orange pill CTAs).
+ * Standardized popup system:
+ * - Center Box Dialogs (confirm, input, single/multi choice) with right-aligned wrap_content buttons.
+ * - Bottom Sheets (action menus) with drag handle, flat 52dp rows, 1dp dividers, no giant bottom button.
  */
 object FitTrackDialogHelper {
 
@@ -40,13 +45,11 @@ object FitTrackDialogHelper {
         val btnRow = createButtonRow(context)
 
         val btnCancel = createSecondaryButton(context, negativeText).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1f)
+            layoutParams = createWrapButtonParams()
             setOnClickListener { dialog.dismiss() }
         }
         val btnOk = createPrimaryButton(context, positiveText, isDestructive).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1.2f).apply {
-                marginStart = WindowInsetsHelper.dpToPx(context, 10f)
-            }
+            layoutParams = createWrapButtonParams(marginStartPx = WindowInsetsHelper.dpToPx(context, 8f))
             setOnClickListener {
                 dialog.dismiss()
                 onConfirm()
@@ -97,13 +100,11 @@ object FitTrackDialogHelper {
         val btnRow = createButtonRow(context)
 
         val btnCancel = createSecondaryButton(context, negativeText).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1f)
+            layoutParams = createWrapButtonParams()
             setOnClickListener { dialog.dismiss() }
         }
         val btnOk = createPrimaryButton(context, positiveText).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1.2f).apply {
-                marginStart = WindowInsetsHelper.dpToPx(context, 10f)
-            }
+            layoutParams = createWrapButtonParams(marginStartPx = WindowInsetsHelper.dpToPx(context, 8f))
             setOnClickListener {
                 val value = input.text?.toString().orEmpty()
                 dialog.dismiss()
@@ -131,33 +132,43 @@ object FitTrackDialogHelper {
         root.addView(createTitleView(context, title))
 
         val dialog = buildTransparentDialog(context, root)
-
         val listContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
 
+        val selectableBgRes = resolveSelectableItemBackground(context)
+        val minRowHeight = WindowInsetsHelper.dpToPx(context, 48f)
+        val pH = WindowInsetsHelper.dpToPx(context, 12f)
+        val pV = WindowInsetsHelper.dpToPx(context, 10f)
+
         items.forEachIndexed { index, label ->
+            if (index > 0) {
+                listContainer.addView(createDivider(context))
+            }
             val isSelected = index == selectedIndex
             val row = TextView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 8f) }
+                )
+                minHeight = minRowHeight
+                gravity = Gravity.CENTER_VERTICAL
                 text = label
                 textSize = 14f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
                 typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                background = ContextCompat.getDrawable(
-                    context,
-                    if (isSelected) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
-                )
+                if (isSelected) {
+                    setBackgroundColor(ContextCompat.getColor(context, R.color.primary_soft))
+                } else {
+                    setBackgroundResource(selectableBgRes)
+                }
                 setTextColor(
                     ContextCompat.getColor(
                         context,
-                        if (isSelected) R.color.white else R.color.text_dark
+                        if (isSelected) R.color.primary else R.color.text_dark
                     )
                 )
-                val pH = WindowInsetsHelper.dpToPx(context, 14f)
-                val pV = WindowInsetsHelper.dpToPx(context, 12f)
                 setPadding(pH, pV, pH, pV)
                 isClickable = true
                 isFocusable = true
@@ -169,38 +180,41 @@ object FitTrackDialogHelper {
             listContainer.addView(row)
         }
 
-        val scroll = ScrollView(context).apply {
+        val maxHeightPx = WindowInsetsHelper.dpToPx(context, 320f)
+        val scroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(
+                    widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(maxHeightPx, MeasureSpec.AT_MOST)
+                )
+            }
+        }.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 8f) }
+            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 10f) }
             addView(listContainer)
         }
         root.addView(scroll)
 
         val btnRow = createButtonRow(context)
         if (!neutralText.isNullOrBlank() && onNeutral != null) {
+            val btnClose = createSecondaryButton(context, closeText).apply {
+                layoutParams = createWrapButtonParams()
+                setOnClickListener { dialog.dismiss() }
+            }
             val btnNeutral = createPrimaryButton(context, neutralText).apply {
-                layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1.2f)
+                layoutParams = createWrapButtonParams(marginStartPx = WindowInsetsHelper.dpToPx(context, 8f))
                 setOnClickListener {
                     dialog.dismiss()
                     onNeutral()
                 }
             }
-            val btnClose = createSecondaryButton(context, closeText).apply {
-                layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 44f), 1f).apply {
-                    marginStart = WindowInsetsHelper.dpToPx(context, 10f)
-                }
-                setOnClickListener { dialog.dismiss() }
-            }
-            btnRow.addView(btnNeutral)
             btnRow.addView(btnClose)
+            btnRow.addView(btnNeutral)
         } else {
             val btnClose = createSecondaryButton(context, closeText).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    WindowInsetsHelper.dpToPx(context, 44f)
-                )
+                layoutParams = createWrapButtonParams()
                 setOnClickListener { dialog.dismiss() }
             }
             btnRow.addView(btnClose)
@@ -227,33 +241,37 @@ object FitTrackDialogHelper {
             orientation = LinearLayout.VERTICAL
         }
 
+        val selectableBgRes = resolveSelectableItemBackground(context)
+        val minRowHeight = WindowInsetsHelper.dpToPx(context, 48f)
+        val pH = WindowInsetsHelper.dpToPx(context, 12f)
+        val pV = WindowInsetsHelper.dpToPx(context, 8f)
         val rowPairs = mutableListOf<Triple<LinearLayout, TextView, CheckBox>>()
 
         fun syncRow(row: LinearLayout, tv: TextView, cb: CheckBox, checked: Boolean) {
             cb.isChecked = checked
-            row.background = ContextCompat.getDrawable(
-                context,
-                if (checked) R.drawable.bg_card_selected_orange else R.drawable.bg_card_selectable
-            )
-            tv.setTextColor(ContextCompat.getColor(context, if (checked) R.color.white else R.color.text_dark))
+            if (checked) {
+                row.setBackgroundColor(ContextCompat.getColor(context, R.color.primary_soft))
+            } else {
+                row.setBackgroundResource(selectableBgRes)
+            }
+            tv.setTextColor(ContextCompat.getColor(context, if (checked) R.color.primary else R.color.text_dark))
             tv.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            cb.buttonTintList = ContextCompat.getColorStateList(
-                context,
-                if (checked) R.color.white else R.color.primary
-            )
+            cb.buttonTintList = null
         }
 
         items.forEachIndexed { idx, label ->
+            if (idx > 0) {
+                listContainer.addView(createDivider(context))
+            }
             val checked = idx in pending
             val row = LinearLayout(context).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 6f) }
+                )
+                minimumHeight = minRowHeight
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                val pH = WindowInsetsHelper.dpToPx(context, 12f)
-                val pV = WindowInsetsHelper.dpToPx(context, 8f)
                 setPadding(pH, pV, pH, pV)
                 isClickable = true
                 isFocusable = true
@@ -262,6 +280,8 @@ object FitTrackDialogHelper {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 text = label
                 textSize = 13.5f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
             }
             val cb = CheckBox(context).apply {
                 isClickable = false
@@ -301,8 +321,8 @@ object FitTrackDialogHelper {
 
         if (!clearText.isNullOrBlank()) {
             val btnClear = createSecondaryButton(context, clearText).apply {
-                layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 42f), 1f)
-                textSize = 12f
+                layoutParams = createWrapButtonParams()
+                textSize = 12.5f
                 setOnClickListener {
                     pending.clear()
                     rowPairs.forEach { (r, t, c) -> syncRow(r, t, c, false) }
@@ -312,16 +332,14 @@ object FitTrackDialogHelper {
         }
 
         val btnCancel = createSecondaryButton(context, negativeText).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 42f), 0.9f).apply {
-                if (!clearText.isNullOrBlank()) marginStart = WindowInsetsHelper.dpToPx(context, 6f)
-            }
-            textSize = 12f
+            layoutParams = createWrapButtonParams(
+                marginStartPx = if (!clearText.isNullOrBlank()) WindowInsetsHelper.dpToPx(context, 8f) else 0
+            )
+            textSize = 12.5f
             setOnClickListener { dialog.dismiss() }
         }
         val btnApply = createPrimaryButton(context, positiveText).apply {
-            layoutParams = LinearLayout.LayoutParams(0, WindowInsetsHelper.dpToPx(context, 42f), 1.1f).apply {
-                marginStart = WindowInsetsHelper.dpToPx(context, 6f)
-            }
+            layoutParams = createWrapButtonParams(marginStartPx = WindowInsetsHelper.dpToPx(context, 8f))
             textSize = 12.5f
             setOnClickListener {
                 dialog.dismiss()
@@ -341,60 +359,194 @@ object FitTrackDialogHelper {
         subtitle: String? = null,
         actions: List<Pair<String, () -> Unit>>,
         destructiveIndices: Set<Int> = emptySet(),
-        closeText: String = "Đóng"
+        @Suppress("UNUSED_PARAMETER") closeText: String = "Đóng"
     ) {
-        val root = createCardRoot(context)
-        root.addView(createTitleView(context, title))
-        if (!subtitle.isNullOrBlank()) {
-            root.addView(createMessageView(context, subtitle, topDp = 4f))
+        val sheet = BottomSheetDialog(context, R.style.ThemeOverlay_FitTrack_BottomSheet)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bottom_sheet_surface)
+            setPadding(0, WindowInsetsHelper.dpToPx(context, 12f), 0, WindowInsetsHelper.dpToPx(context, 16f))
         }
 
-        val dialog = buildTransparentDialog(context, root)
+        // Drag handle
+        val handle = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                WindowInsetsHelper.dpToPx(context, 36f),
+                WindowInsetsHelper.dpToPx(context, 4f)
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            background = ContextCompat.getDrawable(context, R.drawable.bg_drag_handle)
+        }
+        root.addView(handle)
+
+        val hPad = WindowInsetsHelper.dpToPx(context, 16f)
+        val tvTitle = createTitleView(context, title).apply {
+            setPadding(hPad, WindowInsetsHelper.dpToPx(context, 14f), hPad, 0)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        root.addView(tvTitle)
+
+        if (!subtitle.isNullOrBlank()) {
+            val tvSub = createMessageView(context, subtitle, topDp = 2f).apply {
+                setPadding(hPad, 0, hPad, 0)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            root.addView(tvSub)
+        }
+
+        root.addView(createDivider(context).apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = WindowInsetsHelper.dpToPx(context, 12f)
+        })
+
+        val selectableBgRes = resolveSelectableItemBackground(context)
+        val rowHeight = WindowInsetsHelper.dpToPx(context, 52f)
 
         actions.forEachIndexed { idx, (label, onClick) ->
+            if (idx > 0) {
+                root.addView(createDivider(context))
+            }
             val isDestructive = idx in destructiveIndices
-            val btn = MaterialButton(
-                context,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
+            val row = TextView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    WindowInsetsHelper.dpToPx(context, 46f)
-                ).apply {
-                    topMargin = WindowInsetsHelper.dpToPx(context, if (idx == 0) 14f else 8f)
-                }
-                text = label
-                isAllCaps = false
-                textSize = 14f
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                minHeight = rowHeight
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                val pH = WindowInsetsHelper.dpToPx(context, 16f)
-                setPadding(pH, 0, pH, 0)
+                setPadding(hPad, WindowInsetsHelper.dpToPx(context, 12f), hPad, WindowInsetsHelper.dpToPx(context, 12f))
+                setBackgroundResource(selectableBgRes)
+                text = label
+                textSize = 14f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
                 setTextColor(
                     ContextCompat.getColor(
                         context,
                         if (isDestructive) R.color.error else R.color.text_dark
                     )
                 )
-                strokeColor = ContextCompat.getColorStateList(context, R.color.border_card)
-                cornerRadius = WindowInsetsHelper.dpToPx(context, 12f)
+                isClickable = true
+                isFocusable = true
                 setOnClickListener {
-                    dialog.dismiss()
+                    sheet.dismiss()
                     onClick()
                 }
             }
-            root.addView(btn)
+            root.addView(row)
         }
 
-        val btnClose = createPrimaryButton(context, closeText).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                WindowInsetsHelper.dpToPx(context, 44f)
-            ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 14f) }
-            setOnClickListener { dialog.dismiss() }
+        sheet.setContentView(root)
+        sheet.show()
+    }
+
+    fun showAnchoredPopupMenu(
+        context: Context,
+        anchor: View,
+        actions: List<Pair<String, () -> Unit>>,
+        destructiveIndices: Set<Int> = emptySet()
+    ) {
+        if (actions.isEmpty()) return
+
+        val padV = WindowInsetsHelper.dpToPx(context, 2f)
+        val hPad = WindowInsetsHelper.dpToPx(context, 14f)
+        val rowPadV = WindowInsetsHelper.dpToPx(context, 8f)
+        val rowMinHeight = WindowInsetsHelper.dpToPx(context, 38f)
+        val selectableBgRes = resolveSelectableItemBackground(context)
+
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(context, R.drawable.bg_modal_card_white)
+            setPadding(0, padV, 0, padV)
         }
-        root.addView(btnClose)
-        dialog.show()
+
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        var maxRowWidth = 0
+        var popup: PopupWindow? = null
+
+        actions.forEachIndexed { idx, (label, onClick) ->
+            if (idx > 0) {
+                root.addView(createDivider(context))
+            }
+            val isDestructive = idx in destructiveIndices
+            val row = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                minHeight = rowMinHeight
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setPadding(hPad, rowPadV, hPad, rowPadV)
+                setBackgroundResource(selectableBgRes)
+                text = label
+                textSize = 13.5f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (isDestructive) R.color.error else R.color.text_dark
+                    )
+                )
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    popup?.dismiss()
+                    onClick()
+                }
+            }
+            row.measure(unspecified, unspecified)
+            if (row.measuredWidth > maxRowWidth) {
+                maxRowWidth = row.measuredWidth
+            }
+            root.addView(row)
+        }
+
+        val dm = context.resources.displayMetrics
+        val marginPx = WindowInsetsHelper.dpToPx(context, 8f)
+        val minWidth = WindowInsetsHelper.dpToPx(context, 120f)
+        val maxWidth = (dm.widthPixels - 2 * marginPx).coerceAtLeast(minWidth)
+        val popupWidth = (maxRowWidth + WindowInsetsHelper.dpToPx(context, 2f))
+            .coerceIn(minWidth, maxWidth)
+
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+            unspecified
+        )
+        val popupHeight = root.measuredHeight
+
+        popup = PopupWindow(
+            root,
+            popupWidth,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            elevation = WindowInsetsHelper.dpToPx(context, 8f).toFloat()
+        }
+
+        val gapPx = WindowInsetsHelper.dpToPx(context, 4f)
+        val location = IntArray(2)
+        anchor.getLocationOnScreen(location)
+        val anchorX = location[0]
+        val anchorY = location[1]
+
+        // Right-align with anchor while keeping popup within screen horizontal margins.
+        val desiredScreenX = (anchorX + anchor.width - popupWidth)
+            .coerceIn(marginPx, (dm.widthPixels - marginPx - popupWidth).coerceAtLeast(marginPx))
+        val xOff = desiredScreenX - anchorX
+
+        val spaceBelow = dm.heightPixels - (anchorY + anchor.height) - marginPx
+        val yOff = if (spaceBelow >= popupHeight + gapPx) {
+            gapPx
+        } else {
+            -(anchor.height + popupHeight + gapPx)
+        }
+
+        popup.showAsDropDown(anchor, xOff, yOff)
     }
 
     private fun createCardRoot(context: Context): LinearLayout {
@@ -435,7 +587,16 @@ object FitTrackDialogHelper {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = WindowInsetsHelper.dpToPx(context, 18f) }
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+    }
+
+    private fun createWrapButtonParams(marginStartPx: Int = 0): LinearLayout.LayoutParams {
+        return LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            if (marginStartPx > 0) marginStart = marginStartPx
         }
     }
 
@@ -444,23 +605,34 @@ object FitTrackDialogHelper {
         label: String,
         isDestructive: Boolean = false
     ): MaterialButton {
+        val padH = WindowInsetsHelper.dpToPx(context, 18f)
+        val padV = WindowInsetsHelper.dpToPx(context, 8f)
         return MaterialButton(context).apply {
             text = label
             isAllCaps = false
             textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ContextCompat.getColor(context, R.color.white))
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = WindowInsetsHelper.dpToPx(context, 40f)
+            minimumHeight = minHeight
+            insetTop = 0
+            insetBottom = 0
+            setPadding(padH, padV, padH, padV)
+            setTextColor(ContextCompat.getColor(context, R.color.on_primary))
             backgroundTintList = ContextCompat.getColorStateList(
                 context,
                 if (isDestructive) R.color.error else R.color.primary
             )
-            cornerRadius = WindowInsetsHelper.dpToPx(context, 12f)
+            cornerRadius = WindowInsetsHelper.dpToPx(context, 8f)
             elevation = 0f
             stateListAnimator = null
         }
     }
 
     private fun createSecondaryButton(context: Context, label: String): MaterialButton {
+        val padH = WindowInsetsHelper.dpToPx(context, 16f)
+        val padV = WindowInsetsHelper.dpToPx(context, 8f)
         return MaterialButton(
             context,
             null,
@@ -470,12 +642,35 @@ object FitTrackDialogHelper {
             isAllCaps = false
             textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = WindowInsetsHelper.dpToPx(context, 40f)
+            minimumHeight = minHeight
+            insetTop = 0
+            insetBottom = 0
+            setPadding(padH, padV, padH, padV)
             setTextColor(ContextCompat.getColor(context, R.color.text_dark))
             strokeColor = ContextCompat.getColorStateList(context, R.color.border_card)
-            cornerRadius = WindowInsetsHelper.dpToPx(context, 12f)
+            cornerRadius = WindowInsetsHelper.dpToPx(context, 8f)
             elevation = 0f
             stateListAnimator = null
         }
+    }
+
+    private fun createDivider(context: Context): View {
+        return View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                WindowInsetsHelper.dpToPx(context, 1f)
+            )
+            setBackgroundColor(ContextCompat.getColor(context, R.color.divider))
+        }
+    }
+
+    private fun resolveSelectableItemBackground(context: Context): Int {
+        val outValue = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+        return outValue.resourceId
     }
 
     private fun buildTransparentDialog(context: Context, view: View): AlertDialog {

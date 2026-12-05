@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.aipose
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
@@ -18,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AiPoseCoachActivity : AppCompatActivity() {
+class AiPoseCoachActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAiPoseCoachBinding
     private var selectedExerciseType = "squat"

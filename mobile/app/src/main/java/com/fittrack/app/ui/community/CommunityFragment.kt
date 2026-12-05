@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.community
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -7,20 +8,22 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,8 +31,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.fittrack.app.R
 import com.fittrack.app.data.api.ApiClient
 import com.fittrack.app.data.models.CommunityPostDto
-import com.fittrack.app.data.models.CreateCommentRequest
-import com.fittrack.app.data.models.CreatePostRequest
 import com.fittrack.app.data.models.SuggestedAthleteDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityCommunityBinding
@@ -38,13 +39,12 @@ import com.fittrack.app.ui.MainHubActivity
 import com.fittrack.app.util.FitTrackDialogHelper
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
+import com.fittrack.app.util.loadUrl
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 class CommunityFragment : Fragment() {
 
@@ -60,6 +60,14 @@ class CommunityFragment : Fragment() {
 
     private var suggestedAthletes: List<SuggestedAthleteDto> = emptyList()
     private var lastFeedFetchAtMs = 0L
+
+    private val postActivityLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && isAdded && _binding != null) {
+            fetchCommunityFeed()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -112,7 +120,7 @@ class CommunityFragment : Fragment() {
     fun handlePendingShare(shareContent: String?, highlightPost: String?) {
         if (!isAdded || _binding == null) return
         if (!shareContent.isNullOrBlank()) {
-            showComposerBottomSheet(shareContent)
+            openCreatePost(shareContent)
         }
         if (!highlightPost.isNullOrBlank()) {
             Toast.makeText(requireContext(), "Đang xem bài viết: ${highlightPost.take(40)}...", Toast.LENGTH_SHORT).show()
@@ -123,8 +131,9 @@ class CommunityFragment : Fragment() {
         feedAdapter = CommunityPostAdapter(
             currentUserId = session.userId,
             onLikeClick = { post -> toggleLikeOnPost(post) },
-            onCommentClick = { post -> showCommentsDialog(post) },
-            onShareClick = { post -> showSharePostOptions(post) },
+            onLikesInspect = { post -> openLikesScreen(post) },
+            onCommentClick = { post -> openCommentsScreen(post) },
+            onShareClick = { post -> copyPostShareLink(post) },
             onDeleteClick = { post -> confirmDeletePost(post) }
         )
         binding.rvCommunityPosts.layoutManager = LinearLayoutManager(requireContext())
@@ -321,149 +330,19 @@ class CommunityFragment : Fragment() {
     }
 
     private fun setupComposerInteractions() {
-        val openComposer = { showComposerBottomSheet() }
+        val openComposer = { openCreatePost() }
         binding.cardCreatePost.setOnClickListener { openComposer() }
         binding.tvComposerPrompt.setOnClickListener { openComposer() }
         binding.btnOpenComposer.setOnClickListener { openComposer() }
     }
 
-    private fun showComposerBottomSheet(prefillText: String? = null) {
+    private fun openCreatePost(prefillText: String? = null) {
         val ctx = context ?: return
-        val dialog = BottomSheetDialog(ctx, R.style.ThemeOverlay_FitTrack_BottomSheet)
-        val sheetView = layoutInflater.inflate(R.layout.sheet_community_post_composer, null, false)
-        dialog.setContentView(sheetView)
-
-        val btnClose = sheetView.findViewById<ImageView>(R.id.btn_sheet_close)
-        val etContent = sheetView.findViewById<EditText>(R.id.et_sheet_post_content)
-        val layoutAttachment = sheetView.findViewById<LinearLayout>(R.id.layout_sheet_attachment)
-        val tvAttachLabel = sheetView.findViewById<TextView>(R.id.tv_sheet_attachment_label)
-        val btnRemoveAttach = sheetView.findViewById<ImageView>(R.id.btn_sheet_remove_attachment)
-        val btnAttachWorkout = sheetView.findViewById<LinearLayout>(R.id.btn_sheet_attach_workout)
-        val btnAttachMeal = sheetView.findViewById<LinearLayout>(R.id.btn_sheet_attach_meal)
-        val btnSubmit = sheetView.findViewById<MaterialButton>(R.id.btn_sheet_submit_post)
-
-        if (!prefillText.isNullOrBlank()) {
-            etContent.setText(prefillText)
-        }
-
-        var attachedType: String? = null
-        var attachedSummary: String? = null
-
-        fun refreshAttachmentUi() {
-            if (attachedType == null || attachedSummary.isNullOrBlank()) {
-                layoutAttachment.visibility = View.GONE
-            } else {
-                layoutAttachment.visibility = View.VISIBLE
-                tvAttachLabel.text = attachedSummary
+        postActivityLauncher.launch(Intent(ctx, CreateCommunityPostActivity::class.java).apply {
+            if (!prefillText.isNullOrBlank()) {
+                putExtra(CreateCommunityPostActivity.EXTRA_PREFILL_CONTENT, prefillText)
             }
-        }
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-        btnRemoveAttach.setOnClickListener {
-            attachedType = null
-            attachedSummary = null
-            refreshAttachmentUi()
-        }
-
-        btnAttachWorkout.setOnClickListener {
-            val routines = session.getUserRoutinesList()
-            if (routines.isEmpty()) {
-                Toast.makeText(ctx, "Bạn chưa có buổi tập nào được lưu.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val options = routines.map { it.title }
-            FitTrackDialogHelper.showSingleChoiceDialog(
-                context = ctx,
-                title = "Chọn buổi tập để đính kèm",
-                items = options,
-                closeText = "Hủy"
-            ) { which ->
-                val chosen = options[which]
-                attachedType = "WORKOUT"
-                attachedSummary = "Buổi tập: $chosen"
-                refreshAttachmentUi()
-            }
-        }
-
-        btnAttachMeal.setOnClickListener {
-            if (!session.isLoggedIn) {
-                Toast.makeText(ctx, "Vui lòng đăng nhập để đính kèm bữa ăn đã ghi nhận.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            viewLifecycleOwner.lifecycleScope.launch {
-                try {
-                    val res = withContext(Dispatchers.IO) {
-                        ApiClient.getService(ctx).getNutritionLogs()
-                    }
-                    if (!isAdded) return@launch
-                    val logs = res.body()?.data.orEmpty()
-                    if (logs.isEmpty()) {
-                        Toast.makeText(ctx, "Bạn chưa ghi nhận bữa ăn nào.", Toast.LENGTH_SHORT).show()
-                        return@launch
-                    }
-                    val mealOptions = logs.take(10).map { log ->
-                        "${log.foodName} (${log.calories} kcal • ${log.proteinGrams.toInt()}g P)"
-                    }
-
-                    FitTrackDialogHelper.showSingleChoiceDialog(
-                        context = ctx,
-                        title = "Chọn bữa ăn đã ghi nhận",
-                        items = mealOptions,
-                        closeText = "Hủy"
-                    ) { which ->
-                        attachedType = "MEAL"
-                        attachedSummary = "Bữa ăn: ${mealOptions[which]}"
-                        refreshAttachmentUi()
-                    }
-                } catch (_: Exception) {
-                    if (isAdded) Toast.makeText(ctx, "Không thể tải nhật ký dinh dưỡng.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        btnSubmit.setOnClickListener {
-            val rawText = etContent.text.toString().trim()
-            if (rawText.isEmpty() && attachedSummary.isNullOrBlank()) {
-                Toast.makeText(ctx, "Vui lòng nhập nội dung hoặc đính kèm buổi tập/bữa ăn", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (!session.isLoggedIn) {
-                Toast.makeText(ctx, "Vui lòng đăng nhập để đăng bài lên Cộng đồng", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val finalContent = when {
-                rawText.isNotEmpty() && !attachedSummary.isNullOrBlank() -> "$rawText\n[$attachedSummary]"
-                rawText.isNotEmpty() -> rawText
-                else -> "Chia sẻ từ FitTrack AI: $attachedSummary"
-            }
-
-            btnSubmit.isEnabled = false
-            viewLifecycleOwner.lifecycleScope.launch {
-                val success = try {
-                    val res = withContext(Dispatchers.IO) {
-                        ApiClient.getService(ctx).createCommunityPost(
-                            idempotencyKey = UUID.randomUUID().toString(),
-                            request = CreatePostRequest(content = finalContent)
-                        )
-                    }
-                    res.isSuccessful
-                } catch (_: Exception) {
-                    false
-                }
-                if (!isAdded) return@launch
-                btnSubmit.isEnabled = true
-                if (success) {
-                    dialog.dismiss()
-                    Toast.makeText(ctx, "Đã đăng bài viết thành công!", Toast.LENGTH_SHORT).show()
-                    fetchCommunityFeed()
-                } else {
-                    Toast.makeText(ctx, "Không thể đăng bài viết. Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        dialog.show()
+        })
     }
 
     private fun bindSuggestedCarousel() {
@@ -590,31 +469,46 @@ class CommunityFragment : Fragment() {
                 return
             }
 
-            activeList.forEach { athlete ->
+            activeList.forEachIndexed { idx, athlete ->
+                if (idx > 0) {
+                    container.addView(View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            WindowInsetsHelper.dpToPx(ctx, 1f)
+                        )
+                        setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+                    })
+                }
                 val row = LinearLayout(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = WindowInsetsHelper.dpToPx(ctx, 10f) }
-                    background = ContextCompat.getDrawable(ctx, R.drawable.bg_card_selectable)
+                    )
                     gravity = Gravity.CENTER_VERTICAL
                     orientation = LinearLayout.HORIZONTAL
-                    val pad = WindowInsetsHelper.dpToPx(ctx, 12f)
-                    setPadding(pad, pad, pad, pad)
+                    val padH = WindowInsetsHelper.dpToPx(ctx, 16f)
+                    val padV = WindowInsetsHelper.dpToPx(ctx, 12f)
+                    setPadding(padH, padV, padH, padV)
                 }
 
                 val infoCol = LinearLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = WindowInsetsHelper.dpToPx(ctx, 8f)
+                    }
                     orientation = LinearLayout.VERTICAL
                 }
                 infoCol.addView(TextView(ctx).apply {
                     text = athlete.name
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
                     textSize = 14f
                     typeface = Typeface.DEFAULT_BOLD
                 })
                 infoCol.addView(TextView(ctx).apply {
                     text = "Cấp ${athlete.level} • ${athlete.badge ?: "Vận động viên"}"
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
                     textSize = 11.5f
                 })
@@ -622,18 +516,30 @@ class CommunityFragment : Fragment() {
                 val btnFollow = MaterialButton(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                        WindowInsetsHelper.dpToPx(ctx, 36f)
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    minWidth = 0
+                    minimumWidth = 0
+                    minHeight = WindowInsetsHelper.dpToPx(ctx, 36f)
+                    minimumHeight = minHeight
+                    insetTop = 0
+                    insetBottom = 0
+                    setPadding(
+                        WindowInsetsHelper.dpToPx(ctx, 12f),
+                        WindowInsetsHelper.dpToPx(ctx, 6f),
+                        WindowInsetsHelper.dpToPx(ctx, 12f),
+                        WindowInsetsHelper.dpToPx(ctx, 6f)
                     )
                     text = if (athlete.isFollowing) "Đang theo dõi" else "Theo dõi"
                     textSize = 12f
                     isAllCaps = false
-                    cornerRadius = WindowInsetsHelper.dpToPx(ctx, 10f)
+                    cornerRadius = WindowInsetsHelper.dpToPx(ctx, 8f)
                     if (athlete.isFollowing) {
                         backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.segment_bg)
                         setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
                     } else {
                         backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.primary)
-                        setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                        setTextColor(ContextCompat.getColor(ctx, R.color.on_primary))
                     }
                     setOnClickListener {
                         isEnabled = false
@@ -690,165 +596,46 @@ class CommunityFragment : Fragment() {
         dialog.show()
     }
 
-    private fun showSharePostOptions(post: CommunityPostDto) {
+    private fun copyPostShareLink(post: CommunityPostDto) {
         val ctx = context ?: return
-        FitTrackDialogHelper.showActionSheetDialog(
-            context = ctx,
-            title = "Chia sẻ bài viết",
-            subtitle = "Bài viết của ${post.displayAuthor}",
-            actions = listOf(
-                "Chia sẻ qua ứng dụng khác" to {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "${post.displayAuthor}: ${post.content}")
-                    }
-                    startActivity(Intent.createChooser(shareIntent, "Chia sẻ bài viết"))
-                },
-                "Sao chép nội dung" to {
-                    val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("FitTrack Post", "${post.displayAuthor}: ${post.content}"))
-                    Toast.makeText(ctx, "Đã sao chép nội dung bài viết.", Toast.LENGTH_SHORT).show()
-                },
-                "Đăng lại lên Cộng đồng" to {
-                    showComposerBottomSheet("Chia sẻ lại từ ${post.displayAuthor}:\n\"${post.content}\"")
-                }
-            ),
-            closeText = "Đóng"
-        )
-    }
-
-    private fun showCommentsDialog(post: CommunityPostDto) {
-        val ctx = context ?: return
-        val postId = post.id
-        if (postId.isBlank()) {
+        if (post.id.isBlank()) {
             Toast.makeText(ctx, "Bài viết chưa đồng bộ với máy chủ.", Toast.LENGTH_SHORT).show()
             return
         }
+        val link = "https://myfittrack.io.vn/community/posts/${post.id}"
+        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("FitTrack Post Link", link))
+        Toast.makeText(ctx, "Đã sao chép liên kết bài viết", Toast.LENGTH_SHORT).show()
+    }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            var commentsLoadError: String? = null
-            val commentsList = try {
-                val res = withContext(Dispatchers.IO) {
-                    ApiClient.getService(ctx).getPostComments(postId)
-                }
-                if (res.isSuccessful && res.body()?.data != null) {
-                    res.body()!!.data!!
-                } else {
-                    commentsLoadError = "Không thể tải bình luận (${res.code()})."
-                    emptyList()
-                }
-            } catch (_: Exception) {
-                commentsLoadError = "Lỗi kết nối khi tải bình luận."
-                emptyList()
-            }
-            if (!isAdded || _binding == null) return@launch
-
-            val dialog = BottomSheetDialog(ctx, R.style.ThemeOverlay_FitTrack_BottomSheet)
-            val sheetView = layoutInflater.inflate(R.layout.sheet_community_comments, null, false)
-            dialog.setContentView(sheetView)
-
-            val tvTitle = sheetView.findViewById<TextView>(R.id.tv_comments_sheet_title)
-            val btnClose = sheetView.findViewById<ImageView>(R.id.btn_comments_close)
-            val scrollView = sheetView.findViewById<NestedScrollView>(R.id.scroll_comments_list)
-            val container = sheetView.findViewById<LinearLayout>(R.id.ll_comments_list)
-            val etInput = sheetView.findViewById<EditText>(R.id.et_comment_input)
-            val btnSend = sheetView.findViewById<MaterialButton>(R.id.btn_send_comment)
-
-            tvTitle.text = "Bình luận • ${post.displayAuthor}"
-            btnClose.setOnClickListener { dialog.dismiss() }
-
-            fun addCommentBubble(author: String, content: String, timestamp: String? = null) {
-                val bubble = LinearLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = WindowInsetsHelper.dpToPx(ctx, 8f) }
-                    background = ContextCompat.getDrawable(ctx, R.drawable.bg_tag_chip)
-                    orientation = LinearLayout.VERTICAL
-                    val pH = WindowInsetsHelper.dpToPx(ctx, 12f)
-                    val pV = WindowInsetsHelper.dpToPx(ctx, 9f)
-                    setPadding(pH, pV, pH, pV)
-                }
-                bubble.addView(TextView(ctx).apply {
-                    text = if (!timestamp.isNullOrBlank()) "$author • ${timestamp.take(10)}" else author
-                    setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
-                    textSize = 12.5f
-                    typeface = Typeface.DEFAULT_BOLD
-                })
-                bubble.addView(TextView(ctx).apply {
-                    text = content
-                    setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
-                    textSize = 13.5f
-                    setPadding(0, WindowInsetsHelper.dpToPx(ctx, 3f), 0, 0)
-                })
-                container.addView(bubble)
-            }
-
-            if (commentsLoadError != null) {
-                container.addView(TextView(ctx).apply {
-                    text = commentsLoadError
-                    setTextColor(ContextCompat.getColor(ctx, R.color.error))
-                    textSize = 12.5f
-                })
-            } else if (commentsList.isEmpty()) {
-                container.addView(TextView(ctx).apply {
-                    tag = "empty_placeholder"
-                    text = "Chưa có bình luận nào. Hãy là người đầu tiên!"
-                    setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-                    textSize = 12.5f
-                })
-            } else {
-                commentsList.forEach { c ->
-                    addCommentBubble(c.user?.name ?: "Thành viên", c.content, c.createdAt)
-                }
-            }
-
-            fun submitComment() {
-                val text = etInput.text.toString().trim()
-                if (text.isEmpty()) return
-                btnSend.isEnabled = false
-                viewLifecycleOwner.lifecycleScope.launch {
-                    try {
-                        val res = withContext(Dispatchers.IO) {
-                            ApiClient.getService(ctx).addPostComment(
-                                postId,
-                                CreateCommentRequest(content = text)
-                            )
-                        }
-                        if (!isAdded || _binding == null) return@launch
-                        if (res.isSuccessful) {
-                            container.findViewWithTag<View>("empty_placeholder")?.let { container.removeView(it) }
-                            addCommentBubble(session.userName, text, "Vừa xong")
-                            etInput.setText("")
-                            scrollView.post { scrollView.fullScroll(View.FOCUS_DOWN) }
-                            val idx = allPosts.indexOfFirst { it.id == postId }
-                            if (idx >= 0) {
-                                allPosts[idx] = allPosts[idx].copy(commentsCount = allPosts[idx].commentsCount + 1)
-                                applyFilters()
-                            }
-                        } else {
-                            Toast.makeText(ctx, "Không thể gửi bình luận (${res.code()}).", Toast.LENGTH_SHORT).show()
-                        }
-                    } catch (_: Exception) {
-                        if (isAdded) Toast.makeText(ctx, "Không thể gửi bình luận lúc này.", Toast.LENGTH_SHORT).show()
-                    } finally {
-                        btnSend.isEnabled = true
-                    }
-                }
-            }
-
-            btnSend.setOnClickListener { submitComment() }
-            etInput.setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEND) {
-                    submitComment()
-                    true
-                } else {
-                    false
-                }
-            }
-
-            dialog.show()
+    private fun openLikesScreen(post: CommunityPostDto) {
+        val ctx = context ?: return
+        if (post.id.isBlank()) {
+            Toast.makeText(ctx, "Bài viết chưa đồng bộ với máy chủ.", Toast.LENGTH_SHORT).show()
+            return
         }
+        startActivity(Intent(ctx, CommunityLikesActivity::class.java).apply {
+            putExtra(CommunityLikesActivity.EXTRA_POST_ID, post.id)
+            putExtra(CommunityLikesActivity.EXTRA_LIKES_COUNT, post.likesCount)
+        })
+    }
+
+    private fun openCommentsScreen(post: CommunityPostDto) {
+        val ctx = context ?: return
+        if (post.id.isBlank()) {
+            Toast.makeText(ctx, "Bài viết chưa đồng bộ với máy chủ.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        postActivityLauncher.launch(Intent(ctx, CommunityCommentsActivity::class.java).apply {
+            putExtra(CommunityCommentsActivity.EXTRA_POST_ID, post.id)
+            putExtra(CommunityCommentsActivity.EXTRA_AUTHOR_NAME, post.displayAuthor)
+            putExtra(CommunityCommentsActivity.EXTRA_POST_TIME, post.createdAt?.take(10) ?: "Cộng đồng FitTrack")
+            putExtra(CommunityCommentsActivity.EXTRA_POST_CONTENT, post.content)
+            putExtra(CommunityCommentsActivity.EXTRA_MEDIA_URL, post.mediaUrl)
+            putExtra(CommunityCommentsActivity.EXTRA_IS_VIDEO, post.isVideoMedia)
+            putExtra(CommunityCommentsActivity.EXTRA_LIKES_COUNT, post.likesCount)
+            putExtra(CommunityCommentsActivity.EXTRA_COMMENTS_COUNT, post.commentsCount)
+        })
     }
 
     private fun setupRefresh() {
@@ -861,6 +648,7 @@ class CommunityFragment : Fragment() {
     private class CommunityPostAdapter(
         private val currentUserId: String?,
         private val onLikeClick: (CommunityPostDto) -> Unit,
+        private val onLikesInspect: (CommunityPostDto) -> Unit,
         private val onCommentClick: (CommunityPostDto) -> Unit,
         private val onShareClick: (CommunityPostDto) -> Unit,
         private val onDeleteClick: (CommunityPostDto) -> Unit
@@ -894,8 +682,29 @@ class CommunityFragment : Fragment() {
                 val ctx = itemBinding.root.context
                 itemBinding.tvPostAuthor.text = post.displayAuthor
                 itemBinding.tvPostTime.text = post.createdAt?.take(10) ?: "Cộng đồng FitTrack"
+
+                itemBinding.tvPostContent.visibility = if (post.content.isBlank()) View.GONE else View.VISIBLE
                 itemBinding.tvPostContent.text = post.content
-                itemBinding.tvPostStats.text = "${post.likesCount} lượt thích • ${post.commentsCount} bình luận"
+
+                // Media rendering (photo or video thumbnail + play badge)
+                val mediaUrl = post.mediaUrl
+                if (!mediaUrl.isNullOrBlank()) {
+                    itemBinding.flPostMedia.visibility = View.VISIBLE
+                    itemBinding.ivPostMedia.loadUrl(mediaUrl)
+                    itemBinding.ivPostVideoPlay.visibility = if (post.isVideoMedia) View.VISIBLE else View.GONE
+                    itemBinding.flPostMedia.setOnClickListener {
+                        CommunityMediaViewer.open(ctx, mediaUrl, post.isVideoMedia)
+                    }
+                } else {
+                    itemBinding.flPostMedia.visibility = View.GONE
+                    itemBinding.ivPostMedia.setImageDrawable(null)
+                    itemBinding.flPostMedia.setOnClickListener(null)
+                }
+
+                itemBinding.tvPostLikesCount.text = "${post.likesCount} lượt thích"
+                itemBinding.tvPostCommentsCount.text = "${post.commentsCount} bình luận"
+                itemBinding.tvPostLikesCount.setOnClickListener { onLikesInspect(post) }
+                itemBinding.tvPostCommentsCount.setOnClickListener { onCommentClick(post) }
 
                 itemBinding.ivLike.setColorFilter(
                     ContextCompat.getColor(
@@ -919,8 +728,55 @@ class CommunityFragment : Fragment() {
                     MotionHelper.pop(itemBinding.ivLike, 1.25f)
                     onLikeClick(post)
                 }
+                itemBinding.btnLike.setOnLongClickListener {
+                    onLikesInspect(post)
+                    true
+                }
                 itemBinding.btnComment.setOnClickListener { onCommentClick(post) }
                 itemBinding.btnShare.setOnClickListener { onShareClick(post) }
+
+                // Preview up to 2 comments directly on feed
+                val previews = post.safePreviewComments.take(2)
+                itemBinding.llPreviewComments.removeAllViews()
+                if (previews.isEmpty()) {
+                    itemBinding.dividerPreviewComments.visibility = View.GONE
+                    itemBinding.llPreviewComments.visibility = View.GONE
+                    itemBinding.llPreviewComments.setOnClickListener(null)
+                } else {
+                    itemBinding.dividerPreviewComments.visibility = View.VISIBLE
+                    itemBinding.llPreviewComments.visibility = View.VISIBLE
+                    previews.forEachIndexed { idx, comment ->
+                        val author = comment.user?.name?.ifBlank { "Thành viên" } ?: "Thành viên"
+                        val line = SpannableStringBuilder("$author  ${comment.content}").apply {
+                            setSpan(StyleSpan(Typeface.BOLD), 0, author.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        itemBinding.llPreviewComments.addView(TextView(ctx).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                if (idx > 0) topMargin = WindowInsetsHelper.dpToPx(ctx, 4f)
+                            }
+                            text = line
+                            textSize = 12.5f
+                            maxLines = 2
+                            ellipsize = TextUtils.TruncateAt.END
+                            setTextColor(ContextCompat.getColor(ctx, R.color.text_dark))
+                        })
+                    }
+                    if (post.commentsCount > previews.size) {
+                        itemBinding.llPreviewComments.addView(TextView(ctx).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { topMargin = WindowInsetsHelper.dpToPx(ctx, 4f) }
+                            text = "Xem tất cả ${post.commentsCount} bình luận"
+                            textSize = 12f
+                            setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                        })
+                    }
+                    itemBinding.llPreviewComments.setOnClickListener { onCommentClick(post) }
+                }
             }
         }
     }

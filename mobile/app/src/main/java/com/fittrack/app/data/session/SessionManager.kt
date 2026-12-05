@@ -57,6 +57,24 @@ class SessionManager(context: Context) {
         val CLOUD_BASE_URL: String get() = BuildConfig.API_BASE_URL
         val DEFAULT_BASE_URL: String get() = CLOUD_BASE_URL
 
+        const val KEY_FONT_SCALE = "app_font_scale"
+        const val FONT_SCALE_SMALL = 0.9f
+        const val FONT_SCALE_NORMAL = 1.0f
+        const val FONT_SCALE_LARGE = 1.12f
+
+        fun getSavedFontScale(context: Context): Float {
+            val sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            return normalizeFontScale(sp.getFloat(KEY_FONT_SCALE, FONT_SCALE_NORMAL))
+        }
+
+        private fun normalizeFontScale(value: Float): Float {
+            return when {
+                value <= 0.95f -> FONT_SCALE_SMALL
+                value >= 1.06f -> FONT_SCALE_LARGE
+                else -> FONT_SCALE_NORMAL
+            }
+        }
+
         @Volatile
         private var instance: SessionManager? = null
 
@@ -325,6 +343,16 @@ class SessionManager(context: Context) {
     var isDarkMode: Boolean
         get() = prefs.getBoolean("is_dark_mode", false)
         set(value) = prefs.edit().putBoolean("is_dark_mode", value).apply()
+
+    var appFontScale: Float
+        get() = normalizeFontScale(prefs.getFloat(KEY_FONT_SCALE, FONT_SCALE_NORMAL))
+        set(value) = prefs.edit().putFloat(KEY_FONT_SCALE, normalizeFontScale(value)).apply()
+
+    fun getFontScaleLabel(): String = when (appFontScale) {
+        FONT_SCALE_SMALL -> "Nhỏ (0.9x)"
+        FONT_SCALE_LARGE -> "Lớn (1.12x)"
+        else -> "Chuẩn (1.0x)"
+    }
 
     var notificationsEnabled: Boolean
         get() = prefs.getBoolean("notifications_enabled", true)
@@ -615,7 +643,7 @@ class SessionManager(context: Context) {
 
     fun clearSession() {
         val editor = prefs.edit()
-        val preserved = setOf(KEY_BASE_URL, "is_dark_mode")
+        val preserved = setOf(KEY_BASE_URL, "is_dark_mode", KEY_FONT_SCALE)
         for (key in prefs.all.keys) {
             if (key !in preserved) {
                 editor.remove(key)

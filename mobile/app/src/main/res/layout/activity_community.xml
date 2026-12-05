@@ -12,11 +12,12 @@
         android:id="@+id/layout_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/header_height"
         android:background="@drawable/bg_top_header_bar"
-        android:paddingStart="@dimen/screen_padding_horizontal"
-        android:paddingTop="12dp"
-        android:paddingEnd="@dimen/screen_padding_horizontal"
-        android:paddingBottom="14dp"
+        android:paddingStart="@dimen/header_padding_horizontal"
+        android:paddingTop="8dp"
+        android:paddingEnd="@dimen/header_padding_horizontal"
+        android:paddingBottom="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -36,9 +37,11 @@
                 android:id="@+id/tv_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/community_title"
                 android:textColor="@color/text_dark"
-                android:textSize="19sp"
+                android:textSize="@dimen/text_header"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -143,7 +146,7 @@
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
                         android:text="@string/community_filter_all"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -201,20 +204,22 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- Compact Community Post Composer Bar (tapping opens BottomSheetDialog) -->
+            <!-- Compact Community Post Composer Bar (edge-to-edge) -->
             <LinearLayout
                 android:id="@+id/card_create_post"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/screen_padding_horizontal"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="@dimen/screen_padding_horizontal"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="10dp"
+                android:background="@color/surface"
                 android:clickable="true"
+                android:elevation="0dp"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="12dp">
 
                 <ImageView
                     android:layout_width="34dp"
@@ -251,20 +256,19 @@
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
                     android:text="Đăng bài"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-<!-- ================= SUGGESTED USERS (INSTAGRAM CAROUSEL) ================= -->
+<!-- ================= SUGGESTED USERS (EDGE-TO-EDGE SECTION + FRAMED CARDS) ================= -->
             <LinearLayout
                 android:id="@+id/card_suggested_users"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/screen_padding_horizontal"
-                android:layout_marginEnd="@dimen/screen_padding_horizontal"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_card_white"
+                android:layout_marginTop="8dp"
+                android:background="@color/surface"
+                android:elevation="0dp"
                 android:orientation="vertical"
                 android:paddingTop="14dp"
                 android:paddingBottom="14dp">
@@ -298,7 +302,7 @@
                         android:paddingEnd="12dp"
                         android:paddingBottom="5dp"
                         android:text="Xem tất cả"
-                        android:textColor="@color/white"
+                        android:textColor="@color/on_primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -323,7 +327,7 @@
                             android:layout_width="140dp"
                             android:layout_height="wrap_content"
                             android:layout_margin="4dp"
-                            android:background="@drawable/bg_tag_chip"
+                            android:background="@drawable/bg_card_white"
                             android:gravity="center_horizontal"
                             android:orientation="vertical"
                             android:padding="12dp">
@@ -367,7 +371,7 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:text="Theo dõi"
-                                android:textColor="@color/white"
+                                android:textColor="@color/on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -378,7 +382,7 @@
                             android:layout_width="140dp"
                             android:layout_height="wrap_content"
                             android:layout_margin="4dp"
-                            android:background="@drawable/bg_tag_chip"
+                            android:background="@drawable/bg_card_white"
                             android:gravity="center_horizontal"
                             android:orientation="vertical"
                             android:padding="12dp">
@@ -422,7 +426,7 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:text="Theo dõi"
-                                android:textColor="@color/white"
+                                android:textColor="@color/on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -433,7 +437,7 @@
                             android:layout_width="140dp"
                             android:layout_height="wrap_content"
                             android:layout_margin="4dp"
-                            android:background="@drawable/bg_tag_chip"
+                            android:background="@drawable/bg_card_white"
                             android:gravity="center_horizontal"
                             android:orientation="vertical"
                             android:padding="12dp">
@@ -477,7 +481,7 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:text="Theo dõi"
-                                android:textColor="@color/white"
+                                android:textColor="@color/on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -491,7 +495,7 @@
                 android:id="@+id/rv_community_posts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:nestedScrollingEnabled="false" />
 
             <TextView

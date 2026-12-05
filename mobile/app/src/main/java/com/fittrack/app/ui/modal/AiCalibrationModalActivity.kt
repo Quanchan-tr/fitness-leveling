@@ -1,12 +1,13 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.fittrack.app.databinding.ActivityModalAiCalibrationBinding
 import com.fittrack.app.ui.aipose.AiPoseActiveSessionActivity
 
-class AiCalibrationModalActivity : AppCompatActivity() {
+class AiCalibrationModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalAiCalibrationBinding
 

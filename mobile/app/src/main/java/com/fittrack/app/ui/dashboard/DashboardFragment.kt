@@ -196,9 +196,6 @@ class DashboardFragment : Fragment() {
         todayRoutineId = routine.id
         todayRoutineTitle = routine.title
         b.tvWorkoutName.text = routine.title
-        b.tvStatusReady.visibility = View.VISIBLE
-        b.tvStatusReady.text = getString(R.string.dashboard_status_ready)
-        b.tvStatusReady.setTextColor(ContextCompat.getColor(ctx, R.color.live_green))
         b.llTodayWorkoutMeta.visibility = View.VISIBLE
         b.dividerTodayWorkout.visibility = View.VISIBLE
         b.btnEnterWorkoutNow.text = getString(R.string.dashboard_enter_workout_cta)
@@ -293,7 +290,6 @@ class DashboardFragment : Fragment() {
         todayRoutineId = ""
         todayRoutineTitle = ""
         b.tvWorkoutName.text = "Chưa có buổi tập hôm nay"
-        b.tvStatusReady.visibility = View.GONE
         b.llTodayWorkoutMeta.visibility = View.GONE
         b.dividerTodayWorkout.visibility = View.GONE
         b.llTodayExercisesDynamic.removeAllViews()
@@ -412,7 +408,7 @@ class DashboardFragment : Fragment() {
                 if (!isAdded || _binding == null) return@launch
                 if (metricsRes.isSuccessful && metricsRes.body()?.data?.isNotEmpty() == true) {
                     val list = metricsRes.body()!!.data!!.reversed()
-                    val points = list.map { Pair(it.logDate?.takeLast(5) ?: "Gần đây", it.weightKg.toFloat()) }
+                    val points = list.map { Pair(it.logDate?.take(10)?.takeLast(5) ?: "Gần đây", it.weightKg.toFloat()) }
                     binding.chartWeightTrendHome.setData(points, unit = "kg")
                 }
             } catch (_: Exception) {

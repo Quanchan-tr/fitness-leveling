@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.admin
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -41,7 +42,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class AdminDashboardActivity : AppCompatActivity() {
+class AdminDashboardActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAdminDashboardBinding
     private lateinit var session: SessionManager

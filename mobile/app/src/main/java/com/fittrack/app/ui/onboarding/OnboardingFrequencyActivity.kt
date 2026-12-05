@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.onboarding
 
+import com.fittrack.app.ui.BaseActivity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
@@ -9,7 +10,7 @@ import com.fittrack.app.R
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityOnboardingFrequencyBinding
 
-class OnboardingFrequencyActivity : AppCompatActivity() {
+class OnboardingFrequencyActivity : BaseActivity() {
 
     private lateinit var binding: ActivityOnboardingFrequencyBinding
     private lateinit var session: SessionManager

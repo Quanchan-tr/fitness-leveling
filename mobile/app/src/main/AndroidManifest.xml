@@ -51,14 +51,32 @@
         <activity android:name=".ui.aipose.AiPoseCoachActivity" android:exported="false" />
         <activity android:name=".ui.metrics.BodyMetricsActivity" android:exported="false" />
         <activity android:name=".ui.community.CommunityActivity" android:exported="false" />
+        <activity
+            android:name=".ui.community.CreateCommunityPostActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.community.CommunityCommentsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.community.CommunityLikesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.profile.UserProfileActivity" android:exported="false" />
         <activity android:name=".ui.routine.RoutineDetailActivity" android:exported="false" />
         <activity android:name=".ui.aipose.AiPoseActiveSessionActivity" android:exported="false" />
-        <activity android:name=".ui.workout.ActiveWorkoutActivity" android:exported="false" />
+        <activity
+            android:name=".ui.workout.ActiveWorkoutActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.routine.CreateRoutineActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.profile.BadgesAchievementsActivity" android:exported="false" />
         <activity android:name=".ui.settings.SettingsActivity" android:exported="false" />
-        <activity android:name=".ui.profile.EditProfileActivity" android:exported="false" />
+        <activity
+            android:name=".ui.profile.EditProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Modals & Popups -->
         <activity
@@ -67,7 +85,8 @@
             android:theme="@style/Theme.FitTrack.Modal" />
         <activity
             android:name=".ui.modal.ExercisePickerModalActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.modal.WorkoutSummaryModalActivity"
             android:exported="false"
@@ -79,7 +98,8 @@
         <activity
             android:name=".ui.modal.LogMealModalActivity"
             android:exported="false"
-            android:theme="@style/Theme.FitTrack.Modal" />
+            android:theme="@style/Theme.FitTrack.Modal"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.modal.WardrobeModalActivity"
             android:exported="false"
@@ -87,7 +107,8 @@
         <activity
             android:name=".ui.modal.LogMetricsModalActivity"
             android:exported="false"
-            android:theme="@style/Theme.FitTrack.Modal" />
+            android:theme="@style/Theme.FitTrack.Modal"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.workout.AiWorkoutPlannerActivity"
             android:exported="false" />

@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -16,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class LogMetricsModalActivity : AppCompatActivity() {
+class LogMetricsModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalLogMetricsBinding
 
@@ -137,7 +138,7 @@ class LogMetricsModalActivity : AppCompatActivity() {
         if (w != null && h != null && h > 0) {
             val heightM = h / 100f
             val bmi = w / (heightM * heightM)
-            val rounded = String.format("%.1f", bmi)
+            val rounded = String.format(java.util.Locale.US, "%.1f", bmi)
             val desc = when {
                 bmi < 18.5 -> "Gầy"
                 bmi in 18.5..24.9 -> "Bình thường"

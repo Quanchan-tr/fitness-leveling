@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Models\CommunityPost;
 use App\Models\PostComment;
+use App\Models\PostCommentLike;
 use App\Models\PostLike;
 use App\Models\User;
 use App\Models\UserFollow;
@@ -13,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CommunityController extends Controller
@@ -30,7 +33,7 @@ class CommunityController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
 
-        // Map is_liked status for the authenticated user
+        // Map is_liked status & up to 2 latest root preview comments for the authenticated user
         $postIds = $posts->pluck('id')->toArray();
         $userLikes = PostLike::query()
             ->where('user_id', $userId)
@@ -39,9 +42,24 @@ class CommunityController extends Controller
             ->flip()
             ->toArray();
 
-        $items = collect($posts->items())->map(function ($post) use ($userLikes) {
+        $previewCommentsByPost = empty($postIds)
+            ? collect()
+            : PostComment::with('user:id,name,avatar_url,level')
+                ->whereIn('post_id', $postIds)
+                ->whereNull('parent_id')
+                ->orderByDesc('created_at')
+                ->get()
+                ->groupBy('post_id');
+
+        $items = collect($posts->items())->map(function ($post) use ($userLikes, $previewCommentsByPost) {
             $data = $post->toArray();
             $data['is_liked'] = isset($userLikes[$post->id]);
+            $previews = $previewCommentsByPost->get($post->id, collect())
+                ->take(2)
+                ->reverse()
+                ->values()
+                ->toArray();
+            $data['preview_comments'] = $previews;
             return $data;
         });
 
@@ -61,7 +79,9 @@ class CommunityController extends Controller
         $userId = $request->user()->id;
 
         $validated = $request->validate([
-            'content' => 'required|string|max:2000',
+            'content' => 'required_without:media_url|nullable|string|max:2000',
+            'media_url' => 'nullable|url|max:500',
+            'media_type' => 'nullable|in:image,video',
             'workout_log_id' => [
                 'nullable',
                 'uuid',
@@ -79,7 +99,9 @@ class CommunityController extends Controller
 
         $post = CommunityPost::create([
             'user_id' => $userId,
-            'content' => $validated['content'],
+            'content' => (string) ($validated['content'] ?? ''),
+            'media_url' => $validated['media_url'] ?? null,
+            'media_type' => $validated['media_type'] ?? null,
             'workout_log_id' => $validated['workout_log_id'] ?? null,
             'pose_check_session_id' => $validated['pose_check_session_id'] ?? null,
             'likes_count' => 0,
@@ -96,6 +118,28 @@ class CommunityController extends Controller
             'data' => [
                 ...$post->toArray(),
                 'is_liked' => false,
+                'preview_comments' => [],
+            ],
+        ], 201);
+    }
+
+    public function uploadMedia(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm|max:25600',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        $mediaType = in_array($ext, ['mp4', 'mov', 'webm'], true) ? 'video' : 'image';
+        $filename = Str::uuid()->toString() . '.' . $ext;
+        $path = $file->storeAs('uploads/community', $filename, 'public');
+
+        return response()->json([
+            'data' => [
+                'url' => url("/api/v1/media/community/{$filename}"),
+                'path' => $path,
+                'media_type' => $mediaType,
             ],
         ], 201);
     }
@@ -135,40 +179,156 @@ class CommunityController extends Controller
         ]);
     }
 
-    public function comments(string $id): JsonResponse
+    public function likes(Request $request, string $id): JsonResponse
+    {
+        CommunityPost::findOrFail($id);
+        $authUserId = $request->user()->id;
+        $q = trim((string) $request->query('q', ''));
+
+        $likesQuery = PostLike::with('user:id,name,avatar_url,level')
+            ->where('post_id', $id)
+            ->orderByDesc('created_at');
+
+        if ($q !== '') {
+            $term = '%' . mb_strtolower($q) . '%';
+            $likesQuery->whereHas('user', function ($u) use ($term) {
+                $u->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$term]);
+            });
+        }
+
+        $likes = $likesQuery->get();
+        $userIds = $likes->pluck('user_id')->unique()->values()->all();
+
+        $followingIds = empty($userIds)
+            ? []
+            : UserFollow::query()
+                ->where('follower_id', $authUserId)
+                ->whereIn('following_id', $userIds)
+                ->pluck('following_id')
+                ->flip()
+                ->toArray();
+
+        $data = $likes->map(function (PostLike $like) use ($followingIds, $authUserId) {
+            $u = $like->user;
+            if (!$u) {
+                return null;
+            }
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'avatar_url' => $u->avatar_url,
+                'level' => (int) ($u->level ?? 1),
+                'is_following' => isset($followingIds[$u->id]),
+                'is_self' => $u->id === $authUserId,
+            ];
+        })->filter()->values();
+
+        return response()->json([
+            'data' => $data,
+        ]);
+    }
+
+    public function comments(Request $request, string $id): JsonResponse
     {
         $post = CommunityPost::findOrFail($id);
+        $userId = $request->user()->id;
 
         $comments = PostComment::with('user:id,name,avatar_url,level')
             ->where('post_id', $post->id)
             ->orderBy('created_at', 'asc')
             ->get();
 
+        $commentIds = $comments->pluck('id')->all();
+        $likedCommentIds = empty($commentIds)
+            ? []
+            : PostCommentLike::query()
+                ->where('user_id', $userId)
+                ->whereIn('comment_id', $commentIds)
+                ->pluck('comment_id')
+                ->flip()
+                ->toArray();
+
+        $data = $comments->map(function (PostComment $comment) use ($likedCommentIds) {
+            $arr = $comment->toArray();
+            $arr['is_liked'] = isset($likedCommentIds[$comment->id]);
+            return $arr;
+        });
+
         return response()->json([
-            'data' => $comments,
+            'data' => $data,
         ]);
     }
 
     public function addComment(Request $request, string $id): JsonResponse
     {
+        $post = CommunityPost::findOrFail($id);
+
         $validated = $request->validate([
             'content' => 'required|string|max:1000',
+            'parent_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('post_comments', 'id')
+                    ->where('post_id', $post->id)
+                    ->whereNull('deleted_at'),
+            ],
         ]);
-
-        $post = CommunityPost::findOrFail($id);
 
         $comment = PostComment::create([
             'user_id' => $request->user()->id,
             'post_id' => $post->id,
+            'parent_id' => $validated['parent_id'] ?? null,
             'content' => $validated['content'],
+            'likes_count' => 0,
         ]);
 
         $post->increment('comments_count');
         $comment->load('user:id,name,avatar_url,level');
 
         return response()->json([
-            'data' => $comment,
+            'data' => [
+                ...$comment->toArray(),
+                'is_liked' => false,
+            ],
         ], 201);
+    }
+
+    public function toggleCommentLike(Request $request, string $id): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        $result = DB::transaction(function () use ($userId, $id): array {
+            $comment = PostComment::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            $deleted = PostCommentLike::where('user_id', $userId)
+                ->where('comment_id', $id)
+                ->delete();
+
+            if ($deleted > 0) {
+                $newCount = max(0, (int) $comment->likes_count - 1);
+                $comment->update(['likes_count' => $newCount]);
+                $liked = false;
+            } else {
+                PostCommentLike::firstOrCreate([
+                    'user_id' => $userId,
+                    'comment_id' => $id,
+                ]);
+                $newCount = (int) $comment->likes_count + 1;
+                $comment->update(['likes_count' => $newCount]);
+                $liked = true;
+            }
+
+            return [
+                'comment_id' => $id,
+                'liked' => $liked,
+                'likes_count' => $newCount,
+            ];
+        });
+
+        return response()->json([
+            'data' => $result,
+        ]);
     }
 
     public function destroy(Request $request, string $id): JsonResponse

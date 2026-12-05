@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.profile
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -13,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class BadgesAchievementsActivity : AppCompatActivity() {
+class BadgesAchievementsActivity : BaseActivity() {
 
     private lateinit var binding: ActivityBadgesAchievementsBinding
     private lateinit var session: SessionManager

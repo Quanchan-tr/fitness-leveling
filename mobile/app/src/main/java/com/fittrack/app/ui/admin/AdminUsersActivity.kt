@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.admin
 
+import com.fittrack.app.ui.BaseActivity
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -20,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AdminUsersActivity : AppCompatActivity() {
+class AdminUsersActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAdminListBinding
     private lateinit var session: SessionManager

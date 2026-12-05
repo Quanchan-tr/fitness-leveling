@@ -112,7 +112,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="Món chế biến (DISH)"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -503,7 +503,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="Lưu món ăn"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>

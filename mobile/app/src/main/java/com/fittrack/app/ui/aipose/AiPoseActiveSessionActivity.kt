@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.aipose
 
+import com.fittrack.app.ui.BaseActivity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -37,7 +38,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-class AiPoseActiveSessionActivity : AppCompatActivity() {
+class AiPoseActiveSessionActivity : BaseActivity() {
 
     private lateinit var binding: ActivityAiPoseActiveSessionBinding
     private var isVoiceEnabled = true

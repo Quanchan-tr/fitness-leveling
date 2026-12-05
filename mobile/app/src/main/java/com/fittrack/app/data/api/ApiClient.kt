@@ -52,8 +52,16 @@ object ApiClient {
     }
 
     private fun buildOkHttpClient(appContext: Context, session: SessionManager): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply {
+        val bodyLogger = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        }
+        val headersLogger = HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS else HttpLoggingInterceptor.Level.NONE
+        }
+        val loggingInterceptor = Interceptor { chain ->
+            val req = chain.request()
+            val isMultipart = req.body?.contentType()?.type.equals("multipart", ignoreCase = true)
+            if (isMultipart) headersLogger.intercept(chain) else bodyLogger.intercept(chain)
         }
 
         val authInterceptor = Interceptor { chain ->
@@ -93,7 +101,7 @@ object ApiClient {
 
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
-            .addInterceptor(logging)
+            .addInterceptor(loggingInterceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)

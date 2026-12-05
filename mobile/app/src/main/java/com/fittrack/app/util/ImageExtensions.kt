@@ -80,15 +80,34 @@ fun ImageView.loadUrl(url: String?, placeholderRes: Int? = null) {
                     localFile.readBytes()
                 }
             } else {
-                val connection = URL(url).openConnection() as HttpURLConnection
-                connection.doInput = true
-                connection.connectTimeout = 10000
-                connection.readTimeout = 10000
-                connection.connect()
+                val pathWithoutQuery = url.substringBefore('?').lowercase()
+                if (pathWithoutQuery.endsWith(".mp4") || pathWithoutQuery.endsWith(".mov") ||
+                    pathWithoutQuery.endsWith(".webm") || pathWithoutQuery.endsWith(".mkv")
+                ) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(url, HashMap())
+                        val frame = retriever.getFrameAtTime(0)
+                        if (frame != null) {
+                            ByteArrayOutputStream().use { baos ->
+                                frame.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+                                baos.toByteArray()
+                            }
+                        } else ByteArray(0)
+                    } finally {
+                        retriever.release()
+                    }
+                } else {
+                    val connection = URL(url).openConnection() as HttpURLConnection
+                    connection.doInput = true
+                    connection.connectTimeout = 10000
+                    connection.readTimeout = 10000
+                    connection.connect()
 
-                val netBytes = connection.inputStream.use { it.readBytes() }
-                connection.disconnect()
-                netBytes
+                    val netBytes = connection.inputStream.use { it.readBytes() }
+                    connection.disconnect()
+                    netBytes
+                }
             }
 
             if (bytes.isNotEmpty()) {

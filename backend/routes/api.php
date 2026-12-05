@@ -58,11 +58,11 @@ Route::prefix('v1')->group(function () {
     Route::get('foods', [FoodController::class, 'index']);
     Route::get('foods/{id}', [FoodController::class, 'show']);
 
-    // --- PUBLIC ADMIN-UPLOADED MEDIA ---
+    // --- PUBLIC ADMIN & COMMUNITY MEDIA ---
     Route::get('media/{folder}/{filename}', [AdminUploadController::class, 'serve'])
         ->where([
-            'folder' => 'exercises|foods',
-            'filename' => '[a-f0-9-]+\.(jpg|jpeg|png|webp|gif)',
+            'folder' => 'exercises|foods|community',
+            'filename' => '[a-f0-9-]+\.(jpg|jpeg|png|webp|gif|mp4|mov|webm)',
         ]);
 
     // --- PROTECTED DOMAIN ROUTES ---
@@ -94,9 +94,12 @@ Route::prefix('v1')->group(function () {
         // Community Feed
         Route::get('community/posts', [CommunityController::class, 'index']);
         Route::post('community/posts', [CommunityController::class, 'store'])->middleware(IdempotencyMiddleware::class);
+        Route::post('community/media', [CommunityController::class, 'uploadMedia']);
         Route::post('community/posts/{id}/like', [CommunityController::class, 'toggleLike']);
+        Route::get('community/posts/{id}/likes', [CommunityController::class, 'likes']);
         Route::get('community/posts/{id}/comments', [CommunityController::class, 'comments']);
         Route::post('community/posts/{id}/comments', [CommunityController::class, 'addComment']);
+        Route::post('community/comments/{id}/like', [CommunityController::class, 'toggleCommentLike']);
         Route::delete('community/posts/{id}', [CommunityController::class, 'destroy']);
         Route::get('community/suggested-athletes', [CommunityController::class, 'suggestedAthletes']);
         Route::post('community/users/{id}/follow', [CommunityController::class, 'toggleFollow']);

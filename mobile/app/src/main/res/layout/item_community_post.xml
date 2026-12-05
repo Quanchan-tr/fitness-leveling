@@ -3,10 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/screen_padding_horizontal"
-    android:layout_marginEnd="@dimen/screen_padding_horizontal"
-    android:layout_marginBottom="12dp"
-    android:background="@drawable/bg_card_white"
+    android:layout_marginBottom="8dp"
+    android:background="@color/surface"
     android:elevation="0dp"
     android:orientation="vertical"
     android:paddingTop="14dp"
@@ -42,8 +40,10 @@
                 android:id="@+id/tv_post_author"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="@color/text_dark"
-                android:textSize="14sp"
+                android:textSize="@dimen/text_title"
                 android:textStyle="bold" />
 
             <TextView
@@ -51,8 +51,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="@color/text_slate"
-                android:textSize="11.5sp" />
+                android:textSize="@dimen/text_meta" />
         </LinearLayout>
 
         <ImageView
@@ -80,16 +82,77 @@
         android:textColor="@color/text_dark"
         android:textSize="14sp" />
 
-    <!-- Facebook-style compact reaction stats -->
-    <TextView
-        android:id="@+id/tv_post_stats"
+    <!-- Edge-to-edge Post Media (Photo / Video) -->
+    <FrameLayout
+        android:id="@+id/fl_post_media"
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:layout_marginTop="10dp"
+        android:background="@color/surface_secondary"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iv_post_media"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Hình ảnh hoặc video bài viết"
+            android:scaleType="centerCrop" />
+
+        <ImageView
+            android:id="@+id/iv_post_video_play"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_media_overlay_circle"
+            android:contentDescription="Phát video"
+            android:padding="14dp"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_play_solid"
+            app:tint="@color/on_dark_primary" />
+    </FrameLayout>
+
+    <!-- Reaction & Comment Stats Row -->
+    <LinearLayout
+        android:id="@+id/layout_post_stats"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="11.5sp" />
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:id="@+id/tv_post_likes_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=" • "
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_post_comments_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"
@@ -194,4 +257,28 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Preview Comments on Feed -->
+    <View
+        android:id="@+id/divider_preview_comments"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@color/divider"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/ll_preview_comments"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone" />
 </LinearLayout>

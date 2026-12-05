@@ -217,7 +217,7 @@
                     android:paddingStart="11dp"
                     android:paddingEnd="11dp"
                     android:text="👕 Áo •"
-                    android:textColor="@color/white"
+                    android:textColor="@color/on_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 

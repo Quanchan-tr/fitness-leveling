@@ -160,11 +160,13 @@ class WorkoutsFragment : Fragment() {
             if (isRoutineSelectionMode) exitRoutineSelectionMode()
             MotionHelper.crossfade(binding.scrollExerciseCatalog, binding.scrollRoutines)
 
-            binding.tabExerciseCatalog.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-            binding.tabExerciseCatalog.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            binding.tabExerciseCatalog.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_active)
+            binding.tabExerciseCatalog.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+            binding.tabExerciseCatalog.setTypeface(null, Typeface.BOLD)
 
-            binding.tabMyRoutines.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_inactive)
-            binding.tabMyRoutines.setTextColor(ContextCompat.getColor(ctx, R.color.subtab_pill_inactive_text))
+            binding.tabMyRoutines.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_inactive)
+            binding.tabMyRoutines.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            binding.tabMyRoutines.setTypeface(null, Typeface.NORMAL)
 
             if (!isCatalogLoaded) {
                 fetchExercisesFromBackend()
@@ -182,11 +184,13 @@ class WorkoutsFragment : Fragment() {
             b.scrollExerciseCatalog.visibility = View.GONE
         }
 
-        b.tabMyRoutines.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_active)
-        b.tabMyRoutines.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+        b.tabMyRoutines.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_active)
+        b.tabMyRoutines.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+        b.tabMyRoutines.setTypeface(null, Typeface.BOLD)
 
-        b.tabExerciseCatalog.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_pill_inactive)
-        b.tabExerciseCatalog.setTextColor(ContextCompat.getColor(ctx, R.color.subtab_pill_inactive_text))
+        b.tabExerciseCatalog.background = ContextCompat.getDrawable(ctx, R.drawable.bg_subtab_underline_inactive)
+        b.tabExerciseCatalog.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+        b.tabExerciseCatalog.setTypeface(null, Typeface.NORMAL)
     }
 
     private fun setupExerciseCatalogControls() {
@@ -404,9 +408,15 @@ class WorkoutsFragment : Fragment() {
             }
             setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
             textSize = 12f
-            setPadding(4, 0, 4, 8)
+            val hPad = WindowInsetsHelper.dpToPx(ctx, 16f)
+            val bPad = WindowInsetsHelper.dpToPx(ctx, 8f)
+            setPadding(hPad, 0, hPad, bPad)
         }
         b.llExerciseCatalogList.addView(countBanner)
+        b.llExerciseCatalogList.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WindowInsetsHelper.dpToPx(ctx, 1f))
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.divider))
+        })
 
         for (ex in exercises) {
             val itemBinding = ItemExerciseCatalogCardBinding.inflate(inflater, b.llExerciseCatalogList, false)
@@ -489,19 +499,32 @@ class WorkoutsFragment : Fragment() {
         }
     }
 
+    private fun isRestDayRoutine(routine: WorkoutRoutineDto): Boolean =
+        (routine.routineData?.get("is_rest_day") as? Boolean) == true
+
     private fun renderFoldersAndRoutines() {
         val b = _binding ?: return
         val container = b.llRoutinesContainer
         container.removeAllViews()
 
-        if (loadedRoutines.isEmpty()) {
+        val visibleRoutines = loadedRoutines.filterNot { isRestDayRoutine(it) }
+        if (visibleRoutines.isEmpty()) {
             b.layoutRoutinesEmpty.visibility = View.VISIBLE
             if (isRoutineSelectionMode) exitRoutineSelectionMode()
             return
         }
 
         b.layoutRoutinesEmpty.visibility = View.GONE
-        loadedRoutines.forEach { routine ->
+        visibleRoutines.forEachIndexed { idx, routine ->
+            if (idx > 0) {
+                container.addView(View(requireContext()).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        WindowInsetsHelper.dpToPx(requireContext(), 1f)
+                    )
+                    setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.divider))
+                })
+            }
             container.addView(buildRoutineCardView(routine))
         }
     }
@@ -540,15 +563,17 @@ class WorkoutsFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 16
-            }
-            background = ContextCompat.getDrawable(
-                ctx,
-                if (isSelected) R.drawable.bg_card_selected_orange else R.drawable.bg_card_white
+            )
+            setBackgroundColor(
+                ContextCompat.getColor(
+                    ctx,
+                    if (isSelected) R.color.primary else R.color.surface
+                )
             )
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 24, 28, 24)
+            val padH = WindowInsetsHelper.dpToPx(ctx, 16f)
+            val padV = WindowInsetsHelper.dpToPx(ctx, 14f)
+            setPadding(padH, padV, padH, padV)
             isClickable = true
             isFocusable = true
         }
@@ -561,7 +586,9 @@ class WorkoutsFragment : Fragment() {
         val tvName = TextView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             text = routine.title
-            setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.text_dark))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.on_primary else R.color.text_dark))
             textSize = 15.5f
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -570,7 +597,7 @@ class WorkoutsFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(64, 64)
             setPadding(12, 12, 12, 12)
             setImageResource(if (isSelected) R.drawable.ic_check_solid else R.drawable.ic_more_vert)
-            setColorFilter(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.icon_tint))
+            setColorFilter(ContextCompat.getColor(ctx, if (isSelected) R.color.on_primary else R.color.icon_tint))
             visibility = if (isRoutineSelectionMode && !isSelected) View.INVISIBLE else View.VISIBLE
             setOnClickListener { anchor ->
                 if (!isRoutineSelectionMode) {
@@ -605,7 +632,7 @@ class WorkoutsFragment : Fragment() {
 
         val tvStats = TextView(ctx).apply {
             text = statsText
-            setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.white else R.color.text_secondary))
+            setTextColor(ContextCompat.getColor(ctx, if (isSelected) R.color.on_primary else R.color.text_secondary))
             textSize = 12f
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -661,7 +688,7 @@ class WorkoutsFragment : Fragment() {
                 text = getString(R.string.workouts_view_routine_detail_action)
                 textSize = 12f
                 isAllCaps = false
-                setTextColor(ContextCompat.getColor(ctx, R.color.white))
+                setTextColor(ContextCompat.getColor(ctx, R.color.on_primary))
                 backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.primary)
                 cornerRadius = WindowInsetsHelper.dpToPx(ctx, 10f)
                 setOnClickListener { openDetail() }
@@ -780,7 +807,8 @@ class WorkoutsFragment : Fragment() {
 
     private fun routinesForDay(isoDay: String): List<WorkoutRoutineDto> {
         return loadedRoutines.filter { r ->
-            r.scheduleDays?.any { it.equals(isoDay, ignoreCase = true) } == true
+            !isRestDayRoutine(r) &&
+                r.scheduleDays?.any { it.equals(isoDay, ignoreCase = true) } == true
         }
     }
 
@@ -788,29 +816,30 @@ class WorkoutsFragment : Fragment() {
         val b = _binding ?: return
         val ctx = context ?: return
         val cards = mapOf(
-            "T2" to Triple(b.cardDayT2, b.badgeDayT2, b.tvDayT2Routine),
-            "T3" to Triple(b.cardDayT3, b.badgeDayT3, b.tvDayT3Routine),
-            "T4" to Triple(b.cardDayT4, b.badgeDayT4, b.tvDayT4Routine),
-            "T5" to Triple(b.cardDayT5, b.badgeDayT5, b.tvDayT5Routine),
-            "T6" to Triple(b.cardDayT6, b.badgeDayT6, b.tvDayT6Routine),
-            "T7" to Triple(b.cardDayT7, b.badgeDayT7, b.tvDayT7Routine),
-            "CN" to Triple(b.cardDayCn, b.badgeDayCn, b.tvDayCnRoutine)
+            "T2" to Triple(b.cardDayT2, b.badgeDayT2, b.llDayT2Items),
+            "T3" to Triple(b.cardDayT3, b.badgeDayT3, b.llDayT3Items),
+            "T4" to Triple(b.cardDayT4, b.badgeDayT4, b.llDayT4Items),
+            "T5" to Triple(b.cardDayT5, b.badgeDayT5, b.llDayT5Items),
+            "T6" to Triple(b.cardDayT6, b.badgeDayT6, b.llDayT6Items),
+            "T7" to Triple(b.cardDayT7, b.badgeDayT7, b.llDayT7Items),
+            "CN" to Triple(b.cardDayCn, b.badgeDayCn, b.llDayCnItems)
         )
         val currentTodayKey = todayKey()
+        val padH = WindowInsetsHelper.dpToPx(ctx, 7f)
+        val padV = WindowInsetsHelper.dpToPx(ctx, 4f)
+        val chipGap = WindowInsetsHelper.dpToPx(ctx, 4f)
 
         dayMeta.forEach { (key, isoDay, dayName) ->
             val triple = cards[key] ?: return@forEach
-            val (card, badge, tvRoutine) = triple
+            val (card, badge, itemsContainer) = triple
             val dayRoutines = routinesForDay(isoDay)
             val isToday = key == currentTodayKey
-            val allRestDays = dayRoutines.isNotEmpty() &&
-                dayRoutines.all { (it.routineData?.get("is_rest_day") as? Boolean) == true }
 
             if (isToday) {
                 badge.text = "Hôm nay"
                 badge.background = ContextCompat.getDrawable(ctx, R.drawable.bg_badge_streak)
                 badge.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
-            } else if (dayRoutines.isEmpty() || allRestDays) {
+            } else if (dayRoutines.isEmpty()) {
                 badge.text = "Nghỉ"
                 badge.background = ContextCompat.getDrawable(ctx, R.drawable.bg_tag_chip)
                 badge.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
@@ -820,15 +849,39 @@ class WorkoutsFragment : Fragment() {
                 badge.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
             }
 
+            itemsContainer.removeAllViews()
+
+            fun addScheduleChip(label: String, isRest: Boolean, index: Int) {
+                val chip = TextView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (index > 0) topMargin = chipGap
+                    }
+                    background = ContextCompat.getDrawable(ctx, R.drawable.bg_schedule_item_chip)
+                    setPadding(padH, padV, padH, padV)
+                    text = label
+                    textSize = 11f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(
+                        ContextCompat.getColor(
+                            ctx,
+                            if (isRest) R.color.text_secondary else R.color.primary
+                        )
+                    )
+                    setTypeface(typeface, if (isRest) Typeface.NORMAL else Typeface.BOLD)
+                }
+                itemsContainer.addView(chip)
+            }
+
             if (dayRoutines.isEmpty()) {
-                tvRoutine.text = "Nghỉ ngơi"
-                tvRoutine.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-            } else if (allRestDays) {
-                tvRoutine.text = dayRoutines.joinToString("\n") { it.title }
-                tvRoutine.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+                addScheduleChip("Nghỉ", isRest = true, index = 0)
             } else {
-                tvRoutine.text = dayRoutines.joinToString("\n") { it.title }
-                tvRoutine.setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+                dayRoutines.forEachIndexed { idx, routine ->
+                    addScheduleChip(routine.title, isRest = false, index = idx)
+                }
             }
 
             card.setOnClickListener {
@@ -844,20 +897,15 @@ class WorkoutsFragment : Fragment() {
         val tvSub = dialogView.findViewById<TextView>(R.id.tv_day_dialog_subtitle)
         val llList = dialogView.findViewById<LinearLayout>(R.id.ll_day_routines_list)
         val btnClose = dialogView.findViewById<MaterialButton>(R.id.btn_day_dialog_close)
-        val btnRest = dialogView.findViewById<MaterialButton>(R.id.btn_day_dialog_rest)
         val btnAssign = dialogView.findViewById<MaterialButton>(R.id.btn_day_dialog_assign)
 
         val dayRoutines = routinesForDay(isoDay)
-        val existingRestRoutine = dayRoutines.firstOrNull {
-            (it.routineData?.get("is_rest_day") as? Boolean) == true
-        }
         tvTitle.text = "Lịch tập $dayName"
-        tvSub.text = when {
-            existingRestRoutine != null -> "$dayName đang là ngày nghỉ phục hồi"
-            dayRoutines.isEmpty() -> "Chưa có lịch tập nào được xếp vào $dayName."
-            else -> "${dayRoutines.size} buổi tập đã lên lịch"
+        tvSub.text = if (dayRoutines.isEmpty()) {
+            "$dayName là ngày nghỉ (chưa có lịch tập)"
+        } else {
+            "${dayRoutines.size} buổi tập đã lên lịch"
         }
-        btnRest.text = if (existingRestRoutine != null) "Bỏ ngày nghỉ" else "Ngày nghỉ"
 
         val dialog = AlertDialog.Builder(ctx).setView(dialogView).create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -875,7 +923,7 @@ class WorkoutsFragment : Fragment() {
                 typeface = Typeface.DEFAULT_BOLD
             })
             emptyBox.addView(TextView(ctx).apply {
-                text = "Bạn có thể xếp một lịch tập có sẵn, tạo lịch mới hoặc đánh dấu ngày nghỉ."
+                text = "Ngày không xếp lịch tập mặc định là ngày nghỉ. Bấm \"+ Xếp lịch\" để thêm buổi tập vào $dayName."
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
                 textSize = 12.5f
                 setPadding(0, 6, 0, 0)
@@ -884,7 +932,6 @@ class WorkoutsFragment : Fragment() {
         } else {
             dayRoutines.forEach { routine ->
                 val routineExercises = extractRoutineExercises(routine.routineData)
-                val isRest = (routine.routineData?.get("is_rest_day") as? Boolean) == true
 
                 val rCard = LinearLayout(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -903,14 +950,7 @@ class WorkoutsFragment : Fragment() {
                     typeface = Typeface.DEFAULT_BOLD
                 })
 
-                if (isRest) {
-                    rCard.addView(TextView(ctx).apply {
-                        text = "Ngày nghỉ phục hồi"
-                        setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-                        textSize = 12.5f
-                        setPadding(0, 6, 0, 0)
-                    })
-                } else if (routineExercises.isEmpty()) {
+                if (routineExercises.isEmpty()) {
                     rCard.addView(TextView(ctx).apply {
                         text = "Chưa có bài tập trong lịch này"
                         setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
@@ -978,10 +1018,6 @@ class WorkoutsFragment : Fragment() {
         }
 
         btnClose.setOnClickListener { dialog.dismiss() }
-        btnRest.setOnClickListener {
-            dialog.dismiss()
-            toggleRestDayOnServer(isoDay, dayName, existingRestRoutine)
-        }
         btnAssign.setOnClickListener {
             dialog.dismiss()
             showAssignRoutineToDayDialog(isoDay, dayName)
@@ -990,68 +1026,11 @@ class WorkoutsFragment : Fragment() {
         dialog.show()
     }
 
-    private fun toggleRestDayOnServer(
-        isoDay: String,
-        dayName: String,
-        existingRestRoutine: WorkoutRoutineDto?
-    ) {
-        val ctx = context ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val api = ApiClient.getService(ctx)
-                val res = withContext(Dispatchers.IO) {
-                    if (existingRestRoutine != null) {
-                        val remainingDays = existingRestRoutine.scheduleDays.orEmpty()
-                            .filterNot { it.equals(isoDay, ignoreCase = true) }
-                        if (remainingDays.isEmpty()) {
-                            api.deleteRoutine(existingRestRoutine.id)
-                        } else {
-                            api.updateRoutine(
-                                existingRestRoutine.id,
-                                CreateRoutineRequest(
-                                    title = existingRestRoutine.title,
-                                    description = existingRestRoutine.description,
-                                    targetSplit = existingRestRoutine.targetSplit ?: "rest",
-                                    scheduleDays = remainingDays,
-                                    routineData = existingRestRoutine.routineData,
-                                    isActive = existingRestRoutine.isActive
-                                )
-                            )
-                        }
-                    } else {
-                        api.createRoutine(
-                            java.util.UUID.randomUUID().toString(),
-                            CreateRoutineRequest(
-                                title = "Ngày nghỉ ($dayName)",
-                                description = "Ngày nghỉ ngơi & phục hồi",
-                                targetSplit = "rest",
-                                scheduleDays = listOf(isoDay),
-                                routineData = mapOf(
-                                    "is_rest_day" to true,
-                                    "exercises" to emptyList<Any>()
-                                ),
-                                isActive = true
-                            )
-                        )
-                    }
-                }
-                if (!isAdded || _binding == null) return@launch
-                if (res.isSuccessful) {
-                    fetchRoutinesFromBackend()
-                } else {
-                    Toast.makeText(ctx, "Không thể cập nhật (${res.code()})", Toast.LENGTH_SHORT).show()
-                }
-            } catch (_: Exception) {
-                if (isAdded) Toast.makeText(ctx, "Lỗi kết nối máy chủ.", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
     private fun showAssignRoutineToDayDialog(isoDay: String, dayName: String) {
         val ctx = context ?: return
         val candidates = loadedRoutines.filter { r ->
-            val isRest = (r.routineData?.get("is_rest_day") as? Boolean) == true
-            !isRest && r.scheduleDays?.none { it.equals(isoDay, ignoreCase = true) } != false
+            !isRestDayRoutine(r) &&
+                r.scheduleDays?.none { it.equals(isoDay, ignoreCase = true) } != false
         }
         if (candidates.isEmpty()) {
             FitTrackDialogHelper.showConfirmDialog(
@@ -1246,9 +1225,9 @@ class WorkoutsFragment : Fragment() {
 
     private fun showRoutineActionMenu(anchorView: View, routine: WorkoutRoutineDto) {
         val ctx = context ?: return
-        FitTrackDialogHelper.showActionSheetDialog(
+        FitTrackDialogHelper.showAnchoredPopupMenu(
             context = ctx,
-            title = routine.title,
+            anchor = anchorView,
             actions = listOf(
                 "Xếp vào lịch tuần" to { showAddToScheduleDialog(routine) },
                 "Chỉnh sửa lịch tập" to {
@@ -1259,8 +1238,7 @@ class WorkoutsFragment : Fragment() {
                 },
                 "Xóa lịch tập" to { showDeleteConfirmDialog(routine) }
             ),
-            destructiveIndices = setOf(2),
-            closeText = "Đóng"
+            destructiveIndices = setOf(2)
         )
     }
 

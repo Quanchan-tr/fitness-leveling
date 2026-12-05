@@ -55,7 +55,16 @@ object NotificationsBottomSheet {
                 binding.layoutNotificationsEmpty.visibility = View.GONE
                 binding.btnClearNotifications.isEnabled = true
                 binding.btnClearNotifications.alpha = 1f
-                items.forEach { item ->
+                items.forEachIndexed { index, item ->
+                    if (index > 0) {
+                        binding.llNotificationsList.addView(View(activity).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                WindowInsetsHelper.dpToPx(activity, 1f)
+                            )
+                            setBackgroundColor(ContextCompat.getColor(activity, R.color.divider))
+                        })
+                    }
                     val isSelected = isSelectionMode && item.id in selectedIds
                     val row = buildNotificationRow(
                         activity = activity,
@@ -132,34 +141,34 @@ object NotificationsBottomSheet {
         isSelectionMode: Boolean,
         isSelected: Boolean
     ): View {
-        val pad = WindowInsetsHelper.dpToPx(activity, 12f)
+        val padH = WindowInsetsHelper.dpToPx(activity, 16f)
+        val padV = WindowInsetsHelper.dpToPx(activity, 12f)
         val gap = WindowInsetsHelper.dpToPx(activity, 10f)
-        val marginBottom = WindowInsetsHelper.dpToPx(activity, 8f)
         val iconBoxSize = WindowInsetsHelper.dpToPx(activity, 36f)
         val iconPad = WindowInsetsHelper.dpToPx(activity, 8f)
         val dotSize = WindowInsetsHelper.dpToPx(activity, 8f)
         val checkSize = WindowInsetsHelper.dpToPx(activity, 20f)
 
-        val rowBgRes = when {
-            isSelected -> R.drawable.bg_card_selected_orange
-            !item.read -> R.drawable.bg_badge_streak
-            else -> R.drawable.bg_card_selectable
-        }
-
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = ContextCompat.getDrawable(activity, rowBgRes)
-            setPadding(pad, pad, pad, pad)
+            if (isSelected) {
+                setBackgroundColor(ContextCompat.getColor(activity, R.color.primary_light))
+            } else if (!item.read) {
+                setBackgroundColor(ContextCompat.getColor(activity, R.color.primary_soft))
+            } else {
+                val outValue = android.util.TypedValue()
+                activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+                setBackgroundResource(outValue.resourceId)
+            }
+            setPadding(padH, padV, padH, padV)
             isClickable = true
             isFocusable = true
             isLongClickable = true
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = marginBottom
-            }
+            )
         }
 
         val (iconRes, iconTintRes) = when (item.category) {
@@ -173,14 +182,14 @@ object NotificationsBottomSheet {
             layoutParams = LinearLayout.LayoutParams(iconBoxSize, iconBoxSize)
             background = ContextCompat.getDrawable(
                 activity,
-                if (isSelected) android.R.color.transparent else R.drawable.bg_icon_container_white
+                R.drawable.bg_icon_container_white
             )
             setPadding(iconPad, iconPad, iconPad, iconPad)
             setImageResource(iconRes)
             setColorFilter(
                 ContextCompat.getColor(
                     activity,
-                    if (isSelected) R.color.white else iconTintRes
+                    if (isSelected) R.color.primary else iconTintRes
                 )
             )
             contentDescription = item.title
@@ -201,21 +210,23 @@ object NotificationsBottomSheet {
 
         val titleColor = ContextCompat.getColor(
             activity,
-            if (isSelected) R.color.white else R.color.text_dark
+            if (isSelected) R.color.primary else R.color.text_dark
         )
         val timeColor = ContextCompat.getColor(
             activity,
-            if (isSelected) R.color.white else if (!item.read) R.color.primary else R.color.text_muted
+            if (isSelected || !item.read) R.color.primary else R.color.text_muted
         )
         val msgColor = ContextCompat.getColor(
             activity,
-            if (isSelected) R.color.white else if (!item.read) R.color.text_dark else R.color.text_secondary
+            if (!item.read) R.color.text_dark else R.color.text_secondary
         )
 
         val tvTitle = TextView(activity).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             text = item.title
             textSize = 13.5f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = if (!item.read) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             setTextColor(titleColor)
         }
@@ -249,7 +260,7 @@ object NotificationsBottomSheet {
                 setColorFilter(
                     ContextCompat.getColor(
                         activity,
-                        if (isSelected) R.color.white else R.color.text_muted
+                        if (isSelected) R.color.primary else R.color.text_muted
                     )
                 )
             }

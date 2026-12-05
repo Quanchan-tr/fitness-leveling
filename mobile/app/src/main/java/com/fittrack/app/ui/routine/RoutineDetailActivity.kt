@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.routine
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -24,11 +25,11 @@ import com.fittrack.app.data.models.WorkoutRoutineDto
 import com.fittrack.app.data.models.extractRoutineExercises
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityRoutineDetailBinding
-import com.fittrack.app.databinding.DialogRoutineActionsBinding
 import com.fittrack.app.ui.aipose.AiPoseCoachActivity
 import com.fittrack.app.ui.modal.ExerciseDetailBottomSheet
 import com.fittrack.app.ui.workout.ActiveWorkoutActivity
 import com.fittrack.app.util.FitTrackDialogHelper
+import com.fittrack.app.util.WindowInsetsHelper
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,7 +37,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Locale
 
-class RoutineDetailActivity : AppCompatActivity() {
+class RoutineDetailActivity : BaseActivity() {
 
     private lateinit var binding: ActivityRoutineDetailBinding
     private lateinit var sessionManager: SessionManager
@@ -51,6 +52,13 @@ class RoutineDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityRoutineDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        WindowInsetsHelper.applySystemInsets(
+            this,
+            binding.root,
+            binding.layoutHeader,
+            binding.layoutBottomCta
+        )
 
         sessionManager = SessionManager.getInstance(this)
         routineId = intent.getStringExtra("ROUTINE_ID").orEmpty()
@@ -214,18 +222,27 @@ class RoutineDetailActivity : AppCompatActivity() {
         binding.llDynamicExercises.visibility = View.VISIBLE
 
         exercises.forEachIndexed { index, ex ->
+            if (index > 0) {
+                binding.llDynamicExercises.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
+                    setBackgroundColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.divider))
+                })
+            }
+
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_card_white)
-                val pad = dpToPx(14)
-                setPadding(pad, pad, pad, pad)
-                val params = LinearLayout.LayoutParams(
+                setBackgroundColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.surface))
+                val outValue = android.util.TypedValue()
+                theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+                foreground = ContextCompat.getDrawable(this@RoutineDetailActivity, outValue.resourceId)
+                val padH = dpToPx(16)
+                val padV = dpToPx(12)
+                setPadding(padH, padV, padH, padV)
+                layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                params.topMargin = if (index == 0) 0 else dpToPx(8)
-                layoutParams = params
                 isClickable = true
                 isFocusable = true
             }
@@ -251,6 +268,8 @@ class RoutineDetailActivity : AppCompatActivity() {
             val tvName = TextView(this).apply {
                 text = ex.name
                 textSize = 14f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_dark))
             }
@@ -259,6 +278,8 @@ class RoutineDetailActivity : AppCompatActivity() {
             val tvMeta = TextView(this).apply {
                 text = "${ex.targetMuscle.ifBlank { "Toàn thân" }} • $setSummary"
                 textSize = 11.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(ContextCompat.getColor(this@RoutineDetailActivity, R.color.text_muted))
                 setPadding(0, dpToPx(2), 0, 0)
             }
@@ -315,45 +336,69 @@ class RoutineDetailActivity : AppCompatActivity() {
     }
 
     private fun showActionsDialog() {
-        val dialogBinding = DialogRoutineActionsBinding.inflate(layoutInflater)
-        val routineName = currentRoutine?.title ?: binding.tvRoutineName.text.toString()
-        dialogBinding.tvActionsSubtitle.text = routineName
+        FitTrackDialogHelper.showAnchoredPopupMenu(
+            context = this,
+            anchor = binding.btnShare,
+            actions = listOf(
+                "Đổi tên lịch tập" to { showRenameDialog() },
+                "Chỉnh sửa lịch tập" to { openEditRoutine() },
+                "Xóa lịch tập" to { showDeleteConfirmDialog() }
+            ),
+            destructiveIndices = setOf(2)
+        )
+    }
 
-        val dialog = AlertDialog.Builder(this)
-            .setView(dialogBinding.root)
-            .create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-
-        dialogBinding.btnActionRename.setOnClickListener {
-            dialog.dismiss()
-            showRenameDialog()
+    private fun showDeleteConfirmDialog() {
+        val routine = currentRoutine
+        if (routine == null || routineId.isBlank()) {
+            Toast.makeText(this, "Không thể xóa lịch tập chưa lưu trên máy chủ.", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        dialogBinding.btnActionEdit.setOnClickListener {
-            dialog.dismiss()
-            openEditRoutine()
+        FitTrackDialogHelper.showConfirmDialog(
+            context = this,
+            title = "Xác nhận xóa",
+            message = "Bạn có chắc chắn muốn xóa lịch tập \"${routine.title}\" không?",
+            positiveText = "Xóa",
+            negativeText = "Hủy",
+            isDestructive = true
+        ) {
+            deleteRoutineOnServer(routine)
         }
+    }
 
-        dialogBinding.btnActionShare.setOnClickListener {
-            dialog.dismiss()
-            val exListText = currentExercises.mapIndexed { idx, ex ->
-                "${idx + 1}. ${ex.name} (${ex.sets.size} hiệp)"
-            }.joinToString("\n")
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    "Lịch tập \"$routineName\" trên FitTrack AI:\n$exListText"
-                )
+    private fun deleteRoutineOnServer(routine: WorkoutRoutineDto) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getService(this@RoutineDetailActivity).deleteRoutine(routine.id)
+                }
+                if (response.isSuccessful) {
+                    val updated = sessionManager.getUserRoutinesList()
+                        .filterNot { it.id == routine.id }
+                    sessionManager.saveUserRoutines(updated)
+                    Toast.makeText(
+                        this@RoutineDetailActivity,
+                        "Đã xóa \"${routine.title}\"",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    setResult(Activity.RESULT_OK)
+                    finish()
+                } else {
+                    Toast.makeText(
+                        this@RoutineDetailActivity,
+                        "Không thể xóa (${response.code()})",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@RoutineDetailActivity,
+                    "Lỗi kết nối mạng: ${e.message ?: "không xác định"}",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            startActivity(Intent.createChooser(shareIntent, "Chia sẻ lịch tập"))
         }
-
-        dialogBinding.btnActionClose.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.show()
     }
 
     private fun showRenameDialog() {

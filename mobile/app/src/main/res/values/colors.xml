@@ -144,4 +144,36 @@
     <color name="tier_legend_bg">#FEF3C7</color>
     <color name="tier_legend_text">#D97706</color>
     <color name="drag_handle">#CBD5E1</color>
+
+    <!-- Semantic Alert Borders, 3D Stage, Pose Overlay & Admin Tokens -->
+    <color name="alert_error_border">#FECACA</color>
+    <color name="alert_info_border">#BFDBFE</color>
+    <color name="alert_success_border">#BBF7D0</color>
+    <color name="badge_streak_border">#FED7AA</color>
+    <color name="stage_3d_start">#0F172A</color>
+    <color name="stage_3d_center">#1E293B</color>
+    <color name="stage_3d_end">#0B0F19</color>
+    <color name="pose_overlay_bg">#0B0F19</color>
+    <color name="pose_scrim">#80000000</color>
+    <color name="pose_live_red">#DC2626</color>
+    <color name="pose_pill_blue_bg">#333B82F6</color>
+    <color name="pose_pill_dark_bg">#331E293B</color>
+    <color name="on_dark_primary">#FFFFFF</color>
+    <color name="on_dark_secondary">#E2E8F0</color>
+    <color name="admin_warn_bg">#FEF3C7</color>
+    <color name="admin_warn_accent">#FBBF24</color>
+    <color name="admin_warn_text">#D97706</color>
+    <color name="admin_bar_track">#E2E8F0</color>
+    <color name="admin_chart_indigo">#6366F1</color>
+    <color name="admin_chart_indigo_text">#4F46E5</color>
+    <color name="admin_chart_sky">#38BDF8</color>
+    <color name="admin_chart_sky_text">#0284C7</color>
+    <color name="admin_rose_bg">#FFE4E6</color>
+    <color name="pose_pill_green_bg">#CC10B981</color>
+    <color name="pose_pill_blue_solid_bg">#CC3B82F6</color>
+    <color name="pose_hud_card_bg">#E60F172A</color>
+    <color name="pose_badge_good_bg">#166534</color>
+    <color name="pose_badge_good_text">#86EFAC</color>
+    <color name="pose_hud_muted">#94A3B8</color>
+    <color name="pose_bottom_bar_bg">#F2090D16</color>
 </resources>

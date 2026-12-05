@@ -26,7 +26,7 @@ import com.fittrack.app.ui.workout.WorkoutsFragment
 import com.fittrack.app.util.MotionHelper
 import com.fittrack.app.util.WindowInsetsHelper
 
-class MainHubActivity : AppCompatActivity() {
+class MainHubActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_TAB = "EXTRA_TAB"

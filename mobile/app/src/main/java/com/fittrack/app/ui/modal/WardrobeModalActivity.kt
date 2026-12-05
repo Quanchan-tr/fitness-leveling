@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.modal
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -23,13 +24,14 @@ import com.fittrack.app.data.models.AvatarItemDto
 import com.fittrack.app.data.session.SessionManager
 import com.fittrack.app.databinding.ActivityModalWardrobeBinding
 import com.fittrack.app.util.AvatarOutfitBridge
+import com.fittrack.app.util.WindowInsetsHelper
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-class WardrobeModalActivity : AppCompatActivity() {
+class WardrobeModalActivity : BaseActivity() {
 
     private lateinit var binding: ActivityModalWardrobeBinding
     private lateinit var adapter: EquipmentAdapter
@@ -53,6 +55,8 @@ class WardrobeModalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityModalWardrobeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        WindowInsetsHelper.applyBottomSheetInsets(this, binding.rootContainer, binding.cardModal)
 
         session = SessionManager.getInstance(this)
         userLevel = session.userLevel.coerceAtLeast(1)

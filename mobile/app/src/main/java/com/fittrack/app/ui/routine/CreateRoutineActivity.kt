@@ -1,5 +1,6 @@
 package com.fittrack.app.ui.routine
 
+import com.fittrack.app.ui.BaseActivity
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
@@ -37,7 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class CreateRoutineActivity : AppCompatActivity() {
+class CreateRoutineActivity : BaseActivity() {
 
     private lateinit var binding: ActivityCreateRoutineBinding
     private lateinit var session: SessionManager
@@ -170,14 +171,26 @@ class CreateRoutineActivity : AppCompatActivity() {
         selectedExercises.forEachIndexed { index, ex ->
             ensureSetsInitialized(ex)
 
+            if (index > 0) {
+                binding.llRoutineExercises.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 1f)
+                    )
+                    setBackgroundColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.divider))
+                })
+            }
+
             val card = LinearLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 16 }
-                background = ContextCompat.getDrawable(this@CreateRoutineActivity, R.drawable.bg_card_white)
+                )
+                setBackgroundColor(ContextCompat.getColor(this@CreateRoutineActivity, R.color.surface))
                 orientation = LinearLayout.VERTICAL
-                setPadding(24, 20, 24, 20)
+                val padH = WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 16f)
+                val padV = WindowInsetsHelper.dpToPx(this@CreateRoutineActivity, 14f)
+                setPadding(padH, padV, padH, padV)
             }
 
             // 1. Header Row: Name + Move Up/Down + Delete

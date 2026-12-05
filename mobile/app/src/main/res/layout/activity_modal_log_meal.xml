@@ -180,7 +180,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="Tất cả"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 

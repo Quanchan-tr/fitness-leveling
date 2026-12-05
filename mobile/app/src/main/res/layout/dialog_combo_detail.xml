@@ -97,7 +97,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="Trưa"
-            android:textColor="@color/white"
+            android:textColor="@color/on_primary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -137,31 +137,40 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
+        android:gravity="end|center_vertical"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_dialog_close"
             style="@style/Widget.FitTrack.Button.Secondary"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_weight="1"
-            android:backgroundTint="@color/segment_bg"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="@dimen/dialog_button_min_height"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:text="Đóng"
             android:textColor="@color/text_dark"
             android:textSize="13sp"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/transparent" />
+            app:cornerRadius="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_dialog_add_meal"
             style="@style/Widget.FitTrack.PrimaryButton"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1.6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="@dimen/dialog_button_min_height"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:text="Thêm vào bữa ăn"
             android:textSize="13sp"
-            app:cornerRadius="10dp" />
+            app:cornerRadius="8dp" />
     </LinearLayout>
 
 </LinearLayout>

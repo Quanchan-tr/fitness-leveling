@@ -18,6 +18,8 @@ class CommunityPost extends Model
     protected $fillable = [
         'user_id',
         'content',
+        'media_url',
+        'media_type',
         'workout_log_id',
         'pose_check_session_id',
         'likes_count',
